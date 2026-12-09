@@ -33,6 +33,9 @@ export function nav(site, { home, alternates = [] }) {
 // Sticky "stairwell" index (desktop only): one window per section, the current one lit.
 export function stairIndex(site) {
   return html`<nav class="stair" aria-label="${site.ui.sectionsNav}" data-stair hidden>
-    <ul>${site.nav.map((item) => html`<li><a href="#${item.id}" data-nav="${item.id}" aria-label="${item.label}"><span class="stair__win" aria-hidden="true"></span><span class="stair__label">${item.label}</span></a></li>`)}</ul>
+    <span class="stair__panel" aria-hidden="true"></span>
+    <span class="stair__track" aria-hidden="true"><span class="stair__fill"></span></span>
+    <span class="stair__glide" aria-hidden="true"></span>
+    <ul>${site.nav.map((item, i) => html`<li style="${`--i:${i}`}"><a href="#${item.id}" data-nav="${item.id}" aria-label="${item.label}"><span class="stair__win" aria-hidden="true"></span><span class="stair__label"><span class="stair__num">${String(i + 1).padStart(2, '0')}</span>${item.label}</span></a></li>`)}</ul>
   </nav>`;
 }

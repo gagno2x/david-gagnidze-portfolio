@@ -2,6 +2,9 @@
 
 All notable changes to the portfolio. Newest first.
 
+## 1.7.2 — December 2026
+- Side section index comes alive: it opens into a panel when the pointer nears the right edge, labels cascade in with numbers, dots swell like a dock as the pointer passes, a light glides to the hovered row, and the rail fills with your reading progress.
+
 ## 1.7.1 — December 2026
 - Fixed: the skills graph vanished after closing full screen (the full-screen animation removed the scroll-reveal class). Reveals now have a safety net, so no section stays an empty gap after a menu jump or a fast scroll.
 - Skills graph: all tool and project names always shown; Obsidian-style backdrop (soft glow, faint rings, a distant constellation); idle animation at ~15 fps instead of 60 (less lag).

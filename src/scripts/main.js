@@ -168,6 +168,48 @@ for (const btn of $$('[data-copy]')) {
   if (stair && hero && 'IntersectionObserver' in window) {
     new IntersectionObserver(([e]) => stair.classList.toggle('is-visible', !e.isIntersecting), { threshold: 0.15 }).observe(hero);
   }
+  // Alive: it opens when the pointer comes near the right edge, labels cascade in, dots swell
+  // like a dock as the pointer passes, a light glides to the hovered row, and the rail fills with
+  // how far down the page you are.
+  if (stair && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const items = $$('li', stair);
+    const glide = $('.stair__glide', stair);
+    let open = false, closeT = 0, raf = 0, py = -1;
+    const setOpen = (v) => {
+      clearTimeout(closeT);
+      if (v) { if (!open) { open = true; stair.classList.add('is-open'); } }
+      else closeT = setTimeout(() => { open = false; stair.classList.remove('is-open'); items.forEach((li) => li.style.setProperty('--m', 0)); glide.style.opacity = 0; }, 260);
+    };
+    const paint = () => {
+      raf = 0;
+      let best = null, bestD = 1e9;
+      for (const li of items) {
+        const r = li.getBoundingClientRect(), c = r.top + r.height / 2, d = Math.abs(py - c);
+        li.style.setProperty('--m', Math.max(0, 1 - d / 70).toFixed(3));
+        if (d < bestD) { bestD = d; best = r; }
+      }
+      if (best && bestD < 30) {
+        const sr = stair.getBoundingClientRect();
+        glide.style.transform = `translateY(${(best.top - sr.top).toFixed(1)}px)`; glide.style.opacity = 1;
+      } else glide.style.opacity = 0;
+    };
+    addEventListener('pointermove', (e) => {
+      if (!stair.classList.contains('is-visible')) return;
+      const r = stair.getBoundingClientRect();
+      const near = innerWidth - e.clientX < 110 && e.clientY > r.top - 60 && e.clientY < r.bottom + 60;
+      setOpen(near || stair.matches(':hover'));
+      if (open) { py = e.clientY; if (!raf) raf = requestAnimationFrame(paint); }
+    }, { passive: true });
+    stair.addEventListener('focusin', () => setOpen(true));
+    stair.addEventListener('focusout', () => setOpen(false));
+  }
+  if (stair) {
+    const fill = $('.stair__fill', stair);
+    let fr = 0;
+    const progress = () => { fr = 0; const h = document.documentElement.scrollHeight - innerHeight; fill.style.transform = `scaleY(${h > 0 ? Math.min(1, scrollY / h).toFixed(3) : 0})`; };
+    addEventListener('scroll', () => { if (!fr) fr = requestAnimationFrame(progress); }, { passive: true });
+    progress();
+  }
   // Case study "On this page" list follows the reader.
   const toc = $('[data-toc]');
   if (toc && 'IntersectionObserver' in window) {
