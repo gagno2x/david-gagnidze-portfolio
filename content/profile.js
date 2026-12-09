@@ -30,7 +30,6 @@ export default {
     { label: 'Original thinker', from: 'School essay award, “Original Thinker”' },
     { label: 'Competitive', from: 'Second place, Georgian National Championship, 2025' },
     { label: 'Played abroad', from: 'Poland Volleyball Championship, “Kinder Joy”' },
-    { label: 'Maths enjoyer', from: '' },
   ],
 
   // The large quote at the top of About.

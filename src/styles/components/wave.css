@@ -1,0 +1,35 @@
+/* Hover wave: every button-like control shimmers with slow waves of the theme's own colours
+   (amber + holo in dark, deeper amber in light). The layer is a <span class="wave"> added by
+   interactions.js, so it never fights the controls' own ::before/::after.
+   It runs for as long as the pointer stays — never a one-off flash. */
+:where(.has-wave) { position: relative; overflow: hidden; isolation: isolate; } /* :where = zero specificity, so a control that is absolutely positioned keeps its own position */
+.wave {
+  position: absolute; inset: 0; z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background-image:
+    linear-gradient(115deg, transparent 0%, var(--film-1) 12%, transparent 24%, var(--c-holo) 38%, transparent 50%, var(--film-2) 62%, transparent 74%, var(--film-3) 86%, transparent 100%),
+    linear-gradient(65deg, transparent 0%, var(--c-holo) 18%, transparent 36%, var(--film-1) 54%, transparent 72%, var(--film-3) 90%, transparent 100%);
+  background-size: 260% 100%, 340% 100%;
+  background-position: 0% 0, 100% 0;
+  mix-blend-mode: screen;
+  transition: opacity 520ms var(--ease-silk, ease-out);
+}
+:root[data-theme="light"] .wave { mix-blend-mode: multiply; }
+.button--primary .wave { mix-blend-mode: soft-light; }
+
+@media (hover: hover) {
+  .has-wave:hover .wave, .has-wave:focus-visible .wave { opacity: 0.34; }
+  :root[data-theme="light"] .has-wave:hover .wave, :root[data-theme="light"] .has-wave:focus-visible .wave { opacity: 0.22; }
+  .button--primary.has-wave:hover .wave { opacity: 0.9; }
+}
+@media (hover: none) {
+  .has-wave:active .wave { opacity: 0.34; transition-duration: 120ms; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wave { animation: wave-flow 4.8s linear infinite; animation-play-state: paused; }
+  .has-wave:hover .wave, .has-wave:focus-visible .wave, .has-wave:active .wave { animation-play-state: running; }
+}
+/* two layers drift in opposite directions at different sizes = soft interference waves */
+@keyframes wave-flow { to { background-position: 260% 0, -240% 0; } }

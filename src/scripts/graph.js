@@ -248,7 +248,8 @@ export function mountGraph(el) {
     C.tiers = [null, mix(C.faint, C.holo, 0.25), mix(C.faint, C.holo, 0.55), mix(C.faint, C.holo, 0.8), C.holo];
     if (light) C.tiers = C.tiers.map((c) => c && mix(c, C.text, 0.35));
     C.part = light ? mix(C.holo, C.text, 0.2) : mix(C.holo, C.text, 0.15);
-    C.edge = mix(C.line, C.holo, light ? 0.25 : 0.35);
+    C.edge = light ? mix(C.line, C.text, 0.32) : mix(C.line, C.holo, 0.5);
+    C.label = mix(C.muted, C.text, light ? 0.45 : 0.35);
     for (const n of nodes) n.tw = 0;
     draw();
   }
@@ -274,7 +275,12 @@ export function mountGraph(el) {
     }
     return best;
   }
-  const local = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  // offsetX/Y are measured in the canvas's own (untransformed) space, so hit-testing stays exact while the
+  // window is tilted in 3D. Fallback for events that target something else.
+  const local = (e) => {
+    if (e.target === canvas && typeof e.offsetX === 'number') return [e.offsetX, e.offsetY];
+    const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * (W / (r.width || W)), (e.clientY - r.top) * (H / (r.height || H))];
+  };
 
   function setCursor(n) {
     canvas.style.cursor = drag ? 'grabbing' : n ? (n.href || n.branch || n.kind === 'skill' || n.kind === 'part' ? 'pointer' : 'grab') : 'default';
@@ -399,7 +405,7 @@ export function mountGraph(el) {
     if (W < 600) {
       // Phones: docked along the bottom edge of the canvas (above the hint line).
       card.dataset.docked = '1'; cardBox = null;
-      card.style.transform = `translate(12px, ${Math.round(Math.max(12, H - cardSize[1] - 12))}px)`;
+      card.style.transform = `translate(12px, ${Math.round(Math.max(12, H - cardSize[1] - 12))}px) translateZ(var(--card-z, 0px))`;
       return;
     }
     card.dataset.docked = '';
@@ -409,9 +415,9 @@ export function mountGraph(el) {
     const side = card.dataset.side || (x < W / 2 ? 'right' : 'left');
     card.dataset.side = side;
     const left = side === 'right' ? W - cw - m : m;
-    const top = m;
+    const top = enterBtn && !enterBtn.hidden ? 64 : m; // below the full-screen button
     cardBox = [left, top, cw, ch];
-    card.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+    card.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px) translateZ(var(--card-z, 0px))`;
   }
   card?.querySelector('[data-kgraph-close]')?.addEventListener('click', () => { closeCard(true); selected = null; showReset(); });
   card?.addEventListener('keydown', (e) => {
@@ -590,6 +596,7 @@ export function mountGraph(el) {
         if (carded === selected && !selected.branch) closeCard(false); else openCard(selected);
       }
     } else if (e.key === 'Escape' && (carded || selected)) {
+      e.preventDefault(); // tells the full-screen handler this Esc was used up
       if (carded) closeCard(false); else { selected = null; announce(null); }
       showReset(); wake();
     } else if ((e.key === '+' || e.key === '=') || e.key === '-') {
@@ -647,6 +654,16 @@ export function mountGraph(el) {
       pos.set(n, [x, y]);
     }
 
+    // Faint dot grid in world space (moves with pan/zoom), like graph paper under the projection.
+    {
+      const step = 32 * k;
+      if (step > 12) {
+        const ox = ((W / 2 + view.x) % step + step) % step, oy = ((H / 2 + view.y) % step + step) % step;
+        ctx.fillStyle = rgba(light ? C.text : C.holo, light ? 0.07 : 0.06);
+        for (let gx = ox; gx < W; gx += step) for (let gy = oy; gy < H; gy += step) ctx.fillRect(gx - 0.6, gy - 0.6, 1.2, 1.2);
+      }
+    }
+
     // Orbit rings around the centre: quiet, like a projection's registration marks.
     const centre = nodes[0];
     if (centre) {
@@ -678,11 +695,11 @@ export function mountGraph(el) {
         grow = easeOut(l.child.vis); fromEnd = l.child === l.s;
       } else fade = Math.min(vs, vt);
       if (grow < 0.01 || fade < 0.01) continue;
-      const base = 0.5 * Math.min(l.s.hl, l.t.hl);
+      const base = (light ? 0.72 : 0.62) * Math.min(l.s.hl, l.t.hl);
       const a = lerp(base, 0.85, l.hl) * l.a * fade * (l.folded ? 0.6 : 1);
       const warm = l.s.kind === 'project' || l.t.kind === 'project';
       ctx.strokeStyle = l.hl > 0.01 ? rgba(mix(C.edge, warm ? C.accent : C.holo, l.hl * 0.85), a) : rgba(C.edge, a);
-      ctx.lineWidth = lerp(1, 1.4, l.hl);
+      ctx.lineWidth = lerp(1.15, 1.7, l.hl);
       if (l.folded) ctx.setLineDash([3, 4]);
       curve(x1, y1, x2, y2, grow, fromEnd);
       ctx.stroke();
@@ -747,6 +764,15 @@ export function mountGraph(el) {
           // Daily tools: a warm core inside the ice.
           ctx.beginPath(); ctx.arc(x, y, r * 0.45, 0, TAU);
           ctx.fillStyle = rgba(C.accent, a); ctx.fill();
+        }
+        if (n.kind === 'skill' && n.tier) {
+          // Level arc: a quarter per step on the scale (Explored → Use regularly).
+          const ar = r + (n.branch ? 8.5 : 4) * scale;
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = rgba(C.holo, (light ? 0.22 : 0.16) * a);
+          ctx.beginPath(); ctx.arc(x, y, ar, 0, TAU); ctx.stroke();
+          ctx.strokeStyle = rgba(n.tier === 4 ? C.accent : C.holo, (light ? 0.85 : 0.75) * a);
+          ctx.beginPath(); ctx.arc(x, y, ar, Math.PI * 0.75, Math.PI * 0.75 + (TAU * n.tier) / 4 - (n.tier === 4 ? 0 : 0.0001)); ctx.stroke();
         }
         if (n.kind === 'centre') {
           ctx.lineWidth = 1;
@@ -822,7 +848,7 @@ export function mountGraph(el) {
       const { size, weight } = labelStyle(n);
       ctx.font = `${weight} ${size}px ${font}`;
       const big = weight === 600;
-      const col = n.kind === 'interest' ? C.faint : big || f === n ? C.text : n.kind === 'part' ? mix(C.muted, C.holo, 0.3) : C.muted;
+      const col = n.kind === 'interest' ? mix(C.faint, C.muted, 0.5) : big || f === n ? C.text : n.kind === 'part' ? mix(C.label, C.holo, 0.3) : C.label;
       const ly = y + r + (n.kind === 'centre' ? 10 : n.kind === 'group' ? 11 : n.branch ? 8 : 6);
       const la = n.lab * Math.min(1, n.vis * 1.2);
       // Soft backing so labels stay readable over hairlines.
@@ -849,7 +875,7 @@ export function mountGraph(el) {
 
   function labelStyle(n) {
     const big = n.kind === 'centre' || n.kind === 'group' || n.kind === 'project';
-    const size = n.kind === 'centre' ? 14 : big ? 12.5 : n.kind === 'interest' || n.kind === 'part' ? 11 : 12;
+    const size = n.kind === 'centre' ? 15 : big ? 13 : n.kind === 'interest' || n.kind === 'part' ? 11.5 : 12.5;
     return { size, weight: big ? 600 : 450 };
   }
 
@@ -957,9 +983,9 @@ export function mountGraph(el) {
 
   /* ── Size, visibility, theme ─────────────────────────────── */
   function resize() {
-    const r = canvas.getBoundingClientRect();
-    if (!r.width || !r.height) return;
-    W = r.width; H = r.height;
+    const cw = canvas.clientWidth, ch = canvas.clientHeight; // layout size: ignores the 3D tilt
+    if (!cw || !ch) return;
+    W = cw; H = ch;
     dpr = Math.min(window.innerWidth < 900 ? 1.5 : 1.75, window.devicePixelRatio || 1);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     if (autoFit) fit(true);
@@ -984,8 +1010,103 @@ export function mountGraph(el) {
   reduce.addEventListener?.('change', () => { if (reduce.matches) { for (const n of nodes) n.vis = n.on ? 1 : 0; rebuildEdges(); settle(); } wake(); });
   document.fonts?.ready?.then(() => { readColours(); });
 
+  /* ── 3D window: the graph panel is tilted like a projected plate and turns a little with the pointer ── */
+  // Only with a fine pointer and motion allowed; flat on touch, with reduced motion and in full screen.
+  // Hit-testing is unaffected (see local()). Calm: small angles, heavy damping, idle when settled.
+  const body = el.querySelector('[data-kgraph-body]');
+  const fine = matchMedia('(hover: hover) and (pointer: fine)');
+  const REST = { x: 5, y: 0 };                 // resting tilt in degrees: top edge leans back a little
+  const tilt = { x: 0, y: 0, tx: 0, ty: 0, raf: 0 };
+  const tiltOn = () => fine.matches && !reduce.matches && !el.classList.contains('is-expanded');
+  function setTiltTarget(px, py) { // px, py in -1…1, from the panel centre
+    if (!tiltOn()) { tilt.tx = tilt.ty = 0; } else { tilt.tx = REST.x - py * 2.2; tilt.ty = REST.y + px * 3; }
+    if (!tilt.raf) tilt.raf = requestAnimationFrame(tiltStep);
+  }
+  function tiltStep() {
+    tilt.raf = 0;
+    if (drag) { tilt.raf = requestAnimationFrame(tiltStep); return; } // hold still while dragging a dot
+    tilt.x = lerp(tilt.x, tilt.tx, 0.08); tilt.y = lerp(tilt.y, tilt.ty, 0.08);
+    const done = Math.abs(tilt.x - tilt.tx) < 0.01 && Math.abs(tilt.y - tilt.ty) < 0.01;
+    if (done) { tilt.x = tilt.tx; tilt.y = tilt.ty; }
+    body?.style.setProperty('--rx', `${tilt.x.toFixed(3)}deg`);
+    body?.style.setProperty('--ry', `${tilt.y.toFixed(3)}deg`);
+    if (!done) tilt.raf = requestAnimationFrame(tiltStep);
+  }
+  const section = el.closest('section') || el;
+  section.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || !tiltOn()) return;
+    const r = el.getBoundingClientRect();
+    setTiltTarget(clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1), clamp(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1));
+  }, { passive: true });
+  section.addEventListener('pointerleave', () => setTiltTarget(0, 0));
+  const reTilt = () => setTiltTarget(0, 0);
+  fine.addEventListener?.('change', reTilt);
+  reduce.addEventListener?.('change', reTilt);
+  el.classList.toggle('is-3d', true);
+  reTilt();
+
+  /* ── Full screen: "enter" the graph ──────────────────────── */
+  // The figure moves to <body> (so no transformed ancestor traps position: fixed), a placeholder keeps the
+  // page from jumping, focus is trapped inside, Esc / the button / a click on the backdrop closes it.
+  const enterBtn = el.querySelector('[data-kgraph-enter]');
+  const enterLabel = el.querySelector('[data-kgraph-enter-label]');
+  let holder = null, scrim = null, returnFocus = null;
+  const focusables = () => [...el.querySelectorAll('a[href], button:not([hidden]), summary, [tabindex="0"]')]
+    .filter((x) => x === el || (x.offsetParent !== null && !x.closest('[hidden]')));
+  function setExpanded(on) {
+    if (on === el.classList.contains('is-expanded')) return;
+    if (on) {
+      returnFocus = document.activeElement;
+      holder = document.createElement('div');
+      holder.className = 'kgraph-holder';
+      holder.style.height = `${el.offsetHeight}px`;
+      el.before(holder);
+      scrim = document.createElement('div');
+      scrim.className = 'kgraph-scrim';
+      scrim.addEventListener('click', () => setExpanded(false));
+      document.body.append(scrim, el);
+      document.documentElement.classList.add('kgraph-open');
+      el.classList.add('is-expanded');
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-modal', 'true');
+      requestAnimationFrame(() => { scrim?.classList.add('is-in'); el.classList.add('is-in'); });
+    } else {
+      el.classList.remove('is-expanded', 'is-in');
+      el.removeAttribute('role'); el.removeAttribute('aria-modal');
+      holder?.replaceWith(el); holder = null;
+      scrim?.remove(); scrim = null;
+      document.documentElement.classList.remove('kgraph-open');
+    }
+    enterBtn?.setAttribute('aria-expanded', String(on));
+    if (enterLabel) enterLabel.textContent = enterBtn?.dataset[on ? 'labelExit' : 'labelEnter'] || '';
+    enterBtn?.setAttribute('aria-label', enterLabel?.textContent || '');
+    autoFit = true; selected = null; hover = null; closeCard(false);
+    reTilt();
+    requestAnimationFrame(() => { resize(); fit(true); heat(0.12); showReset(); });
+    if (on) (enterBtn || el).focus({ preventScroll: true });
+    else { (returnFocus && document.contains(returnFocus) ? returnFocus : enterBtn)?.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' }); }
+  }
+  if (enterBtn) {
+    enterBtn.hidden = false;
+    enterBtn.addEventListener('click', () => setExpanded(!el.classList.contains('is-expanded')));
+  }
+  document.addEventListener('keydown', (e) => {
+    if (!el.classList.contains('is-expanded')) return;
+    if (e.key === 'Escape') {
+      if (e.defaultPrevented || carded) return; // the graph's own Esc clears a selection / card first
+      e.preventDefault(); setExpanded(false);
+    } else if (e.key === 'Tab') {
+      const list = focusables();
+      if (!list.length) return;
+      const first = list[0], lastEl = list[list.length - 1];
+      if (!el.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); lastEl.focus(); }
+      else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); first.focus(); }
+    }
+  });
+
   /* ── Start ───────────────────────────────────────────────── */
-  { const r = canvas.getBoundingClientRect(); W = r.width; H = r.height; } // layout shape before the first ticks
+  W = canvas.clientWidth; H = canvas.clientHeight; // layout shape before the first ticks
   if (reduce.matches) settle();
   else for (let i = 0; i < 40; i++) tick(); // a calm head start, the rest unfolds on screen
   el.classList.add('is-live');

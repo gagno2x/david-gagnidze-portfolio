@@ -154,6 +154,19 @@
   ::view-transition-old(root) { animation: 460ms var(--ease-in-out) both page-out; transform-origin: left center; }
   ::view-transition-new(root) { animation: 640ms var(--ease-out) 120ms both page-in; transform-origin: right center; }
 }
+html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after { transition: none !important; }
+
+/* Theme switch: a circle of the new theme grows from the sun/moon button; nothing turns or dims */
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-vt::view-transition-group(root) { animation-duration: 700ms; }
+  html.theme-vt::view-transition-image-pair(root) { isolation: isolate; perspective: none; }
+  html.theme-vt::view-transition-old(root) { animation: none; }
+  html.theme-vt::view-transition-new(root) { animation: theme-reveal 700ms var(--ease-in-out) both; }
+}
+@keyframes theme-reveal {
+  from { clip-path: circle(0 at var(--vt-x, 90%) var(--vt-y, 0)); }
+  to { clip-path: circle(150vmax at var(--vt-x, 90%) var(--vt-y, 0)); }
+}
 @keyframes page-out { to { opacity: 0; transform: perspective(1600px) rotateY(9deg) translateX(-6%) scale(0.96); filter: brightness(0.6); } }
 @keyframes page-in { from { opacity: 0; transform: perspective(1600px) rotateY(-9deg) translateX(6%) scale(0.96); filter: brightness(0.6); } }
 @media (prefers-reduced-motion: reduce) {

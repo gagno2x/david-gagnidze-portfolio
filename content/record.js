@@ -65,6 +65,20 @@ export const experience = [
   },
 ];
 
+// Small stat tiles at the top of each Experience panel. Only facts that are already true above.
+export const worldFacts = {
+  court: [
+    { value: 'U18 · U21', label: 'Georgian national teams' },
+    { value: 'Poland', label: 'Played at the “Kinder Joy” championship' },
+    { value: 'Coach', label: 'GVC, Tbilisi' },
+  ],
+  community: [
+    { value: '700+', label: 'Members on GeoTown' },
+    { value: '3', label: 'Communities I run' },
+    { value: 'Discord · Roblox', label: 'Where they live' },
+  ],
+};
+
 export const education = [
   {
     school: 'St. George International School',
@@ -84,14 +98,20 @@ export const awards = [
 
 // Put certificate files in public/images/certificates/ and set `link` to the file or a verification URL.
 export const courses = [
-  { title: 'Python Generation: Course for Beginners', provider: 'Stepik', result: 'With distinction', link: '' },
+  // status: 'done' (shows a full ring with `progress`) or 'active' (in progress, no number shown).
+  { title: 'Python Generation: Course for Beginners', provider: 'Stepik', result: 'With distinction', short: 'Python Gen · Beginners', status: 'done', progress: 100, link: '' },
+  { title: 'Python Generation: Course for Advanced', provider: 'Stepik', result: 'In progress', short: 'Python Gen · Advanced', status: 'active', link: '' },
 ];
 
 export const languages = [
-  { name: 'Georgian', level: 'Native / bilingual' },
-  { name: 'Russian', level: 'Native / bilingual' },
-  { name: 'English', level: 'Conversational' },
+  // meter: 1–5 dots, how comfortable I am (5 = native).
+  { name: 'Georgian', level: 'Native', meter: 5 },
+  { name: 'Russian', level: 'Native', meter: 5 },
+  { name: 'English', level: 'Conversational, improving', meter: 3 },
 ];
+
+// A short line shown under one interest in About (index = position in `interests`).
+export const interestNote = { index: 0, text: 'I solve maths problems for fun' };
 
 export const interests = [
   'Maths', 'Software development', 'Game development', '3D modelling', 'UI/UX design',

@@ -30,7 +30,10 @@ const communityArt = () => {
   </svg>`);
 };
 
+const stats = (list) => list?.length ? html`<ul class="wstats">${list.map((f, i) => html`<li class="wstat" style="${`--i:${i}`}"><span class="wstat__value">${f.value}</span><span class="wstat__label">${f.label}</span></li>`)}</ul>` : '';
+
 const item = (e) => html`<li class="wrow" data-reveal>
+  <span class="wrow__dot" aria-hidden="true"></span>
   <div class="wrow__head"><h3>${e.title}</h3>${complete(e.dates) ? html`<span class="wrow__when data">${text(e.dates)}</span>` : ''}</div>
   <p class="wrow__org">${e.org}<span>${e.place}</span></p>
   ${filled(e.body) ? html`<p class="wrow__body">${text(e.body)}</p>` : ''}
@@ -42,13 +45,15 @@ export function experienceBody(site) {
   const community = site.experience.filter((e) => e.world !== 'court');
   return html`<div class="worlds">
     <article class="world world--court" data-reveal data-tilt>
-      <div class="world__stage">${courtArt()}</div>
-      <h3 class="world__title">${worlds.court}</h3>
+      <div class="world__stage"><span class="sea"><i></i><i></i><i></i></span>${courtArt()}</div>
+      <div class="world__head"><h3 class="world__title">${worlds.court}</h3>${worlds.courtTag ? html`<span class="world__tag">${worlds.courtTag}</span>` : ''}</div>
+      ${stats(site.worldFacts?.court)}
       <ul class="world__list">${court.map(item)}</ul>
     </article>
     <article class="world world--community" data-reveal data-tilt>
-      <div class="world__stage">${communityArt()}</div>
-      <h3 class="world__title">${worlds.community}</h3>
+      <div class="world__stage"><span class="sea"><i></i><i></i><i></i></span>${communityArt()}</div>
+      <div class="world__head"><h3 class="world__title">${worlds.community}</h3>${worlds.communityTag ? html`<span class="world__tag world__tag--live">${worlds.communityTag}</span>` : ''}</div>
+      ${stats(site.worldFacts?.community)}
       <ul class="world__list">${community.map(item)}</ul>
       ${site.profile.communities?.length ? html`<div class="communities">${communityCards(site)}</div>` : ''}
     </article>

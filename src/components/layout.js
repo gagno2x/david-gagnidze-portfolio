@@ -34,7 +34,6 @@ export function layout(site, { title, description, path = '/', body, home = fals
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="${site.profile.name}, ${site.ui.ogAlt} ${site.profile.location}">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="preload" href="/fonts/schibsted-grotesk-var.woff" as="font" type="font/woff" crossorigin>

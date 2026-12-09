@@ -5,39 +5,76 @@
   position: relative;
   margin: 0 0 var(--s-8);
   border-radius: var(--r-3);
-  background:
-    radial-gradient(90% 70% at 50% 45%, color-mix(in srgb, var(--c-holo, #A9D6DF) 6%, transparent), transparent 70%),
-    linear-gradient(180deg, color-mix(in srgb, var(--c-holo, #A9D6DF) 5%, transparent), color-mix(in srgb, var(--c-holo, #A9D6DF) 1.5%, transparent)),
-    color-mix(in srgb, var(--c-surface, #111826) 70%, transparent);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--c-holo, #A9D6DF) 14%, transparent),
-    0 24px 48px -28px color-mix(in srgb, var(--c-bg, #0A0E16) 80%, transparent);
+  perspective: 1800px;
+  perspective-origin: 50% 30%;
   outline: none;
+}
+
+/* The plate: tilted in 3D by graph.js (--rx / --ry), with the panels floating above it at their own depth. */
+.kgraph__body {
+  position: relative;
+  border-radius: var(--r-3);
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  background:
+    radial-gradient(90% 70% at 50% 45%, color-mix(in srgb, var(--c-holo) 7%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--c-holo) 6%, transparent), color-mix(in srgb, var(--c-holo) 1.5%, transparent)),
+    color-mix(in srgb, var(--c-surface) 86%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--c-holo) 20%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--c-text) 8%, transparent);
   transition: box-shadow var(--dur-3) var(--ease-out);
 }
-.kgraph:focus-visible {
+/* Thickness and a soft shadow under the plate (sits behind it in 3D). */
+.kgraph.is-3d .kgraph__body::before {
+  content: "";
+  position: absolute;
+  inset: 6px 10px -6px;
+  z-index: -1;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--c-bg) 70%, var(--c-holo) 6%);
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--c-holo, #A9D6DF) 14%, transparent),
-    0 0 0 2px var(--c-bg, #0A0E16),
-    0 0 0 4px var(--c-focus, var(--c-accent, #F2B661));
+    inset 0 0 0 1px color-mix(in srgb, var(--c-holo) 10%, transparent),
+    0 40px 70px -30px color-mix(in srgb, var(--c-bg) 90%, transparent),
+    0 0 60px -20px color-mix(in srgb, var(--c-holo) 14%, transparent);
+  transform: translateZ(-34px);
+  pointer-events: none;
+}
+.kgraph:focus-visible .kgraph__body {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--c-holo) 20%, transparent),
+    0 0 0 2px var(--c-bg),
+    0 0 0 4px var(--c-focus, var(--c-accent));
 }
 
 .kgraph__stage {
   position: relative;
   border-radius: var(--r-3) var(--r-3) 0 0;
-  overflow: hidden;
+  transform-style: preserve-3d;
 }
 
 .kgraph__canvas {
   display: block;
   width: 100%;
   height: 460px;
+  border-radius: var(--r-3) var(--r-3) 0 0;
   touch-action: pan-y;               /* vertical swipes still scroll the page on phones */
   -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
 /* Before the script runs the canvas is empty: the list below is opened instead (see .kgraph:not(.is-live)). */
 .kgraph:not(.is-live) .kgraph__stage { display: none; }
+
+/* Corner registration marks, a little above the plate. */
+.kgraph__frame { position: absolute; inset: 10px; pointer-events: none; transform: translateZ(14px); }
+.kgraph__frame i {
+  position: absolute; width: 14px; height: 14px;
+  border: 0 solid color-mix(in srgb, var(--c-holo) 55%, transparent);
+}
+.kgraph__frame i:nth-child(1) { left: 0; top: 0; border-width: 1.25px 0 0 1.25px; border-top-left-radius: 4px; }
+.kgraph__frame i:nth-child(2) { right: 0; top: 0; border-width: 1.25px 1.25px 0 0; border-top-right-radius: 4px; }
+.kgraph__frame i:nth-child(3) { right: 0; bottom: 0; border-width: 0 1.25px 1.25px 0; border-bottom-right-radius: 4px; }
+.kgraph__frame i:nth-child(4) { left: 0; bottom: 0; border-width: 0 0 1.25px 1.25px; border-bottom-left-radius: 4px; }
 
 .kgraph__hint {
   position: absolute;
@@ -46,8 +83,9 @@
   margin: 0;
   max-width: calc(100% - 9rem);
   font: var(--fs-data) / 1.4 var(--font-data);
-  color: var(--c-faint);
+  color: var(--c-muted);
   pointer-events: none;
+  transform: translateZ(18px);
 }
 .kgraph__hint-touch { display: none; }
 @media (min-width: 760px) { .kgraph__canvas { height: min(70vh, 620px); min-height: 480px; } }
@@ -66,12 +104,13 @@
   border-radius: var(--r-2);
   font: var(--fw-ui) var(--fs-meta) / 1 var(--font-sans);
   color: var(--c-text);
-  background: color-mix(in srgb, var(--c-holo, #A9D6DF) 9%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-holo, #A9D6DF) 22%, transparent);
+  background: color-mix(in srgb, var(--c-surface) 88%, var(--c-holo) 12%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-holo) 26%, transparent), 0 12px 24px -14px color-mix(in srgb, var(--c-bg) 90%, transparent);
   cursor: pointer;
+  transform: translateZ(34px);
   transition: background-color var(--dur-2) var(--ease-std), box-shadow var(--dur-2) var(--ease-std);
 }
-.kgraph__reset:hover { background: color-mix(in srgb, var(--c-holo, #A9D6DF) 16%, transparent); }
+.kgraph__reset:hover { background: color-mix(in srgb, var(--c-surface) 78%, var(--c-holo) 22%); }
 .kgraph__reset:focus-visible { outline: 2px solid var(--c-focus, var(--c-accent, #F2B661)); outline-offset: 2px; }
 .kgraph__reset[hidden] { display: none; }
 
@@ -82,6 +121,7 @@
   border-top: 1px solid color-mix(in srgb, var(--c-holo, #A9D6DF) 10%, transparent);
   font-size: var(--fs-meta);
   color: var(--c-muted);
+  transform: translateZ(10px);
 }
 .kgraph__title { font-size: var(--fs-h4); font-weight: var(--fw-head); color: var(--c-text); letter-spacing: -0.01em; }
 .kgraph__text { max-width: var(--measure); }
@@ -94,7 +134,7 @@
   padding: 0;
   list-style: none;
   font: var(--fs-data) / 1.4 var(--font-data);
-  color: var(--c-faint);
+  color: var(--c-muted);
 }
 .kgraph__legend li { display: inline-flex; align-items: center; gap: var(--s-2); }
 .kgraph__key { width: 10px; height: 10px; border-radius: 50%; flex: none; }
@@ -121,6 +161,7 @@
 
 /* ── Detail card: a small glass panel anchored next to the clicked skill ── */
 .kgraph__card {
+  --card-z: 56px;
   position: absolute;
   top: 0;
   left: 0;
@@ -130,10 +171,12 @@
   border-radius: var(--r-3);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--c-holo) 8%, transparent), color-mix(in srgb, var(--c-holo) 2%, transparent)),
-    color-mix(in srgb, var(--c-surface) 82%, transparent);
+    color-mix(in srgb, var(--c-surface) 95%, transparent);
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--c-holo) 24%, transparent),
-    0 18px 40px -20px color-mix(in srgb, var(--c-bg) 85%, transparent);
+    inset 0 0 0 1px color-mix(in srgb, var(--c-holo) 28%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--c-text) 10%, transparent),
+    0 30px 50px -22px color-mix(in srgb, var(--c-bg) 92%, transparent),
+    0 8px 18px -10px color-mix(in srgb, var(--c-bg) 70%, transparent);
   color: var(--c-muted);
   font-size: var(--fs-meta);
   line-height: 1.45;
@@ -219,6 +262,7 @@
 }
 
 .kgraph__list {
+  transform: translateZ(6px);
   padding: 0 var(--s-5) var(--s-4);
   font-size: var(--fs-meta);
   color: var(--c-muted);
@@ -240,5 +284,107 @@
 /* Narrow screens: the hint sits under the canvas, so it never covers dots. */
 @media (max-width: 759px) {
   .kgraph__hint { position: static; max-width: none; padding: 0 var(--s-5) var(--s-2); }
-  .kgraph__reset { bottom: auto; top: var(--s-3); }
+  .kgraph__reset { bottom: auto; top: var(--s-3); right: auto; left: var(--s-3); }
+}
+
+/* ── "Enter" button: opens the graph full screen ── */
+.kgraph__enter {
+  position: absolute;
+  top: var(--s-3);
+  right: var(--s-3);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 44px;
+  padding: 0 var(--s-4) 0 var(--s-3);
+  border: 0;
+  border-radius: var(--r-2);
+  font: var(--fw-ui) var(--fs-meta) / 1 var(--font-sans);
+  color: var(--c-text);
+  background: color-mix(in srgb, var(--c-surface) 88%, var(--c-holo) 12%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-holo) 28%, transparent), 0 14px 26px -14px color-mix(in srgb, var(--c-bg) 90%, transparent);
+  cursor: pointer;
+  transform: translateZ(40px);
+  transition: background-color var(--dur-2) var(--ease-std), box-shadow var(--dur-2) var(--ease-std), translate var(--dur-2) var(--ease-out);
+}
+.kgraph__enter[hidden] { display: none; }
+.kgraph__enter:hover { background: color-mix(in srgb, var(--c-surface) 78%, var(--c-holo) 22%); translate: 0 -1px; }
+.kgraph__enter:focus-visible { outline: 2px solid var(--c-focus, var(--c-accent)); outline-offset: 2px; }
+.kgraph__enter-icon { color: var(--c-holo); flex: none; }
+.kgraph__enter-out { display: none; }
+.kgraph__esc {
+  display: none;
+  padding: 0.15em 0.45em;
+  border-radius: var(--r-1);
+  font: var(--fs-data) / 1.3 var(--font-data);
+  color: var(--c-faint);
+  box-shadow: inset 0 0 0 1px var(--c-line-strong, var(--c-line));
+}
+
+/* ── Full screen ── */
+:root.kgraph-open { overflow: hidden; }
+.kgraph-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 998;
+  background: color-mix(in srgb, var(--c-bg) 90%, transparent);
+  opacity: 0;
+  transition: opacity var(--dur-3) var(--ease-std);
+}
+.kgraph-scrim.is-in { opacity: 1; }
+.kgraph.is-expanded {
+  position: fixed;
+  inset: clamp(8px, 2.5vw, 28px);
+  z-index: 999;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  perspective: none;
+  opacity: 0;
+  scale: 0.985;
+  transition: opacity var(--dur-3) var(--ease-std), scale var(--dur-3) var(--ease-out);
+}
+.kgraph.is-expanded.is-in { opacity: 1; scale: 1; }
+.kgraph.is-expanded .kgraph__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  transform: none;
+  background:
+    radial-gradient(90% 70% at 50% 45%, color-mix(in srgb, var(--c-holo) 7%, transparent), transparent 70%),
+    var(--c-surface);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--c-holo) 24%, transparent),
+    0 40px 90px -30px color-mix(in srgb, var(--c-bg) 95%, transparent);
+}
+.kgraph.is-expanded .kgraph__body::before { display: none; }
+.kgraph.is-expanded .kgraph__stage { flex: 1; min-height: 0; }
+.kgraph.is-expanded .kgraph__canvas { height: 100%; min-height: 0; }
+.kgraph.is-expanded .kgraph__text,
+.kgraph.is-expanded .kgraph__list { display: none; }
+.kgraph.is-expanded .kgraph__caption { padding-block: var(--s-3); grid-template-columns: auto 1fr; align-items: center; column-gap: var(--s-5); }
+.kgraph.is-expanded .kgraph__legend { margin: 0; }
+.kgraph.is-expanded .kgraph__enter-in { display: none; }
+.kgraph.is-expanded .kgraph__enter-out { display: inline; }
+@media (hover: hover) and (pointer: fine) { .kgraph.is-expanded .kgraph__esc { display: inline-block; } }
+@media (max-width: 759px) {
+  .kgraph.is-expanded .kgraph__caption { grid-template-columns: 1fr; }
+  .kgraph__enter { padding: 0 var(--s-3); }
+  .kgraph:not(.is-expanded) .kgraph__enter-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kgraph.is-expanded, .kgraph-scrim { transition: none; }
+}
+
+/* The hover-wave layer (interactions.css) makes buttons position: relative; these stay pinned in the stage. */
+.kgraph .kgraph__enter, .kgraph .kgraph__reset, .kgraph .kgraph__card-close { position: absolute; }
+
+/* Full screen on narrow screens: the hint sits under the canvas, the canvas takes what is left. */
+.kgraph.is-expanded .kgraph__stage { display: flex; flex-direction: column; }
+.kgraph.is-expanded .kgraph__canvas { flex: 1; height: auto; }
+@media (max-width: 759px) {
+  .kgraph.is-expanded .kgraph__hint { flex: none; padding-top: var(--s-2); }
+  .kgraph.is-expanded .kgraph__legend { gap: var(--s-1) var(--s-4); }
 }

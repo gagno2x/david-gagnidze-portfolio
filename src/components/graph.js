@@ -60,6 +60,10 @@ const UI = {
   partOf: 'Part of',
   includes: 'Includes',
   noProjects: 'Not linked to a project yet.',
+  // Full-screen ("enter the graph") mode.
+  enter: 'Open full screen',
+  exit: 'Close full screen',
+  escHint: 'Esc to close',
 };
 
 const norm = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''); // Unicode-aware (Cyrillic, Georgian)
@@ -150,7 +154,7 @@ export function graphData(site, ui = UI) {
 
   (site.courses || []).forEach((c, ci) => {
     const title = clean(c.title);
-    const short = title.split(':')[0].trim() || title;
+    const short = c.short || title.split(':')[0].trim() || title; // `short` in record.js when two courses share a name
     const node = add({ id: `c:${ci}`, kind: 'course', label: short, full: `${c.provider ? `${c.provider}: ` : ''}${title}${c.result ? ` (${c.result})` : ''}` });
     const words = [...(c.skills || []), ...title.split(/[\s:,/()]+/)];
     let hit = false;
@@ -198,10 +202,17 @@ export function knowledgeGraph(site) {
   ].filter(([k]) => kinds.has(k) || (k === 'branch' && data.nodes.some((n) => n.branch)));
 
   return html`<figure class="kgraph" data-kgraph data-reveal tabindex="0" aria-label="${`${ui.title}. ${ui.hint}`}" aria-describedby="kgraph-caption">
+    <div class="kgraph__body" data-kgraph-body>
     <div class="kgraph__stage">
+      <span class="kgraph__frame" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <canvas class="kgraph__canvas" aria-hidden="true"></canvas>
       <p class="kgraph__hint" aria-hidden="true"><span class="kgraph__hint-fine">${ui.hint}</span><span class="kgraph__hint-touch">${ui.hintTouch}</span></p>
       <button class="kgraph__reset" type="button" data-kgraph-reset hidden>${ui.reset}</button>
+      <button class="kgraph__enter" type="button" data-kgraph-enter aria-expanded="false" data-label-enter="${ui.enter}" data-label-exit="${ui.exit}" hidden>
+        <svg class="kgraph__enter-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path class="kgraph__enter-in" d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path class="kgraph__enter-out" d="M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="kgraph__enter-label" data-kgraph-enter-label>${ui.enter}</span>
+        <kbd class="kgraph__esc" aria-hidden="true">${ui.escHint}</kbd>
+      </button>
       <div class="kgraph__card" data-kgraph-card role="group" aria-labelledby="kgraph-card-title" hidden>
         <button class="kgraph__card-close" type="button" data-kgraph-close aria-label="${ui.close}"><span aria-hidden="true">×</span></button>
         <p class="kgraph__card-kind" data-kgraph-card-kind></p>
@@ -229,6 +240,7 @@ export function knowledgeGraph(site) {
         })}
       </ul>
     </details>
+    </div>
     ${raw(`<script type="application/json" data-kgraph-data>${safeJson({ ...data, strings })}</script>`)}
   </figure>`;
 }

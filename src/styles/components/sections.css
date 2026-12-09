@@ -23,6 +23,7 @@
   transition: border-color var(--dur-3) var(--ease-out), transform 520ms var(--ease-out);
 }
 .pmedia img { width: 100%; height: 100%; object-fit: cover; transition: transform 900ms var(--ease-out); }
+.pmedia__img { position: relative; z-index: 1; }
 .pmedia:hover img, .prow:hover .pmedia img { transform: scale(1.02); }
 .prow:hover .pmedia { border-color: color-mix(in srgb, var(--c-accent) 40.0%, transparent); }
 /* cursor light inside the frame */
@@ -158,6 +159,52 @@
 .facts__sep { width: 4px; height: 4px; border-radius: 50%; background: var(--c-line-strong); align-self: center; }
 .facts__list { list-style: none; padding: 0; display: grid; gap: var(--s-2); width: 100%; }
 .facts__plain { font-weight: var(--fw-body); color: var(--c-muted); }
+
+/* About facts: languages (5-dot meter), courses (progress ring cards), interests (chips) */
+.langs, .courses, .chips { list-style: none; padding: 0; margin: 0; width: 100%; }
+.langs { display: grid; gap: var(--s-3); }
+.lang { display: grid; grid-template-columns: 7.5rem auto 1fr; align-items: center; gap: var(--s-4); }
+.lang__level { color: var(--c-muted); font-weight: var(--fw-body); font-size: var(--fs-small); }
+.lang__meter { display: inline-flex; gap: 5px; }
+.lang__meter i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--c-line-strong); transition: background-color var(--dur-3) var(--ease-out), box-shadow var(--dur-3); }
+.lang__meter i.is-on { background: var(--c-holo); box-shadow: 0 0 8px color-mix(in srgb, var(--c-holo) 45%, transparent); }
+.lang:last-child .lang__meter i.is-on:last-of-type { background: var(--c-accent); box-shadow: 0 0 8px var(--c-accent-glow); }
+@media (max-width: 520px) { .lang { grid-template-columns: 1fr auto; } .lang__level { grid-column: 1 / -1; margin-top: -0.4em; } }
+
+.courses { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); perspective: 1000px; }
+.course {
+  display: flex; align-items: center; gap: var(--s-4);
+  padding: var(--s-4); border-radius: var(--r-3);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c-holo) 7%, transparent), color-mix(in srgb, var(--c-holo) 2%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-holo) 14%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.06), 0 14px 30px -22px rgb(0 0 0 / 0.6);
+  transform-style: preserve-3d;
+  transition: transform 600ms var(--ease-out), box-shadow 600ms var(--ease-out);
+}
+.course:hover { transform: rotateX(5deg) rotateY(-5deg) translateZ(4px); }
+.course__ring { position: relative; flex: none; width: 56px; height: 56px; display: grid; place-items: center; transform: translateZ(14px); }
+.course__ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.course__ring circle { fill: none; stroke-width: 3.5; stroke-linecap: round; }
+.course__track { stroke: color-mix(in srgb, var(--c-holo) 16%, transparent); }
+.course__arc { stroke: var(--c-accent); stroke-dasharray: var(--len); stroke-dashoffset: var(--off); filter: drop-shadow(0 0 4px var(--c-accent-glow)); }
+.course__spin { stroke: var(--c-holo); stroke-dasharray: calc(var(--len) * 0.28) var(--len); transform-origin: 28px 28px; }
+.course__pct { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; color: var(--c-text); }
+.course__body { display: grid; gap: 0.2em; transform: translateZ(8px); }
+.course__title { font-weight: var(--fw-ui); }
+.course__meta { color: var(--c-muted); font-size: var(--fs-meta); font-weight: var(--fw-body); }
+.course--active .course__meta { color: var(--c-holo); }
+@media (prefers-reduced-motion: no-preference) {
+  .course__arc { animation: ring-fill 1.6s var(--ease-out) both; }
+  .course__spin { animation: ring-spin 3.2s linear infinite; }
+}
+@keyframes ring-fill { from { stroke-dashoffset: var(--len); } }
+@keyframes ring-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .course, .course:hover { transform: none; } }
+
+.chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.chip { padding: 0.35em 0.8em; border-radius: 999px; font-size: var(--fs-small); font-weight: var(--fw-body); color: var(--c-muted); box-shadow: inset 0 0 0 1px var(--c-line-strong); }
+.chip--lead { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25em 0.7em; border-radius: var(--r-3); padding: 0.7em 1em; color: var(--c-text); font-weight: var(--fw-ui);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--c-accent) 10%, transparent), color-mix(in srgb, var(--c-holo) 8%, transparent)); }
+.chip__note { font-family: var(--font-voice); font-style: italic; font-weight: 400; color: var(--c-muted); font-size: var(--fs-body); }
 
 /* About signature: trait cards that turn over (3D) to show where each trait comes from */
 .traits { list-style: none; padding: 0; margin-top: var(--s-8); display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); perspective: 1200px; }

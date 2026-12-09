@@ -2,6 +2,16 @@
 
 All notable changes to the portfolio. Newest first.
 
+## 1.5.0 — December 2026
+- Skills graph: clearer lines and labels, level arcs, a tilted 3D plate with floating panels, and a full-screen mode (Esc to close).
+- Every button: a slow wave of the theme's colours while hovered (wave.css); section headings catch the light every time you arrive, as an overlay, so nothing switches off abruptly.
+- About: "Maths enjoyer" moved out of traits into Interests ("I solve maths problems for fun"); languages with a 5-dot meter (English: conversational, improving); courses as cards with progress rings — Python Generation for beginners 100% with distinction, the advanced course in progress.
+- Projects: GAGNEX shows the real game thumbnail from Roblox (3D model as fallback); LanternRow shows an illustration of a 1990s Soviet courtyard in winter (marked as an illustration).
+- 3D models sit on a drifting "sea" in the theme's colours; link icons are bevelled 3D tiles with their own small sea.
+- Experience: stat tiles, Past/Online tags, a sea under each drawing, timeline dots.
+- Theme switch: the new theme spreads in a circle from the button; no more half-switched colours; fixed a dark band behind Projects in the light theme.
+- Link preview image and tab icon use Davit's avatar (source in assets-src/, not shown on the page).
+
 ## 1.4.1 — December 2026
 - Performance: glass blur kept only on the nav (blur over an animated background was re-rendered every frame); background dust at 30 fps, lower canvas resolution on phones, no background rebuild when the phone's address bar hides while scrolling; lighter scroll reveals. About 2× smoother scrolling on a slow phone.
 

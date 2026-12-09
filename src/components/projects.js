@@ -9,7 +9,9 @@ import { projectModel } from './project-art.js';
 function media(project) {
   const c = project.cover;
   if (c?.src) {
-    return html`<img src="${c.src}" alt="${c.alt || ''}" loading="lazy" decoding="async">`;
+    const img = html`<img class="pmedia__img" src="${c.src}" alt="${c.alt || ''}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`;
+    // external images can disappear: keep the 3D model underneath as a fallback
+    return c.fallbackModel ? html`${projectModel(project.slug)}${img}` : img;
   }
   // No screenshot yet: a small interactive hologram model of the project (poster SVG + WebGL).
   return projectModel(project.slug);

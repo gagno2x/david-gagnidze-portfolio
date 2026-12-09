@@ -9,6 +9,24 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
+/* Hover wave: add one <span class="wave"> layer to every button-like control (see wave.css) -- */
+{
+  const WAVE = '.button, .lcard, .copy, .tool, .site-nav__toggle, .nohello__go, .kgraph__enter, .kgraph__reset, .seg__opt, .kgraph__card-close';
+  const addWave = (el) => {
+    if (el.classList.contains('has-wave')) return;
+    const s = document.createElement('span');
+    s.className = 'wave'; s.setAttribute('aria-hidden', 'true');
+    el.classList.add('has-wave'); el.prepend(s);
+  };
+  $$(WAVE).forEach(addWave);
+  // controls that appear later (contact routes, graph cards)
+  new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => {
+    if (n.nodeType !== 1 || n.classList.contains('wave')) return;
+    if (n.matches(WAVE)) addWave(n);
+    n.querySelectorAll?.(WAVE).forEach(addWave);
+  }))).observe(document.body, { childList: true, subtree: true });
+}
+
 /* Reveal on scroll ----------------------------------------------------------- */
 if (!reduce && 'IntersectionObserver' in window) {
   document.documentElement.classList.add('motion');

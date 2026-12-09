@@ -42,7 +42,7 @@ export function renderProject(site, project) {
 
   // Real cover image if there is one; otherwise the project's hologram model, larger.
   const cover = project.cover?.src
-    ? html`<div class="case__cover" data-reveal><div class="pmedia" data-light><img src="${project.cover.src}" alt="${project.cover.alt || ''}" decoding="async"></div></div>`
+    ? html`<div class="case__cover" data-reveal><div class="pmedia" data-light>${project.cover.fallbackModel ? projectModel(project.slug, { size: 'large' }) : ''}<img class="pmedia__img" src="${project.cover.src}" alt="${project.cover.alt || ''}" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"></div></div>`
     : html`<div class="case__cover case__cover--model" data-reveal><div class="pmedia pmedia--model">${projectModel(project.slug, { size: 'large' })}</div></div>`;
 
   const body = html`<article class="case">

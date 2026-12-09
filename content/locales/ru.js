@@ -42,7 +42,7 @@ export default {
 
 
   ui: {
-    worlds: { court: 'На площадке', community: 'В сообществах' },
+    worlds: { court: 'На площадке', community: 'В сообществах', courtTag: 'В прошлом', communityTag: 'Онлайн' },
     required: '(обязательно)',
     noscriptForm: 'Без JavaScript кнопка «Отправить» откроет письмо в вашем почтовом приложении.',
     trapLabel: 'Оставьте это поле пустым',
@@ -72,6 +72,9 @@ export default {
     factLanguages: 'Языки',
     factAchievements: 'Достижения',
     factCourses: 'Курсы',
+    courseDone: 'Пройден',
+    courseActive: 'В процессе',
+    langMeter: 'из 5',
     factInterests: 'Интересы',
     downloadCv: 'Скачать резюме (PDF)',
     copyEmail: 'Скопировать адрес почты',
@@ -130,6 +133,9 @@ export default {
       partOf: 'Часть навыка',
       includes: 'Включает',
       noProjects: 'Пока не связано с проектом.',
+      enter: 'Открыть на весь экран',
+      exit: 'Свернуть',
+      escHint: 'Esc — закрыть',
     },
   },
 
@@ -268,7 +274,6 @@ export default {
       { label: 'Оригинально мыслю', from: 'Школьная награда за эссе «Original Thinker»' },
       { label: 'Люблю соревноваться', from: 'Второе место на чемпионате Грузии, 2025' },
       { label: 'Играл за границей', from: 'Чемпионат Польши по волейболу «Kinder Joy»' },
-      { label: 'Люблю математику', from: '' },
     ],
     aboutPull: 'Я начал с Roblox Studio. Он научил меня трём вещам сразу.',
     about: [
@@ -361,14 +366,30 @@ export default {
   ],
 
   courses: [
-    { title: '«Поколение Python»: курс для начинающих', result: 'С отличием' },
+    { title: '«Поколение Python»: курс для начинающих', result: 'С отличием', short: 'Python · начинающие' },
+    { title: '«Поколение Python»: курс для продвинутых', result: 'Прохожу сейчас', short: 'Python · продвинутые' },
   ],
 
   languages: [
     { name: 'Грузинский', level: 'Родной' },
     { name: 'Русский', level: 'Родной' },
-    { name: 'Английский', level: 'Разговорный' },
+    { name: 'Английский', level: 'Разговорный, подтягиваю' },
   ],
+
+  worldFacts: {
+    court: [
+      { label: 'Сборные Грузии' },
+      { value: 'Польша', label: 'Играл на чемпионате «Kinder Joy»' },
+      { value: 'Тренер', label: 'GVC, Тбилиси' },
+    ],
+    community: [
+      { label: 'Участников в GeoTown' },
+      { label: 'Сообщества, которые я веду' },
+      { label: 'Где они живут' },
+    ],
+  },
+
+  interestNote: { text: 'Решаю задачи по математике для удовольствия' },
 
   interests: [
     'Математика', 'Разработка ПО', 'Разработка игр', '3D-моделирование', 'UI/UX-дизайн',

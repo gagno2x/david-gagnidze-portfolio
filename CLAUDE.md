@@ -45,6 +45,8 @@ and it will keep growing. Read this file before changing anything.
 | 3D engine and project models | `src/scripts/holo-engine.js`, `src/scripts/holo-models.js`, `src/components/project-art.js`, `pmodel.css` |
 | About traits (flip cards) | `traits` in `content/profile.js`, `src/components/about.js` |
 | Experience panels (court / community) | `src/components/experience.js`, `worlds.css` |
+| Hover wave on buttons / sea behind models and icons | `src/styles/components/wave.css` (layer added in `interactions.js`), `sea.css` |
+| Link-preview image + tab icons | `public/og-image.png`, `favicon.png`, `apple-touch-icon.png` (made from `assets-src/avatar.jpg`, which is not published) |
 | Images | `public/images/projects/<slug>/`, `public/images/achievements/`, `public/images/certificates/` |
 | Documents (CV PDF) | `public/docs/` |
 

@@ -44,14 +44,24 @@ if (navRoot) {
     sync();
     btn.addEventListener('click', () => {
       const next = cur() === 'light' ? 'dark' : 'light';
-      const apply = () => {
+      const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+      const apply = async () => {
+        root.classList.add('theme-switching'); // no colour transitions mid-switch: everything changes at once
         root.dataset.theme = next;
         try { localStorage.setItem('theme', next); } catch {}
         sync();
         document.dispatchEvent(new CustomEvent('themechange', { detail: next }));
+        await frame(); await frame(); // let the canvases (hologram, graph, background) repaint first
       };
-      if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(apply);
-      else apply();
+      if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        // the new theme spreads out from the button as a circle (not the page-turn used between pages)
+        const r = btn.getBoundingClientRect();
+        root.style.setProperty('--vt-x', `${r.left + r.width / 2}px`);
+        root.style.setProperty('--vt-y', `${r.top + r.height / 2}px`);
+        root.classList.add('theme-vt');
+        const vt = document.startViewTransition(apply);
+        vt.finished.finally(() => root.classList.remove('theme-vt', 'theme-switching'));
+      } else apply().then(() => root.classList.remove('theme-switching'));
     });
   }
 }
@@ -100,6 +110,15 @@ if (sections.length && 'IntersectionObserver' in window) {
     if (id) setTimeout(() => arrive(id), 450);
   });
   if (location.hash) setTimeout(() => arrive(location.hash.slice(1)), 600);
+  // …and the same whenever a section scrolls into view, so it is always there, not a one-off
+  if ('IntersectionObserver' in window) {
+    const seen = new WeakMap();
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (e.isIntersecting && !seen.get(e.target)) { seen.set(e.target, true); arrive(e.target.id); }
+      if (!e.isIntersecting) seen.set(e.target, false);
+    }), { threshold: 0.3 });
+    document.querySelectorAll('[data-section][id]').forEach((s) => io.observe(s));
+  }
 }
 
 /* 3. Local time in Tbilisi (hero strip + footer); footer window lit at night ------ */
@@ -183,8 +202,14 @@ if (holoRoots.length) {
 }
 
 // Project models (cards + case-study pages): small draggable hologram models.
-const modelRoots = $$('[data-pmodel]');
-if (modelRoots.length) import('./holo-models.js').then(({ mountModels }) => mountModels(modelRoots)).catch(() => {});
+// A model under a real image is only a fallback: it starts only if the image fails to load.
+{
+  const all = $$('[data-pmodel]');
+  const coverOf = (m) => m.parentElement?.querySelector('.pmedia__img');
+  const mount = (roots) => roots.length && import('./holo-models.js').then(({ mountModels }) => mountModels(roots)).catch(() => {});
+  mount(all.filter((m) => !coverOf(m)));
+  all.filter(coverOf).forEach((m) => coverOf(m).addEventListener('error', () => mount([m]), { once: true }));
+}
 
 /* 4. Contact form: the composer + No-Hello check live in ./contact.js (loaded only when needed) */
 {

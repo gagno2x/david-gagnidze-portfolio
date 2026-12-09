@@ -112,7 +112,7 @@ export function modelPoster(slug) {
 
 /** Markup for a live model: poster + canvas. Decorative (the surrounding link / heading names it). */
 export const projectModel = (slug, { size = 'card' } = {}) =>
-  raw(`<div class="pmodel pmodel--${size}" data-pmodel="${String(slug).replace(/[^a-z0-9-]/gi, '')}" aria-hidden="true">${modelPoster(slug)}<canvas class="pmodel__canvas"></canvas></div>`);
+  raw(`<div class="pmodel pmodel--${size}" data-pmodel="${String(slug).replace(/[^a-z0-9-]/gi, '')}" aria-hidden="true"><span class="sea"><i></i><i></i><i></i></span>${modelPoster(slug)}<canvas class="pmodel__canvas"></canvas></div>`);
 
 function convexHull(points) {
   const p = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);

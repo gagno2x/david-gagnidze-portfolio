@@ -8,7 +8,7 @@ export function section({ id, heading, intro, body, className = '' }) {
   <div class="container">
     <div class="section__slab" aria-hidden="true"></div>
     <header class="section__head">
-      <h2 class="section__title" id="${id}-title" data-reveal>${heading}</h2>
+      <h2 class="section__title" id="${id}-title" data-text="${heading}" data-reveal>${heading}</h2>
       ${intro ? html`<p class="section__intro" data-reveal>${text(intro)}</p>` : ''}
     </header>
     <div class="section__body">${body}</div>

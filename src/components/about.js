@@ -9,11 +9,34 @@ export function aboutBody(site) {
   const paras = site.profile.about.filter(filled);
   const edu = site.education[0];
   const traits = (site.profile.traits || []).filter((t) => filled(t.label));
+  const ring = (c) => {
+    // progress ring: a full circle for finished courses, a slowly turning arc for current ones
+    const R = 22, L = 2 * Math.PI * R, pct = c.status === 'done' ? Math.max(0, Math.min(100, c.progress ?? 100)) : 0;
+    return html`<span class="course__ring${c.status === 'active' ? ' course__ring--active' : ''}" aria-hidden="true">
+      <svg viewBox="0 0 56 56"><circle class="course__track" cx="28" cy="28" r="${R}"></circle>
+        ${c.status === 'done'
+          ? html`<circle class="course__arc" cx="28" cy="28" r="${R}" style="${`--len:${L.toFixed(1)};--off:${(L * (1 - pct / 100)).toFixed(1)}`}"></circle>`
+          : html`<circle class="course__spin" cx="28" cy="28" r="${R}" style="${`--len:${L.toFixed(1)}`}"></circle>`}
+      </svg>
+      <span class="course__pct">${c.status === 'done' ? `${pct}%` : '…'}</span>
+    </span>`;
+  };
+  const note = site.interestNote;
   const facts = [
     edu && [u.factSchool, html`${edu.school}<span class="facts__sub">${edu.note}</span>`],
-    [u.factLanguages, html`${site.languages.map((l, i) => html`${i ? html`<span class="facts__sep" aria-hidden="true"></span>` : ''}<span>${l.name} <span class="facts__sub facts__sub--inline">${l.level}</span></span>`)}`],
-    site.courses.length && [u.factCourses, html`<ul class="facts__list">${site.courses.map((c) => html`<li>${c.title} <span class="facts__sub facts__sub--inline">${c.provider}, ${c.result.toLowerCase()}</span></li>`)}</ul>`],
-    site.interests.length && [u.factInterests, html`<span class="facts__plain">${site.interests.join(', ')}</span>`],
+    [u.factLanguages, html`<ul class="langs">${site.languages.map((l) => html`<li class="lang">
+      <span class="lang__name">${l.name}</span>
+      <span class="lang__meter" role="img" aria-label="${`${l.meter || 0} ${u.langMeter}`}">${[1, 2, 3, 4, 5].map((n) => html`<i class="${n <= (l.meter || 0) ? 'is-on' : ''}"></i>`)}</span>
+      <span class="lang__level">${l.level}</span>
+    </li>`)}</ul>`],
+    site.courses.length && [u.factCourses, html`<ul class="courses">${site.courses.map((c) => html`<li class="course${c.status === 'active' ? ' course--active' : ''}">
+      ${ring(c)}
+      <span class="course__body">
+        <span class="course__title">${c.link ? html`<a href="${c.link}" rel="noopener">${c.title}</a>` : c.title}</span>
+        <span class="course__meta">${c.provider} · ${c.status === 'done' ? `${u.courseDone}, ${c.result.toLowerCase()}` : u.courseActive}</span>
+      </span>
+    </li>`)}</ul>`],
+    site.interests.length && [u.factInterests, html`<ul class="chips">${site.interests.map((it, i) => html`<li class="${note && note.index === i ? 'chip chip--lead' : 'chip'}">${it}${note && note.index === i && filled(note.text) ? html`<span class="chip__note">${note.text}</span>` : ''}</li>`)}</ul>`],
   ].filter(Boolean);
   return html`<div class="about">
     ${filled(pull) ? html`<p class="about__pull voice" data-reveal>${text(pull)}</p>` : ''}
