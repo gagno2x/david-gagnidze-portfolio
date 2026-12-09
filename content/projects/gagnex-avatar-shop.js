@@ -52,9 +52,8 @@ export default {
 
   // Screenshots: put files in public/images/projects/gagnex-avatar-shop/ and list them here.
   // Leave src empty to show a placeholder frame.
-  // Game thumbnail straight from Roblox. If Roblox ever moves the image, the 3D model shows instead.
-  // For a permanent copy: save the image to public/images/projects/gagnex-avatar-shop/ and point src there.
-  cover: { src: 'https://tr.rbxcdn.com/180DAY-7950a66c896356abf820f9e8717bc1d8/500/280/GameIcon12/Jpeg/noFilter', alt: 'GAGNEX | AVATAR SHOP game thumbnail on Roblox', caption: 'Game thumbnail on Roblox', fallbackModel: true },
+  // Put the real screenshot in public/images/projects/gagnex-avatar-shop/ and set src (until then the 3D model shows).
+  cover: { src: '', alt: 'GAGNEX | AVATAR SHOP in Roblox', caption: '' },
   gallery: [
     // { src: '/images/projects/gagnex-avatar-shop/catalog.webp', alt: 'Catalog screen on a phone', caption: 'Catalog on mobile' },
   ],

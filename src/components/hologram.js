@@ -4,7 +4,7 @@
 // so the two can never drift apart.
 
 import { html, raw, clean } from '../lib/html.js';
-import { geometry, camera, project, rotateY, POSE, WIN, ISLAND, BLOCK } from '../scripts/hologram.js';
+import { geometry, camera, project, rotateY, POSE, WIN, BLOCK } from '../scripts/hologram.js';
 
 const VB = 1000;
 const r1 = (n) => Math.round(n * 10) / 10;
@@ -61,11 +61,11 @@ export function hologramPoster({ variant = 'hero', title } = {}) {
       const m = [(a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2];
       const h = rotateY(POSE.yaw, m), hl = Math.hypot(h[0], h[2]) || 1;
       const facing = h[2] / hl > 0.86;
-      op = facing ? 0.3 : 0.12;
+      op = 0.16;
     } else {
       const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
       const depth = clamp(view(mid, n) * 0.5 + 0.5, 0.35, 1);
-      op = (kind === 3 ? 0.06 : 0.16) + ((depth - 0.35) / 0.65) * (kind === 3 ? 0.1 : 0.3);
+      op = (kind === 3 ? 0.1 : 0.2) + ((depth - 0.35) / 0.65) * (kind === 3 ? 0.14 : 0.32);
     }
     const key = (Math.round(op * 20) / 20).toFixed(2);
     if (!buckets.has(key)) buckets.set(key, []);
@@ -73,16 +73,13 @@ export function hologramPoster({ variant = 'hero', title } = {}) {
   }
   const paths = [...buckets].sort().map(([op, d]) => `<path d="${d.join('')}" stroke-opacity="${op}"/>`).join('');
 
-  // island (projected circle) and the two visible frosted faces + roof snow
-  const isl = [];
-  for (let i = 0; i < 72; i++) { const a = (i / 72) * Math.PI * 2; const q = P([Math.cos(a) * ISLAND, 0, Math.sin(a) * ISLAND]); isl.push([q[0] * VB, q[1] * VB]); }
-  const islTop = Math.min(...isl.map((p) => p[1])), islBottom = Math.max(...isl.map((p) => p[1]));
+  // the two visible frosted faces + roof
   const { w: bw, d: bd, base: bb, floors: bf, floorH: bh, parapet: bp } = BLOCK;
   const X = bw / 2, Z = bd / 2, T = bb + bf * bh + bp;
   const poly = (pts) => pts.map((p) => pt(P(p))).join(' ');
   const faces = `<polygon class="holo-p__face" points="${poly([[-X, bb, Z], [X, bb, Z], [X, T, Z], [-X, T, Z]])}"/>`
     + `<polygon class="holo-p__face holo-p__face--side" points="${poly([[-X, bb, -Z], [-X, bb, Z], [-X, T, Z], [-X, T, -Z]])}"/>`
-    + `<polygon class="holo-p__roof" points="${poly([[-X, T + 0.06, Z], [X, T + 0.06, Z], [X, T + 0.06, -Z], [-X, T + 0.06, -Z]])}"/>`;
+    + `<polygon class="holo-p__roof" points="${poly([[-X, T, Z], [X, T, Z], [X, T, -Z], [-X, T, -Z]])}"/>`;
 
   // windows
   const wins = windows.map((w) => {
@@ -108,10 +105,6 @@ export function hologramPoster({ variant = 'hero', title } = {}) {
     : '');
 
   return html`<svg class="holo-p holo-p--${variant}" viewBox="0 0 ${VB} ${VB}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" ${raw(label ? `role="img" aria-label="${label.replace(/"/g, '&quot;')}"` : 'aria-hidden="true" focusable="false"')}>
-  <defs><radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${r1((Math.min(...isl.map((p) => p[0])) + Math.max(...isl.map((p) => p[0]))) / 2)}" cy="${r1((islTop + islBottom) / 2)}" r="${r1((Math.max(...isl.map((p) => p[0])) - Math.min(...isl.map((p) => p[0]))) / 2)}">
-    <stop offset="0.3" class="holo-p__snow-stop" stop-opacity="0.32"/><stop offset="1" class="holo-p__snow-stop" stop-opacity="0"/>
-  </radialGradient></defs>
-  <polygon class="holo-p__island" fill="url(#${id})" points="${isl.map((p) => `${r1(p[0])} ${r1(p[1])}`).join(' ')}"/>
   <g class="holo-p__faces">${raw(faces)}</g>
   <g class="holo-p__lines">${raw(paths)}</g>
   <g class="holo-p__windows">${raw(winSvg)}</g>

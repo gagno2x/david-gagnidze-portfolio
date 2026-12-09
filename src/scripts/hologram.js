@@ -1,6 +1,7 @@
-// Hero model: a small frosted-glass miniature of the LanternRow panel block on a snowy island —
-// soft faces, snow on the roof, a few firs, a street lamp and falling snow. Only the outline and a
-// few panel seams are drawn as lines, so it reads as a place, not a blueprint.
+// Hero model: a minimal, detailed model of the LanternRow panel block — frosted faces, a fine
+// outline, and the real details drawn thin: cornices, panel joints, sills, balconies with
+// balusters, a drainpipe, the entrance canopy and steps, the lift room and vents on the roof.
+// Hovering a section's window brings up that whole floor.
 // WebGL2, no dependencies, no textures, no framebuffers.
 //
 //  - The geometry and camera below are also imported at build time by
@@ -24,13 +25,12 @@ export const LINK_SLOTS = [4, 3, 2, 1, 0]; // one floor per section, top → bot
 // Softly lit windows (v1's list, plus two on the visible side face): [face, bay, floor].
 const AMBIENT = [['front', 0, 3], ['front', 1, 1], ['front', 2, 2], ['front', 1, 4], ['left', 0, 1], ['left', 1, 3]];
 export const MISSING = ['front', 2, 2]; // the dark window on the 404 poster
-const SWEEP_TOP = 6.4;
-export const ISLAND = 3.9; // radius of the snowy ground
+const SWEEP_TOP = 6.6;
 
 export function geometry() {
   const { w, d, base, floors, floorH, parapet } = BLOCK;
   const X = w / 2, Z = d / 2, top = base + floors * floorH + parapet;
-  const lines = []; // per vertex: x y z  nx ny nz  kind   (0 outline, 1 island edge, 2 lamp, 3 faint seam)
+  const lines = []; // per vertex: x y z  nx ny nz  kind   (0 outline, 1 ground, 2 lamp, 3 detail)
   const S = Math.SQRT1_2;
   const seg = (a, b, n, kind = 0) => { lines.push(...a, ...n, kind, ...b, ...n, kind); };
   const F = [0, 0, 1], B = [0, 0, -1], L = [-1, 0, 0], R = [1, 0, 0], U = [0, 1, 0];
@@ -42,34 +42,54 @@ export function geometry() {
   }
   seg([-X, base, Z], [-X, top, Z], [-S, 0, S]); seg([X, base, Z], [X, top, Z], [S, 0, S]);
   seg([-X, base, -Z], [-X, top, -Z], [-S, 0, -S]); seg([X, base, -Z], [X, top, -Z], [S, 0, -S]);
-  // panel seams: front and visible side only, drawn very faintly (kind 3)
+  const roofY = base + floors * floorH;
+  // plinth band and ground line on the visible faces
+  seg([-X, base + 0.14, Z], [X, base + 0.14, Z], F, 3); seg([-X, base + 0.14, -Z], [-X, base + 0.14, Z], L, 3); seg([X, base + 0.14, -Z], [X, base + 0.14, Z], R, 3);
+  // floor slabs: a thin cornice on every floor (front + both sides)
   for (let f = 1; f <= floors; f++) {
     const y = base + f * floorH;
-    seg([-X, y, Z], [X, y, Z], F, 3); seg([-X, y, -Z], [-X, y, Z], L, 3);
+    seg([-X, y, Z], [X, y, Z], F, f === floors ? 0 : 3);
+    seg([-X, y, -Z], [-X, y, Z], L, 3); seg([X, y, -Z], [X, y, Z], R, 3);
   }
-  for (const x of [-1, 0, 1]) seg([x, base, Z], [x, base + floors * floorH, Z], F, 3);
-  // balconies: just a thin rail on the front, bays 0 and 3, floors 1..3
-  for (const bx of [-1.5, 1.5]) for (const f of [1, 2, 3]) {
-    const y1 = base + f * floorH + 0.22, z1 = Z + 0.22;
-    seg([bx - 0.4, y1, z1], [bx + 0.4, y1, z1], F, 3);
-    seg([bx - 0.4, y1, Z], [bx - 0.4, y1, z1], L, 3); seg([bx + 0.4, y1, Z], [bx + 0.4, y1, z1], R, 3);
+  // panel joints: bays on the front, one joint on each side
+  for (const x of [-1, 0, 1]) seg([x, base, Z], [x, roofY, Z], F, 3);
+  seg([-X, base, 0], [-X, roofY, 0], L, 3); seg([X, base, 0], [X, roofY, 0], R, 3);
+  // parapet: inner roof edge and a coping line
+  seg([-X + 0.08, top, Z - 0.08], [X - 0.08, top, Z - 0.08], U, 3); seg([-X + 0.08, top, -Z + 0.08], [-X + 0.08, top, Z - 0.08], U, 3);
+  seg([-X, top - 0.08, Z], [X, top - 0.08, Z], F, 3);
+  // balconies on bay 0, floors 1..4: slab, rail and balusters
+  for (let f = 1; f <= 4; f++) {
+    const y0 = base + f * floorH, y1 = y0 + 0.32, x0 = -X + 0.08, x1 = -X + 0.92, z1 = Z + 0.3;
+    seg([x0, y0, z1], [x1, y0, z1], F, 0); seg([x0, y0, Z], [x0, y0, z1], L, 3); seg([x1, y0, Z], [x1, y0, z1], R, 3);
+    seg([x0, y1, z1], [x1, y1, z1], F, 3); seg([x0, y1, Z], [x0, y1, z1], L, 3); seg([x1, y1, Z], [x1, y1, z1], R, 3);
+    for (let k = 0; k <= 6; k++) { const x = x0 + (k / 6) * (x1 - x0); seg([x, y0, z1], [x, y1, z1], F, 3); }
   }
-  // one roof antenna
-  seg([-1.2, top, 0.2], [-1.2, top + 0.55, 0.2], F, 3);
-  seg([-1.42, top + 0.45, 0.2], [-0.98, top + 0.45, 0.2], F, 3);
-  // entrance: door in front bay 1, ground floor, plus canopy
-  const dx0 = -0.72, dx1 = -0.28, dy1 = base + 0.78;
+  // drainpipe at the front-right corner, with brackets
+  const dp = [X - 0.07, Z + 0.07];
+  seg([dp[0], 0.05, dp[1]], [dp[0], top - 0.05, dp[1]], F, 3);
+  for (let f = 0; f <= floors; f++) { const y = base + f * floorH + 0.5; if (y < top) seg([dp[0] - 0.06, y, dp[1]], [dp[0] + 0.06, y, dp[1]], F, 3); }
+  // roof: lift room, two vent stacks, an antenna
+  const box = (x0, x1, z0, z1, y0, y1, kind = 3) => {
+    for (const y of [y0, y1]) { seg([x0, y, z1], [x1, y, z1], F, kind); seg([x0, y, z0], [x1, y, z0], B, kind); seg([x0, y, z0], [x0, y, z1], L, kind); seg([x1, y, z0], [x1, y, z1], R, kind); }
+    for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) seg([x, y0, z], [x, y1, z], F, kind);
+  };
+  box(0.35, 1.25, -0.6, 0.25, top, top + 0.42);
+  box(-1.6, -1.42, -0.5, -0.32, top, top + 0.26); box(-0.5, -0.32, -0.5, -0.32, top, top + 0.26);
+  seg([-1.1, top, 0.3], [-1.1, top + 0.62, 0.3], F, 3);
+  seg([-1.3, top + 0.52, 0.3], [-0.9, top + 0.52, 0.3], F, 3); seg([-1.22, top + 0.4, 0.3], [-0.98, top + 0.4, 0.3], F, 3);
+  // entrance: door, canopy (a small slab), two steps
+  const dx0 = -0.74, dx1 = -0.26, dy1 = base + 0.8;
   seg([dx0, base, Z], [dx0, dy1, Z], F); seg([dx1, base, Z], [dx1, dy1, Z], F); seg([dx0, dy1, Z], [dx1, dy1, Z], F);
-  seg([-0.86, base + 0.88, Z + 0.22], [-0.14, base + 0.88, Z + 0.22], F);
-  seg([-0.86, base + 0.88, Z], [-0.86, base + 0.88, Z + 0.22], L); seg([-0.14, base + 0.88, Z], [-0.14, base + 0.88, Z + 0.22], R);
-
-  // the island's edge: one soft ring
-  for (let i = 0; i < 72; i++) {
-    const a = (i / 72) * Math.PI * 2, b = ((i + 1) / 72) * Math.PI * 2;
-    seg([Math.cos(a) * ISLAND, 0, Math.sin(a) * ISLAND], [Math.cos(b) * ISLAND, 0, Math.sin(b) * ISLAND], U, 1);
-  }
+  seg([-0.5, base, Z], [-0.5, dy1, Z], F, 3);
+  box(-0.9, -0.1, Z, Z + 0.32, base + 0.9, base + 0.96);
+  box(-0.86, -0.14, Z, Z + 0.36, 0.0, base * 0.5); box(-0.8, -0.2, Z, Z + 0.22, base * 0.5, base);
+  // the ground: a pavement rectangle around the block (no plate, no rings)
+  const gx = X + 0.9, gz0 = -Z - 0.7, gz1 = Z + 1.3;
+  seg([-gx, 0, gz1], [gx, 0, gz1], U, 1); seg([-gx, 0, gz0], [gx, 0, gz0], U, 1);
+  seg([-gx, 0, gz0], [-gx, 0, gz1], U, 1); seg([gx, 0, gz0], [gx, 0, gz1], U, 1);
+  seg([-X - 0.25, 0, Z + 0.25], [X + 0.25, 0, Z + 0.25], U, 3); // kerb along the facade
   // lamp post (a real object in the map), with a short arm
-  const lp = [-3.4, 0, 0.8];
+  const lp = [-2.75, 0, 1.0];
   seg(lp, [lp[0], 3.2, lp[2]], F, 2);
   seg([lp[0], 3.2, lp[2]], [lp[0] + 0.34, 3.3, lp[2]], F, 2);
   seg([lp[0] + 0.34, 3.3, lp[2]], [lp[0] + 0.42, 3.2, lp[2]], F, 2);
@@ -90,44 +110,22 @@ export function geometry() {
   for (let f = 0; f < floors; f++) for (let b = 0; b < 4; b++) if (!(f === 0 && b === 1)) add('front', b, f);
   for (const face of ['left', 'right']) for (let f = 0; f < floors; f++) for (let b = 0; b < 2; b++) add(face, b, f);
 
-  // ── solids (x y z  nx ny nz  kind): 0 frosted wall, 1 snow (roof), 2 ground, 3 fir ──
+  // ── solids (x y z  nx ny nz  kind): 0 frosted wall, 1 roof plane ──
   const solids = [];
   const tri = (a, b, c, n, kind) => solids.push(...a, ...n, kind, ...b, ...n, kind, ...c, ...n, kind);
   const quad = (a, b, c, d, n, kind) => { tri(a, b, c, n, kind); tri(a, c, d, n, kind); };
-  // ground: a disc (fan), shaded in the shader
-  for (let i = 0; i < 72; i++) {
-    const a = (i / 72) * Math.PI * 2, b = ((i + 1) / 72) * Math.PI * 2;
-    tri([0, -0.002, 0], [Math.cos(b) * ISLAND, -0.002, Math.sin(b) * ISLAND], [Math.cos(a) * ISLAND, -0.002, Math.sin(a) * ISLAND], U, 2);
-  }
-  // firs: two stacked 7-sided cones each
-  const fir = (x, z, h) => {
-    const tiers = [[0.12, 0.5, 0.34], [0.36, 0.76, 0.26], [0.6, 1.0, 0.17]];
-    for (const [y0, y1, r] of tiers) for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2, b = ((i + 1) / 10) * Math.PI * 2, m = (a + b) / 2;
-      const n = [Math.cos(m) * 0.8, 0.6, Math.sin(m) * 0.8];
-      tri([x + Math.cos(a) * r * h, y0 * h, z + Math.sin(a) * r * h], [x + Math.cos(b) * r * h, y0 * h, z + Math.sin(b) * r * h], [x, y1 * h, z], n, 3);
-    }
-  };
-  // kept clear of the right-hand column of lit windows and their labels
-  fir(-2.55, -1.25, 1.55); fir(-3.05, -0.35, 1.05); fir(2.75, -1.5, 1.4); fir(3.25, -0.7, 0.95);
-
-  const wallTop = base + floors * floorH;
   quad([-X, base, Z], [X, base, Z], [X, top, Z], [-X, top, Z], F, 0);
   quad([X, base, -Z], [-X, base, -Z], [-X, top, -Z], [X, top, -Z], B, 0);
   quad([-X, base, -Z], [-X, base, Z], [-X, top, Z], [-X, top, -Z], L, 0);
   quad([X, base, Z], [X, base, -Z], [X, top, -Z], [X, top, Z], R, 0);
-  // snow on the roof: a soft cushion slightly inset and raised
-  const sy = top + 0.06, ix = 0.06;
-  quad([-X + ix, sy, Z - ix], [X - ix, sy, Z - ix], [X - ix, sy, -Z + ix], [-X + ix, sy, -Z + ix], U, 1);
-  quad([-X, top, Z], [X, top, Z], [X - ix, sy, Z - ix], [-X + ix, sy, Z - ix], F, 1);
-  quad([-X, top, -Z], [-X, top, Z], [-X + ix, sy, Z - ix], [-X + ix, sy, -Z + ix], L, 1);
-  // falling snow: seeds for point sprites (x z, start y, speed)
-  const snow = [];
-  for (let i = 0; i < 110; i++) {
-    const r = Math.sqrt(Math.random()) * (ISLAND + 0.4), a = Math.random() * Math.PI * 2;
-    snow.push(Math.cos(a) * r, Math.random() * 7.5, Math.sin(a) * r, 0.25 + Math.random() * 0.45);
+  quad([-X, top, Z], [X, top, Z], [X, top, -Z], [-X, top, -Z], U, 1);
+  // window sills: a short ledge under every window
+  for (const w of windows) {
+    const t = [w.n[2], 0, -w.n[0]], y = w.c[1] - WIN.h / 2 - 0.04, o = 0.05, h = WIN.w / 2 + 0.06;
+    const c = [w.c[0] + w.n[0] * o, y, w.c[2] + w.n[2] * o];
+    seg([c[0] - t[0] * h, y, c[2] - t[2] * h], [c[0] + t[0] * h, y, c[2] + t[2] * h], w.n, 3);
   }
-  return { lines: new Float32Array(lines), windows, solids: new Float32Array(solids), snow: new Float32Array(snow), lamp };
+  return { lines: new Float32Array(lines), windows, solids: new Float32Array(solids), lamp };
 }
 
 /* ── Matrices (column-major, like GL) ───────────────────────────────────────────────── */
@@ -203,7 +201,7 @@ void main(){
 }`;
 const LINES_FS = HEAD + SCAN + `
 uniform vec3 u_filmA; uniform vec3 u_filmB; uniform vec3 u_filmC;
-uniform float u_flick; uniform float u_alpha; uniform vec3 u_snow;
+uniform float u_flick; uniform float u_alpha; uniform vec3 u_snow; uniform vec2 u_floor; uniform vec3 u_amber;
 in vec3 v_world; in vec3 v_model; in vec3 v_n; in float v_kind;
 out vec4 o;
 vec3 thinFilm(float cosT){
@@ -219,16 +217,17 @@ void main(){
   float a;
   vec3 col;
   if (plate) {
-    vec2 h = normalize(v_world.xz + 1e-4), c = normalize(u_camPos.xz);
-    float facing = smoothstep(0.55, 0.95, dot(h, c));
-    col = u_snow;
-    a = 0.10 + 0.22 * facing;
+    col = u_lineCol;
+    a = 0.16;
   } else {
     col = thinFilm(abs(dot(N, V)));
     float depth = clamp(dot(V, N) * 0.5 + 0.5, 0.35, 1.0);
-    bool seam = v_kind > 2.5;
-    a = (seam ? 0.08 : 0.34) * depth;
-    a += bandAt(v_model.y) * (seam ? 0.6 : 1.2);
+    bool detail = v_kind > 2.5;
+    a = (detail ? 0.2 : 0.5) * depth;
+    a += bandAt(v_model.y) * (detail ? 0.6 : 1.2);
+    // the hovered section's floor comes forward
+    float onFloor = u_floor.y * (1.0 - smoothstep(0.42, 0.6, abs(v_model.y - u_floor.x)));
+    a *= 1.0 + 1.6 * onFloor; col = mix(col, u_amber, 0.45 * onFloor);
   }
   a = min(a * u_flick * u_alpha, 1.0);
   o = vec4(col * a, a);
@@ -242,63 +241,27 @@ void main(){
   gl_Position = u_viewProj * w;
 }`;
 const SOLID_FS = HEAD + SCAN + `
-uniform vec3 u_snow; uniform vec3 u_amber; uniform vec3 u_lamp; uniform float u_island; uniform float u_light;
+uniform vec3 u_snow; uniform vec3 u_amber; uniform float u_light; uniform vec2 u_floor;
 in vec3 v_world; in vec3 v_model; in vec3 v_n; in float v_kind;
 out vec4 o;
 void main(){
+  if (v_model.y > u_sweepY) discard;
   vec3 V = normalize(u_camPos - v_world);
   vec3 N = normalize(v_n);
   float facing = dot(N, V);
+  if (facing < 0.0) discard;
   vec3 col; float a;
-  if (v_kind < 0.5) {                                   // frosted wall: soft, brighter at the rim and the top
-    if (v_model.y > u_sweepY) discard;
-    if (facing < 0.0) discard;
+  if (v_kind < 0.5) {                                   // frosted wall: soft, brighter at the rim and towards the top
     float fres = pow(1.0 - facing, 2.0);
     float up = clamp(v_model.y / 6.0, 0.0, 1.0);
-    col = mix(u_lineCol, u_snow, 0.25 + 0.35 * up);
-    a = (0.07 + 0.16 * fres + 0.05 * up) * u_light;
-    // warm light spilling from the ground floor
-    a += 0.05 * (1.0 - smoothstep(0.3, 1.6, v_model.y));
-    col = mix(col, u_amber, 0.25 * (1.0 - smoothstep(0.3, 1.6, v_model.y)));
-  } else if (v_kind < 1.5) {                            // snow on the roof and along the wall
-    if (v_model.y > u_sweepY + 0.2) discard;
-    float lit = clamp(N.y * 0.6 + 0.4 + 0.3 * facing, 0.0, 1.0);
-    col = u_snow; a = (0.42 + 0.3 * lit) * u_light;
-  } else if (v_kind < 2.5) {                            // the island: snow that fades out at the edge
-    float r = length(v_model.xz) / u_island;
-    float body = 1.0 - smoothstep(0.35, 1.0, r);
-    float shade = 1.0 - 0.45 * (1.0 - smoothstep(0.0, 1.5, length(max(abs(v_model.xz - vec2(0.0, -0.1)) - vec2(2.0, 1.0), 0.0))));
-    float pool = exp(-pow(length(v_model.xz - u_lamp.xz) / 1.1, 2.0));
-    float door = exp(-pow(length(v_model.xz - vec2(-0.5, 1.6)) / 0.9, 2.0));
-    col = mix(u_snow, u_amber, clamp(pool * 0.75 + door * 0.5, 0.0, 1.0));
-    a = (0.30 * body * shade + 0.22 * pool + 0.12 * door) * u_light;
-  } else {                                              // fir: dark needles, snow on top of each tier
-    if (facing < -0.2) discard;
-    float tierTop = fract(v_model.y * 2.2);
-    vec3 needle = mix(u_lineCol, vec3(0.0), 0.55);
-    float cap = smoothstep(0.6, 0.95, fract(v_model.y * 3.0 / 1.4 + 0.2));
-    col = mix(needle, u_snow, 0.15 + 0.5 * cap);
-    a = (0.2 + 0.16 * max(facing, 0.0) + 0.1 * cap) * u_light;
+    col = mix(u_lineCol, u_snow, 0.2 + 0.3 * up);
+    a = (0.05 + 0.12 * fres + 0.04 * up) * u_light;
+    float onFloor = u_floor.y * (1.0 - smoothstep(0.45, 0.55, abs(v_model.y - u_floor.x)));
+    col = mix(col, u_amber, 0.6 * onFloor); a += 0.07 * onFloor;
+  } else {                                              // roof plane
+    col = mix(u_lineCol, u_snow, 0.5); a = 0.10 * u_light;
   }
   o = vec4(col * a, a);
-}`;
-const SNOW_VS = HEAD + `
-uniform float u_size; uniform vec2 u_wind;
-in vec4 a_seed; out float v_a;
-void main(){
-  float t = u_time * a_seed.w;
-  float y = mod(a_seed.y - t, 7.5) - 0.3;
-  vec3 p = vec3(a_seed.x + sin(t * 1.3 + a_seed.x * 4.0) * 0.12 + u_wind.x, y, a_seed.z + cos(t * 1.1 + a_seed.z * 3.0) * 0.12);
-  gl_Position = u_viewProj * u_model * vec4(p, 1.0);
-  gl_PointSize = u_size * (0.6 + a_seed.w) / gl_Position.w;
-  v_a = smoothstep(-0.3, 0.4, y) * (1.0 - smoothstep(6.0, 7.2, y));
-}`;
-const SNOW_FS = HEAD + `
-uniform vec3 u_snow; in float v_a; out vec4 o;
-void main(){
-  float r = length(gl_PointCoord - 0.5) * 2.0;
-  float a = (1.0 - smoothstep(0.2, 1.0, r)) * 0.75 * v_a;
-  o = vec4(u_snow * a, a);
 }`;
 const WIN_VS = HEAD + `
 in vec2 a_corner; in vec3 a_center; in vec3 a_normal; in float a_state; in vec3 a_dyn;
@@ -414,8 +377,8 @@ export function mountHologram(root) {
       for (let i = 0; i < n; i++) { const name = gl.getActiveUniform(p, i).name; u[name] = gl.getUniformLocation(p, name); }
       return { p, u, a: (name) => gl.getAttribLocation(p, name) };
     };
-    const P = { lines: compile(LINES_VS, LINES_FS), solid: compile(SOLID_VS, SOLID_FS), snow: compile(SNOW_VS, SNOW_FS), win: compile(WIN_VS, WIN_FS), lamp: compile(LAMP_VS, LAMP_FS) };
-    if (!P.lines || !P.solid || !P.snow || !P.win || !P.lamp) return;
+    const P = { lines: compile(LINES_VS, LINES_FS), solid: compile(SOLID_VS, SOLID_FS), win: compile(WIN_VS, WIN_FS), lamp: compile(LAMP_VS, LAMP_FS) };
+    if (!P.lines || !P.solid || !P.win || !P.lamp) return;
 
     const G = geometry();
     const buf = (data, usage = gl.STATIC_DRAW) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, usage); return b; };
@@ -431,9 +394,6 @@ export function mountHologram(root) {
     const vaoSolid = gl.createVertexArray(); gl.bindVertexArray(vaoSolid);
     buf(G.solids); attr(P.solid, 'a_pos', 3, 7, 0); attr(P.solid, 'a_n', 4, 7, 3);
     const solidCount = G.solids.length / 7;
-    const vaoSnow = gl.createVertexArray(); gl.bindVertexArray(vaoSnow);
-    buf(G.snow); attr(P.snow, 'a_seed', 4, 4, 0);
-    const snowCount = G.snow.length / 4;
     const N = G.windows.length;
     const vaoWin = gl.createVertexArray(); gl.bindVertexArray(vaoWin);
     buf(new Float32Array([-0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5])); attr(P.win, 'a_corner', 2, 2, 0);
@@ -629,7 +589,10 @@ export function mountHologram(root) {
         a.style.transform = `translate3d(${centres[wi * 2].toFixed(1)}px, ${centres[wi * 2 + 1].toFixed(1)}px, 0) translateY(-50%)`;
       });
       else links.forEach((a) => { a.style.transform = ''; });
-      U = { cam, sweepY, flick };
+      // which section floor is hovered (the strongest hovered link window)
+      let floorY = 0, floorK = 0;
+      links.forEach((_, li) => { const wi = linkWin[li]; if (wi >= 0 && hover[wi] > floorK) { floorK = hover[wi]; floorY = G.windows[wi].c[1] - 0.02; } });
+      U = { cam, sweepY, flick, floorY, floorK: Math.min(1, floorK) };
     }
 
     let U = null;
@@ -653,17 +616,18 @@ export function mountHologram(root) {
       gl.blendFunc(gl.ONE, gl.ONE);
       gl.disable(gl.DEPTH_TEST);
       gl.depthMask(false);
-      // 1. island, frosted walls, roof snow, firs (soft, premultiplied, back to front by construction)
+      // 1. frosted faces (soft, premultiplied)
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       let su = setCommon(P.solid);
       gl.uniform3fv(su.u_snow, C.snow); gl.uniform3fv(su.u_amber, C.amber);
-      gl.uniform3fv(su.u_lamp, G.lamp); gl.uniform1f(su.u_island, ISLAND); gl.uniform1f(su.u_light, C.light);
+      gl.uniform1f(su.u_light, C.light); gl.uniform2f(su.u_floor, U.floorY, U.floorK);
       gl.bindVertexArray(vaoSolid); gl.drawArrays(gl.TRIANGLES, 0, solidCount);
       gl.blendFunc(gl.ONE, gl.ONE);
       // 2. lines (+ a half-pixel offset pass at low DPR for density)
       let u = setCommon(P.lines);
       gl.uniform3fv(u.u_filmA, C.a); gl.uniform3fv(u.u_filmB, C.b); gl.uniform3fv(u.u_filmC, C.c);
       gl.uniform1f(u.u_flick, U.flick); gl.uniform3fv(u.u_snow, C.snow);
+      gl.uniform2f(u.u_floor, U.floorY, U.floorK); gl.uniform3fv(u.u_amber, C.amber);
       gl.bindVertexArray(vaoLines);
       gl.uniform2f(u.u_offset, 0, 0); gl.uniform1f(u.u_alpha, 1);
       gl.drawArrays(gl.LINES, 0, lineCount);
@@ -676,14 +640,6 @@ export function mountHologram(root) {
       gl.uniform3fv(u.u_amber, C.amber);
       gl.uniform1f(u.u_size, 0.12 * 3 * (canvas.height / 2) / Math.tan((POSE.fov * Math.PI) / 360));
       gl.bindVertexArray(vaoLamp); gl.drawArrays(gl.POINTS, 0, 1);
-      // 3b. falling snow (none for reduced motion)
-      if (!reduce) {
-        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-        u = setCommon(P.snow);
-        gl.uniform3fv(u.u_snow, C.snow); gl.uniform2f(u.u_wind, 0, 0);
-        gl.uniform1f(u.u_size, 0.05 * (canvas.height / 2) / Math.tan((POSE.fov * Math.PI) / 360));
-        gl.bindVertexArray(vaoSnow); gl.drawArrays(gl.POINTS, 0, snowCount);
-      }
       // 4. windows: solid, normal blending, depth-tested
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.enable(gl.DEPTH_TEST); gl.depthMask(true);

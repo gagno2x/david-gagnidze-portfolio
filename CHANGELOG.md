@@ -2,6 +2,10 @@
 
 All notable changes to the portfolio. Newest first.
 
+## 1.7.0 — December 2026
+- Hero: back to a clean building — no snow, firs or island. Minimal frosted faces with fine architectural detail: cornices, panel joints, window sills, balconies with balusters, drainpipe, entrance canopy and steps, lift room, vents and an antenna on the roof, a simple pavement outline. Hovering a section's window lights up that whole floor.
+- Projects: removed the wrong GAGNEX thumbnail and the LanternRow illustration; the 3D models show until real screenshots arrive.
+
 ## 1.6.0 — December 2026
 - Hero: the house is now a small frosted-glass miniature on a snowy island — snow on the roof, firs, falling snow, the lamp lighting the snow — instead of a wireframe with a calibration plate and projector cone. Same site-map windows and labels.
 - Icons: Telegram, Discord and Roblox are glossy 3D app-style tiles; GagneXx and GeoTown show their real server avatars on the same tiles with their own drifting sea; communities show their own mark (GX monogram, a grass block for GeoTown) with a small platform badge.

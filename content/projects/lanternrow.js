@@ -48,7 +48,6 @@ export default {
 
   links: [],
 
-  // An illustration of the mood (not a screenshot) until real screenshots exist.
-  cover: { src: '/images/projects/lanternrow/courtyard.svg', alt: 'Illustration: a 1990s courtyard of Soviet panel blocks on a winter evening, with a playground, garages and a street lamp', caption: 'Illustration of the mood, not a screenshot' },
+  cover: { src: '', alt: 'The LanternRow courtyard in winter', caption: '' },
   gallery: [],
 };
