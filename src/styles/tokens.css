@@ -105,3 +105,55 @@
 @media (prefers-reduced-motion: reduce) {
   :root { --dur-1: 0ms; --dur-2: 0ms; --dur-3: 0ms; --dur-4: 0ms; --dur-build: 0ms; }
 }
+
+/* Surfaces that need their own value per theme */
+:root {
+  --nav-bg: rgb(10 14 22 / 0.82);
+  --vignette: rgb(5 7 12 / 0.55);
+  --dust: #CFE7EC;
+  --glass-hi: rgb(255 255 255 / 0.22);
+  --c-link: var(--c-accent);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   LIGHT THEME — "the same courtyard by day".
+   Toggled with the sun/moon button (data-theme on <html>); defaults to the
+   visitor's system setting on first visit. Contrast measured on --c-bg.
+   ───────────────────────────────────────────────────────────── */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --c-bg:            #F7F5F0;  /* warm white, a touch of beige */
+  --c-bg-sky:        #EFEBE3;
+  --c-surface:       #FCFBF8;
+  --c-surface-2:     #FFFFFF;
+  --c-text:          #111723;  /* 16.0:1 */
+  --c-muted:         #465266;  /*  7.6:1 */
+  --c-faint:         #5E6A7D;  /*  5.3:1 */
+  --c-accent:        #D9902F;  /* lit windows, button fill */
+  --c-link:          #8A4E06;  /*  6.6:1 links/text in amber */
+  --c-accent-soft:   rgb(217 144 47 / 0.14);
+  --c-accent-glow:   rgb(217 144 47 / 0.10);
+  --c-accent-ink:    #1B1206;
+  --c-holo:          #2D6876;  /*  6.0:1 projection ink */
+  --c-holo-soft:     rgb(45 104 118 / 0.10);
+  --c-holo-faint:    rgb(45 104 118 / 0.05);
+  --c-line:          #E2DDD3;
+  --c-line-strong:   #7D8BA0;
+  --c-window:        #E8E3D9;
+  --c-window-edge:   #CFC8BA;
+  --c-error:         #B03A28;
+  --c-success:       #2F7A47;
+  --c-todo:          #8A4E06;
+  --c-selection:     rgb(217 144 47 / 0.28);
+  --holo-line:       #2D6876;
+  --holo-film-a:     #2F5F8F;
+  --holo-film-b:     #6A55A0;
+  --holo-film-c:     #9A6A1E;
+  --holo-window-lit: #E39B33;
+  --holo-window-off: #E8E3D9;
+  --nav-bg: rgb(247 245 240 / 0.84);
+  --vignette: rgb(222 214 200 / 0.3);
+  --dust: #6C8796;
+  --glass-hi: rgb(255 255 255 / 0.7);
+  --c-building: #FCFBF8;
+}

@@ -20,109 +20,73 @@
   main, .site-footer { position: relative; z-index: 1; }
 }
 
-/* ── Glass buttons ───────────────────────────────────────────────────────────
-   Long, soft transitions (no snapping). The light inside follows the pointer
-   smoothly (interactions.js eases --mx/--my). Press = gentle sink, no hard ledge. */
-:root { --ease-silk: cubic-bezier(0.22, 1, 0.36, 1); }
+/* ── Buttons: calm and smooth ─────────────────────────────────────────────────
+   No effects, just soft change: a slightly brighter surface, a 1px lift, long easing.
+   Primary = warm amber glass. Secondary = clear glass. */
+:root { --ease-silk: cubic-bezier(0.22, 1, 0.36, 1); --btn-dur: 520ms; }
 
 .button {
-  --pull-x: 0px; --pull-y: 0px;
-  --mx: 50%; --my: 0%;
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  transform: translate3d(var(--pull-x), var(--pull-y), 0);
+  transform: translateY(0);
   transition:
-    transform 900ms var(--ease-silk),
-    box-shadow 700ms var(--ease-silk),
-    background-color 700ms var(--ease-silk),
-    color 500ms var(--ease-silk);
+    transform var(--btn-dur) var(--ease-silk),
+    box-shadow var(--btn-dur) var(--ease-silk),
+    background-color var(--btn-dur) var(--ease-silk),
+    color var(--btn-dur) var(--ease-silk),
+    filter var(--btn-dur) var(--ease-silk);
 }
-.button::before,
-.button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
-/* soft light that follows the pointer */
-.button::before {
-  z-index: -1;
-  background: radial-gradient(160px circle at var(--mx) var(--my), rgb(255 255 255 / 0.32), transparent 62%);
-  opacity: 0;
-  transition: opacity 700ms var(--ease-silk);
-}
-.button:hover::before { opacity: 1; }
-/* glass reflection: a curved highlight on the upper half + very fine grain */
+/* static glass reflection (no pointer tracking) */
 .button::after {
+  content: "";
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
   z-index: -1;
-  background:
-    radial-gradient(120% 70% at 50% -20%, rgb(255 255 255 / 0.28), transparent 60%),
-    var(--grain);
-  background-size: auto, 160px;
-  mix-blend-mode: soft-light;
-  opacity: 0.55;
+  background: linear-gradient(180deg, var(--glass-hi), transparent 52%);
+  opacity: 0.5;
+  transition: opacity var(--btn-dur) var(--ease-silk);
 }
+.button:hover { transform: translateY(-1px); }
+.button:hover::after { opacity: 0.8; }
+.button:active { transform: translateY(0) scale(0.985); transition-duration: 200ms; }
 
-/* Primary: warm amber glass, translucent, glowing from inside */
 .button--primary {
-  background:
-    linear-gradient(180deg, rgb(248 200 128 / 0.95), rgb(242 182 97 / 0.88) 55%, rgb(214 150 64 / 0.92));
-  color: #170F05;
-  border: 1px solid rgb(255 230 190 / 0.5);
-  backdrop-filter: blur(10px) saturate(1.4);
-  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c-accent) 88%, white), var(--c-accent));
+  color: var(--c-accent-ink);
+  border: 1px solid color-mix(in srgb, var(--c-accent) 60%, white);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.55),
-    inset 0 -8px 16px -8px rgb(150 90 20 / 0.45),
-    0 1px 0 rgb(120 72 20 / 0.6),
-    0 10px 30px -10px rgb(242 182 97 / 0.55),
-    0 24px 50px -24px rgb(0 0 0 / 0.9);
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    0 1px 2px rgb(0 0 0 / 0.25),
+    0 10px 28px -14px color-mix(in srgb, var(--c-accent) 70%, transparent);
 }
 .button--primary:hover {
+  filter: brightness(1.05) saturate(1.05);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.7),
-    inset 0 -8px 16px -8px rgb(150 90 20 / 0.4),
-    0 1px 0 rgb(120 72 20 / 0.6),
-    0 0 0 6px rgb(242 182 97 / 0.10),
-    0 16px 44px -10px rgb(242 182 97 / 0.6),
-    0 28px 60px -24px rgb(0 0 0 / 0.9);
-}
-.button--primary:active,
-.button--primary.is-pressed {
-  transform: translate3d(var(--pull-x), calc(var(--pull-y) + 2px), 0) scale(0.975);
-  transition-duration: 220ms;
-  box-shadow:
-    inset 0 2px 6px rgb(120 72 20 / 0.45),
-    0 6px 18px -8px rgb(242 182 97 / 0.5);
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    0 1px 2px rgb(0 0 0 / 0.2),
+    0 16px 36px -14px color-mix(in srgb, var(--c-accent) 80%, transparent);
 }
 
-/* Secondary: clear glass */
 .button--glass,
 .button--quiet {
   padding-inline: var(--s-6);
-  background: linear-gradient(180deg, rgb(169 214 223 / 0.13), rgb(169 214 223 / 0.03) 60%, rgb(169 214 223 / 0.07));
-  backdrop-filter: blur(18px) saturate(1.6);
-  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  background-color: var(--c-holo-faint);
+  background-image: linear-gradient(180deg, var(--c-holo-soft), transparent);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
   color: var(--c-text);
   text-decoration: none;
   font-weight: var(--fw-ui);
   border: 1px solid transparent;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.22),
-    inset 0 0 0 1px rgb(169 214 223 / 0.2),
-    0 12px 30px -16px rgb(0 0 0 / 0.8);
+  box-shadow: inset 0 0 0 1px var(--c-line-strong), inset 0 1px 0 var(--glass-hi);
 }
-.button--glass::after, .button--quiet::after { opacity: 0.3; }
-.button--glass::before, .button--quiet::before { background: radial-gradient(160px circle at var(--mx) var(--my), rgb(169 214 223 / 0.28), transparent 62%); }
 .button--glass:hover,
 .button--quiet:hover {
   color: var(--c-text);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.3),
-    inset 0 0 0 1px rgb(169 214 223 / 0.45),
-    0 0 0 6px var(--c-holo-faint),
-    0 16px 36px -16px rgb(0 0 0 / 0.85);
-}
-.button--glass:active, .button--quiet:active,
-.button--glass.is-pressed, .button--quiet.is-pressed {
-  transform: translate3d(var(--pull-x), calc(var(--pull-y) + 1px), 0) scale(0.975);
-  transition-duration: 220ms;
+  background-color: var(--c-holo-soft);
+  box-shadow: inset 0 0 0 1px var(--c-holo), inset 0 1px 0 var(--glass-hi), 0 12px 30px -18px rgb(0 0 0 / 0.6);
 }
 
 /* Nav: a glass pill glides to the hovered link */
@@ -133,8 +97,8 @@
   height: 34px;
   margin-top: -17px;
   border-radius: 999px;
-  background: linear-gradient(180deg, rgb(169 214 223 / 0.12), rgb(169 214 223 / 0.04));
-  box-shadow: inset 0 0 0 1px rgb(169 214 223 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.12);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c-holo) 12.0%, transparent), color-mix(in srgb, var(--c-holo) 4.0%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-holo) 20.0%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.12);
   opacity: 0;
   pointer-events: none;
   transition: transform 700ms var(--ease-silk), width 700ms var(--ease-silk), opacity 500ms var(--ease-silk);

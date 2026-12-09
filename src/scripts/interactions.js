@@ -96,7 +96,6 @@ function glide(el, pull = 0) {
 }
 
 if (finePointer) {
-  for (const btn of $$('.button')) glide(btn, 6);
   for (const el of $$('[data-light]')) glide(el);
 
   /* Nav: a glass pill glides between links */

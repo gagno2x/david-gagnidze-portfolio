@@ -3,13 +3,13 @@
 /* Footer */
 .site-footer { margin-top: var(--s-8); position: relative; }
 .roofline { width: 100%; height: auto; display: block; overflow: visible; margin-top: var(--s-6); }
-.roofline__parapet { fill: var(--c-bg); stroke: rgb(169 214 223 / 0.4); }
-.roofline__wall { fill: var(--c-bg); stroke: rgb(169 214 223 / 0.3); }
-.roofline__seam { stroke: rgb(169 214 223 / 0.25); }
-.roofline__antenna { stroke: rgb(169 214 223 / 0.45); stroke-width: 1.5; fill: none; }
-.roofline__win { fill: rgb(169 214 223 / 0.04); stroke: rgb(169 214 223 / 0.4); }
+.roofline__parapet { fill: var(--c-bg); stroke: color-mix(in srgb, var(--c-holo) 40.0%, transparent); }
+.roofline__wall { fill: var(--c-bg); stroke: color-mix(in srgb, var(--c-holo) 30.0%, transparent); }
+.roofline__seam { stroke: color-mix(in srgb, var(--c-holo) 25.0%, transparent); }
+.roofline__antenna { stroke: color-mix(in srgb, var(--c-holo) 45.0%, transparent); stroke-width: 1.5; fill: none; }
+.roofline__win { fill: color-mix(in srgb, var(--c-holo) 4.0%, transparent); stroke: color-mix(in srgb, var(--c-holo) 40.0%, transparent); }
 .roofline__win--lit { fill: var(--c-accent); stroke: #F7C985; }
-.site-footer__body { padding-block: var(--s-8) var(--s-7); border-top: 1px solid rgb(169 214 223 / 0.3); background: linear-gradient(to bottom, var(--c-surface), var(--c-bg)); }
+.site-footer__body { padding-block: var(--s-8) var(--s-7); border-top: 1px solid color-mix(in srgb, var(--c-holo) 30.0%, transparent); background: linear-gradient(to bottom, var(--c-surface), var(--c-bg)); }
 .site-footer__mark {
   font-size: var(--fs-display-2);
   font-weight: var(--fw-display);

@@ -1,0 +1,132 @@
+/* Knowledge graph (Skills): Obsidian-style canvas in a glass card.
+   Colours come only from tokens, so a light theme flips them; graph.js re-reads them on `themechange`. */
+
+.kgraph {
+  position: relative;
+  margin: 0 0 var(--s-8);
+  border-radius: var(--r-3);
+  background:
+    radial-gradient(90% 70% at 50% 45%, color-mix(in srgb, var(--c-holo, #A9D6DF) 6%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--c-holo, #A9D6DF) 5%, transparent), color-mix(in srgb, var(--c-holo, #A9D6DF) 1.5%, transparent)),
+    color-mix(in srgb, var(--c-surface, #111826) 70%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--c-holo, #A9D6DF) 14%, transparent),
+    0 24px 48px -28px color-mix(in srgb, var(--c-bg, #0A0E16) 80%, transparent);
+  backdrop-filter: blur(12px) saturate(1.2);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  outline: none;
+  transition: box-shadow var(--dur-3) var(--ease-out);
+}
+.kgraph:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--c-holo, #A9D6DF) 14%, transparent),
+    0 0 0 2px var(--c-bg, #0A0E16),
+    0 0 0 4px var(--c-focus, var(--c-accent, #F2B661));
+}
+
+.kgraph__stage {
+  position: relative;
+  border-radius: var(--r-3) var(--r-3) 0 0;
+  overflow: hidden;
+}
+
+.kgraph__canvas {
+  display: block;
+  width: 100%;
+  height: 460px;
+  touch-action: pan-y;               /* vertical swipes still scroll the page on phones */
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+/* Before the script runs the canvas is empty: the list below is opened instead (see .kgraph:not(.is-live)). */
+.kgraph:not(.is-live) .kgraph__stage { display: none; }
+
+.kgraph__hint {
+  position: absolute;
+  left: var(--s-4);
+  bottom: var(--s-3);
+  margin: 0;
+  max-width: calc(100% - 9rem);
+  font: var(--fs-data) / 1.4 var(--font-data);
+  color: var(--c-faint);
+  pointer-events: none;
+}
+.kgraph__hint-touch { display: none; }
+@media (min-width: 760px) { .kgraph__canvas { height: min(70vh, 620px); min-height: 480px; } }
+@media (pointer: coarse) {
+  .kgraph__hint-fine { display: none; }
+  .kgraph__hint-touch { display: inline; }
+}
+
+.kgraph__reset {
+  position: absolute;
+  right: var(--s-3);
+  bottom: var(--s-3);
+  min-height: 44px;
+  padding: 0 var(--s-4);
+  border: 0;
+  border-radius: var(--r-2);
+  font: var(--fw-ui) var(--fs-meta) / 1 var(--font-sans);
+  color: var(--c-text);
+  background: color-mix(in srgb, var(--c-holo, #A9D6DF) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-holo, #A9D6DF) 22%, transparent);
+  cursor: pointer;
+  transition: background-color var(--dur-2) var(--ease-std), box-shadow var(--dur-2) var(--ease-std);
+}
+.kgraph__reset:hover { background: color-mix(in srgb, var(--c-holo, #A9D6DF) 16%, transparent); }
+.kgraph__reset:focus-visible { outline: 2px solid var(--c-focus, var(--c-accent, #F2B661)); outline-offset: 2px; }
+.kgraph__reset[hidden] { display: none; }
+
+.kgraph__caption {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-4) var(--s-5) var(--s-3);
+  border-top: 1px solid color-mix(in srgb, var(--c-holo, #A9D6DF) 10%, transparent);
+  font-size: var(--fs-meta);
+  color: var(--c-muted);
+}
+.kgraph__title { font-size: var(--fs-h4); font-weight: var(--fw-head); color: var(--c-text); letter-spacing: -0.01em; }
+.kgraph__text { max-width: var(--measure); }
+
+.kgraph__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-5);
+  margin: var(--s-1) 0 0;
+  padding: 0;
+  list-style: none;
+  font: var(--fs-data) / 1.4 var(--font-data);
+  color: var(--c-faint);
+}
+.kgraph__legend li { display: inline-flex; align-items: center; gap: var(--s-2); }
+.kgraph__key { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.kgraph__key--skill   { background: var(--c-holo); box-shadow: 0 0 8px color-mix(in srgb, var(--c-holo, #A9D6DF) 50%, transparent); }
+.kgraph__key--project { background: var(--c-accent); box-shadow: 0 0 8px color-mix(in srgb, var(--c-accent, #F2B661) 50%, transparent); }
+.kgraph__key--group   { box-shadow: inset 0 0 0 1.5px var(--c-holo); }
+.kgraph__key--course  { background: radial-gradient(circle, var(--c-holo) 0 2px, transparent 2.5px); box-shadow: inset 0 0 0 1.25px var(--c-holo); }
+.kgraph__key--interest { width: 6px; height: 6px; margin: 2px; background: var(--c-faint); }
+
+.kgraph__list {
+  padding: 0 var(--s-5) var(--s-4);
+  font-size: var(--fs-meta);
+  color: var(--c-muted);
+}
+.kgraph__list summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--c-faint);
+  font: var(--fs-data) / 1.4 var(--font-data);
+}
+.kgraph__list summary:hover { color: var(--c-text); }
+.kgraph__list summary:focus-visible { outline: 2px solid var(--c-focus, var(--c-accent, #F2B661)); outline-offset: 2px; border-radius: var(--r-1); }
+.kgraph__list ul { display: grid; gap: var(--s-2); margin: var(--s-2) 0 0; padding-left: var(--s-5); }
+.kgraph__list strong, .kgraph__list a { color: var(--c-text); font-weight: var(--fw-ui); }
+.kgraph__list a { text-underline-offset: 3px; }
+
+/* Narrow screens: the hint sits under the canvas, so it never covers dots. */
+@media (max-width: 759px) {
+  .kgraph__hint { position: static; max-width: none; padding: 0 var(--s-5) var(--s-2); }
+  .kgraph__reset { bottom: auto; top: var(--s-3); }
+}

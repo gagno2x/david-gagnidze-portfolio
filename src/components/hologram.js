@@ -150,7 +150,7 @@ export function hologram(site) {
     ${hologramPoster({ variant: 'hero' })}
     <canvas class="holo__canvas" aria-hidden="true"></canvas>
   </div>
-  <ul class="holo__links" aria-label="Jump to a section">${links}</ul>
+  <ul class="holo__links" aria-label="${site.ui?.jumpTo || 'Jump to a section'}">${links}</ul>
   <p class="holo__hint" data-hint="${clean(h.hint) || ''}" data-hint-touch="${clean(h.hintTouch) || ''}" data-hint-reduced="${hintStatic}">${hintStatic}</p>
 </div>`;
 }

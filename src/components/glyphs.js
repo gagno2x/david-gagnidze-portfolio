@@ -17,9 +17,9 @@ export const STATUS = {
   planned: { label: 'Planned', glyph: 'unlit' },
 };
 
-export const statusTag = (status) => {
+export const statusTag = (status, labels = {}) => {
   const s = STATUS[status] || STATUS.planned;
-  return html`<span class="tag tag--status tag--${status}">${windowGlyph(s.glyph)}${s.label}</span>`;
+  return html`<span class="tag tag--status tag--${status}"><span class="dot dot--${s.glyph}" aria-hidden="true"></span>${labels[status] || s.label}</span>`;
 };
 
 /** A divider: hairline with a short run of windows, one lit. */

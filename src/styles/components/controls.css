@@ -17,18 +17,6 @@
   transition: background-color var(--dur-2) var(--ease-std), color var(--dur-2) var(--ease-std),
     border-color var(--dur-2) var(--ease-std), transform var(--dur-2) var(--ease-out);
 }
-.button--primary { background: var(--c-accent); color: var(--c-accent-ink); }
-.button--primary:hover { background: #F5C27A; }
-.button--primary:active { transform: translateY(1px); }
-.button--quiet {
-  padding-inline: var(--s-1);
-  color: var(--c-text);
-  text-decoration: underline;
-  text-decoration-color: var(--c-line-strong);
-  text-underline-offset: 0.3em;
-  font-weight: 500;
-}
-.button--quiet:hover { text-decoration-color: var(--c-accent); color: var(--c-accent); }
 .button[disabled] { opacity: 0.6; cursor: progress; }
 
 .arrow { display: inline-block; margin-left: 0.35em; transition: transform var(--dur-2) var(--ease-out); }

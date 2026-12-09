@@ -12,9 +12,9 @@
   position: absolute;
   inset: -30%;
   background:
-    radial-gradient(38% 30% at 72% 22%, rgb(169 214 223 / 0.075), transparent 70%),
+    radial-gradient(38% 30% at 72% 22%, color-mix(in srgb, var(--c-holo) 7.5%, transparent), transparent 70%),
     radial-gradient(30% 24% at 20% 70%, rgb(150 140 210 / 0.045), transparent 70%),
-    radial-gradient(26% 20% at 60% 85%, rgb(242 182 97 / 0.035), transparent 70%);
+    radial-gradient(26% 20% at 60% 85%, color-mix(in srgb, var(--c-accent) 3.5%, transparent), transparent 70%);
   filter: blur(20px);
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -32,5 +32,5 @@ main, .site-footer { position: relative; z-index: 1; }
 .ambient::after {
   content: "";
   position: absolute; inset: 0;
-  background: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgb(5 7 12 / 0.55));
+  background: radial-gradient(120% 90% at 50% 40%, transparent 55%, var(--vignette));
 }

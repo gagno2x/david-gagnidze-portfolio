@@ -36,10 +36,18 @@ and it will keep growing. Read this file before changing anything.
 | Browser JS (menu, form, current section, clock, copy) | `src/scripts/main.js` |
 | Motion layer (reveals, glass buttons, tilt, page light) | `src/scripts/interactions.js` + `src/styles/components/interactions.css` |
 | Hero hologram (WebGL2) + poster fallback | `src/scripts/hologram.js`, `src/components/hologram.js`, `src/styles/components/hologram.css` |
-| Skill diagrams (orbit, where-used map) | `src/components/skill-diagrams.js` + `diagrams.css` |
+| Skills graph (Obsidian-style, built from content) | `src/components/graph.js`, `src/scripts/graph.js`, `graph.css` |
+| Translations (Russian) | `content/locales/ru.js` (only translated strings; English is the fallback) |
+| Interface text (buttons, labels) | `ui` in `content/site.js` |
+| Light / dark theme colours | `src/styles/tokens.css` (`:root[data-theme="light"]`) |
 | Contact-form backend | `api/contact.js` (Vercel function, Resend) |
 | Images | `public/images/projects/<slug>/`, `public/images/achievements/`, `public/images/certificates/` |
 | Documents (CV PDF) | `public/docs/` |
+
+## Languages
+English is built at `/`, Russian at `/ru/`. When you change any English text, update the same key in
+`content/locales/ru.js` (missing keys simply fall back to English). New interface text goes into `ui` in
+`content/site.js` and its translation into `ui` in `ru.js` — never hard-code words in `src/`.
 
 ## Conventions
 - Templates use the `html` tagged template from `src/lib/html.js` (auto-escapes). Content strings go

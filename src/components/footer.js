@@ -32,14 +32,14 @@ export function footer(site) {
     <div class="container">
       <p class="site-footer__mark" aria-hidden="true">${p.name}</p>
       <div class="site-footer__row">
-        <p class="site-footer__clock data"><span data-night-window>${windowGlyph('unlit')}</span><span>${p.location}</span><span data-local-time data-tz="${p.timeZone}">GMT+4</span></p>
+        <p class="site-footer__clock data"><span class="dot dot--unlit" data-night-window></span><span>${p.location}</span><span data-local-time data-tz="${p.timeZone}">GMT+4</span></p>
         <ul class="site-footer__links">
           ${p.showEmailPublicly ? html`<li><a href="mailto:${p.email}">${p.email}</a></li>` : ''}
           ${socials.map((s) => html`<li><a href="${s.href}" rel="noopener" target="_blank">${s.label}</a></li>`)}
-          <li><a href="#main" data-back-to-top>Back to top</a></li>
+          <li><a href="#main" data-back-to-top>${site.ui.backToTop}</a></li>
         </ul>
       </div>
-      <p class="site-footer__note">${site.footer.note ? site.footer.note + ' ' : ''}Last updated ${site.meta.lastUpdated}.</p>
+      <p class="site-footer__note">${site.footer.note ? site.footer.note + ' ' : ''}${site.ui.lastUpdated} ${site.meta.lastUpdated}.</p>
     </div>
   </div>
 </footer>`;

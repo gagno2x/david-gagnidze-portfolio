@@ -15,9 +15,9 @@
   .stair.is-visible, .stair:focus-within { opacity: 1; pointer-events: auto; }
   .stair ul { list-style: none; padding: 0; display: grid; gap: 2px; }
   .stair a { position: relative; display: grid; place-items: center; width: 44px; height: 30px; }
-  .stair__win { width: 10px; height: 13px; border-radius: 1px; background: var(--c-window); border: 1px solid var(--c-window-edge); transition: background-color var(--dur-3), border-color var(--dur-3), transform 300ms var(--spring); }
+  .stair__win { width: 7px; height: 7px; border-radius: 50%; background: transparent; border: 1.5px solid var(--c-line-strong); transition: background-color var(--dur-3), border-color var(--dur-3), transform 300ms var(--spring); }
   .stair a:hover .stair__win, .stair a:focus-visible .stair__win { transform: scale(1.25); border-color: var(--c-holo); }
-  .stair a[aria-current="true"] .stair__win { background: var(--c-accent); border-color: #F7C985; box-shadow: 0 0 12px rgb(242 182 97 / 0.45); }
+  .stair a[aria-current="true"] .stair__win { background: var(--c-accent); border-color: var(--c-accent); box-shadow: 0 0 0 4px var(--c-accent-soft); transform: scale(1.15); }
   .stair__label {
     position: absolute; right: 44px; top: 50%;
     transform: translate(6px, -50%);

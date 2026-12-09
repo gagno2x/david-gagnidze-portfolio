@@ -13,5 +13,5 @@ export function experienceBody(site) {
       ${filled(e.body) ? html`<p class="floor__body">${text(e.body)}</p>` : ''}
     </li>`)}
   </ol>
-  ${site.profile.communities?.length ? html`<div class="communities" data-reveal><h3 class="communities__title">Communities</h3>${communityCards(site)}</div>` : ''}`;
+  ${site.profile.communities?.length ? html`<div class="communities" data-reveal><h3 class="communities__title">${site.ui.communities}</h3>${communityCards(site)}</div>` : ''}`;
 }

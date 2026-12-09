@@ -16,7 +16,7 @@ if (navRoot) {
   const setOpen = (open) => {
     navRoot.classList.toggle('is-open', open);
     toggle.setAttribute('aria-expanded', String(open));
-    $('.site-nav__toggle-label', toggle).textContent = open ? 'Close' : 'Menu';
+    $('.site-nav__toggle-label', toggle).textContent = open ? (toggle.dataset.close || 'Close') : (toggle.dataset.menu || 'Menu');
   };
   toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
   list.addEventListener('click', (e) => { if (e.target.closest('a')) setOpen(false); });
@@ -31,6 +31,29 @@ if (navRoot) {
   const onScroll = () => navRoot.classList.toggle('is-scrolled', window.scrollY > 8);
   onScroll();
   window.addEventListener('scroll', onScroll, { passive: true });
+}
+
+/* 1b. Theme toggle (dark ↔ light), remembered per browser ------------------------ */
+{
+  const btn = $('[data-theme-toggle]');
+  if (btn) {
+    btn.hidden = false;
+    const root = document.documentElement;
+    const cur = () => (root.dataset.theme === 'light' ? 'light' : 'dark');
+    const sync = () => btn.setAttribute('aria-label', cur() === 'light' ? btn.dataset.toDark : btn.dataset.toLight);
+    sync();
+    btn.addEventListener('click', () => {
+      const next = cur() === 'light' ? 'dark' : 'light';
+      const apply = () => {
+        root.dataset.theme = next;
+        try { localStorage.setItem('theme', next); } catch {}
+        sync();
+        document.dispatchEvent(new CustomEvent('themechange', { detail: next }));
+      };
+      if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(apply);
+      else apply();
+    });
+  }
 }
 
 /* 2. Current section: lights the section's window marker + nav link -- */
@@ -58,17 +81,17 @@ if (sections.length && 'IntersectionObserver' in window) {
 /* 3. Local time in Tbilisi (hero strip + footer); footer window lit at night ------ */
 {
   const timeEls = $$('[data-local-time]');
-  const night = $('[data-night-window] rect');
+  const night = $('[data-night-window]');
   const tick = () => {
     for (const el of timeEls) {
       const fmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: el.dataset.tz });
       const t = fmt.format(new Date());
-      el.textContent = el.dataset.format === 'place' ? `Tbilisi ${t}` : t;
+      el.textContent = el.dataset.format === 'place' ? `${el.dataset.place || 'Tbilisi'} ${t}` : t;
       if (night) {
         const h = Number(t.slice(0, 2));
         const isNight = h >= 18 || h < 7;
-        night.style.fill = isNight ? 'var(--c-accent)' : '';
-        night.style.stroke = isNight ? '#F7C985' : '';
+        night.classList.toggle('dot--lit', isNight);
+        night.classList.toggle('dot--unlit', !isNight);
       }
     }
   };
@@ -83,11 +106,11 @@ for (const btn of $$('[data-copy]')) {
     try {
       await navigator.clipboard.writeText(btn.dataset.copy);
       btn.classList.add('is-done');
-      label.textContent = 'Copied';
+      label.textContent = btn.dataset.copied || 'Copied';
     } catch {
       const addr = $('.contact__address');
       if (addr) getSelection().selectAllChildren(addr);
-      label.textContent = 'Selected, copy it';
+      label.textContent = btn.dataset.selected || 'Selected, copy it';
     }
     setTimeout(() => { btn.classList.remove('is-done'); label.textContent = ''; }, 1600);
   });
@@ -126,6 +149,9 @@ for (const btn of $$('[data-copy]')) {
 }
 
 /* 3d. Hologram ------------------------------------------------------------------------ */
+const graphRoots = $$('[data-kgraph]');
+if (graphRoots.length) import('./graph.js').then(({ mountGraph }) => graphRoots.forEach((g) => mountGraph(g))).catch(() => {});
+
 const holoRoots = $$('[data-hologram]');
 if (holoRoots.length) {
   import('./hologram.js').then(({ mountHologram }) => holoRoots.forEach((r) => mountHologram(r))).catch(() => {});
@@ -193,7 +219,7 @@ if (form) {
       const a = document.createElement('a');
       a.className = 'button button--primary';
       a.href = mailtoHref();
-      a.textContent = 'Open in my email app';
+      a.textContent = msg.mailto || 'Open in my email app';
       status.append(a);
     }
     status.focus();
@@ -238,21 +264,4 @@ if (form) {
       submit.textContent = msg.submit;
     }
   });
-}
-
-/* 5. Skill diagrams: hover/focus a tool to trace it across both diagrams ---- */
-const diagrams = $('[data-diagrams]');
-if (diagrams) {
-  const trace = (id) => {
-    diagrams.classList.toggle('is-tracing', Boolean(id));
-    for (const el of $$('[data-skill]', diagrams)) el.classList.toggle('is-on', el.dataset.skill === id);
-  };
-  diagrams.addEventListener('pointerover', (e) => { const n = e.target.closest('[data-skill]'); trace(n ? n.dataset.skill : null); });
-  diagrams.addEventListener('pointerleave', () => trace(null));
-  diagrams.addEventListener('focusin', (e) => { const n = e.target.closest('[data-skill]'); trace(n ? n.dataset.skill : null); });
-  diagrams.addEventListener('focusout', () => trace(null));
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add('is-visible')), { threshold: 0.3 });
-    $$('.diagram', diagrams).forEach((d) => io.observe(d));
-  } else $$('.diagram', diagrams).forEach((d) => d.classList.add('is-visible'));
 }

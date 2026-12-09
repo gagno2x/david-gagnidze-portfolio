@@ -7,15 +7,15 @@ export function renderNotFound(site) {
     <div class="container not-found__grid">
       <div class="not-found__art">${hologramPoster({ variant: 'dark', title: 'An apartment block at night, every window lit except one' })}</div>
       <div class="not-found__text">
-        <p class="not-found__code tabular">404</p>
+        <p class="not-found__code data">404</p>
         <h1>${site.notFound.heading}</h1>
         <p>${site.notFound.body}</p>
         <div class="hero__actions">
-          <a class="button button--primary" href="/">Go to the homepage</a>
-          <a class="button button--quiet" href="/#projects">See my projects</a>
+          <a class="button button--primary" href="${site.base}/">${site.ui.notFound.home}</a>
+          <a class="button button--glass" href="${site.base}/#projects">${site.ui.notFound.projects}</a>
         </div>
       </div>
     </div>
   </section>`;
-  return layout(site, { title: 'Page not found', description: site.notFound.body, path: '/404', body });
+  return layout(site, { title: site.ui.notFound.title, description: site.notFound.body, path: '/404', body, noAlt: true });
 }

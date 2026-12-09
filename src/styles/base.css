@@ -51,7 +51,7 @@ p + p { margin-top: var(--s-4); }
 img, svg, video { display: block; max-width: 100%; height: auto; }
 
 a {
-  color: var(--c-accent);
+  color: var(--c-link);
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;

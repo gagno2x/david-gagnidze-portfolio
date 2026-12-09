@@ -2,6 +2,14 @@
 
 All notable changes to the portfolio. Newest first.
 
+## 1.3.0 — December 2026
+- Russian version at /ru/ with a language switch; all interface text moved to `ui` in content/site.js.
+- Light theme (warm white) with a toggle; remembers the choice.
+- Obsidian-style skills graph (drag, hover to trace, zoom) built from the content; replaces orbit/map.
+- Hero copy made general; volleyball and coaching now in the past tense.
+- "School & awards" section removed; school, languages, achievements, courses and interests moved into About as quick facts.
+- UI squares replaced by dots; calmer, smoother button hovers; distant courtyard skyline in the background.
+
 ## 1.2.0 — December 2026
 - Links: Telegram, Discord profile; community cards for GagneXx (Roblox), GagneXx and GeoTown (Discord).
 - Skill levels shown as a 4-stop track (Explored → Use regularly) with an animated fill and a scale legend.

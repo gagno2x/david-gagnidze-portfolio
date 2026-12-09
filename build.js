@@ -15,7 +15,8 @@ const load = async (rel) => (await import(pathToFileURL(join(ROOT, rel)).href + 
 
 export async function build({ quiet = false } = {}) {
   const started = Date.now();
-  const { default: site } = await load('content/site.js');
+  const { default: baseSite } = await load('content/site.js');
+  const { merge, LOCALES } = await load('src/lib/i18n.js');
   const { renderHome } = await load('src/pages/home.js');
   const { renderProject } = await load('src/pages/project.js');
   const { renderNotFound } = await load('src/pages/not-found.js');
@@ -39,12 +40,30 @@ export async function build({ quiet = false } = {}) {
   // 3. Browser JavaScript (small, progressive enhancement only).
   await cp(join(ROOT, 'src/scripts'), join(DIST, 'assets'), { recursive: true });
 
-  // 4. Pages.
-  const pages = [['index.html', renderHome(site)], ['404.html', renderNotFound(site)]];
-  for (const project of site.projects) {
-    if (project.hidden) continue;
-    pages.push([`projects/${project.slug}/index.html`, renderProject(site, project)]);
+  // 4. Pages — once per language. English at /, others under /<lang>/.
+  const pages = [];
+  const sites = [];
+  for (const loc of LOCALES) {
+    let overlay = {};
+    if (loc.lang !== 'en') {
+      try { overlay = (await load(`content/locales/${loc.lang}.js`)).default; } catch { continue; }
+    }
+    const site = merge(baseSite, overlay);
+    site.lang = loc.lang;
+    site.base = loc.base;
+    site.meta = { ...site.meta, lang: loc.lang };
+    site.locales = LOCALES.map((l) => ({ ...l, current: l.lang === loc.lang }));
+    sites.push(site);
+    const prefix = loc.base.replace(/^\//, '');
+    const at = (f) => (prefix ? `${prefix}/${f}` : f);
+    pages.push([at('index.html'), renderHome(site)]);
+    if (loc.lang === 'en') pages.push(['404.html', renderNotFound(site)]);
+    for (const project of site.projects) {
+      if (project.hidden) continue;
+      pages.push([at(`projects/${project.slug}/index.html`), renderProject(site, project)]);
+    }
   }
+  const site = sites[0];
   for (const [file, markup] of pages) {
     const out = join(DIST, file);
     await mkdir(dirname(out), { recursive: true });
@@ -53,7 +72,7 @@ export async function build({ quiet = false } = {}) {
 
   // 5. SEO helpers.
   const base = site.meta.url.replace(/\/$/, '');
-  const urls = ['/', ...site.projects.filter((p) => !p.hidden).map((p) => `/projects/${p.slug}/`)];
+  const urls = sites.flatMap((st) => [`${st.base}/`, ...st.projects.filter((p) => !p.hidden).map((p) => `${st.base}/projects/${p.slug}/`)]);
   await writeFile(join(DIST, 'sitemap.xml'),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
     urls.map((u) => `  <url><loc>${base}${u}</loc></url>`).join('\n') + `\n</urlset>\n`);

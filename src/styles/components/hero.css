@@ -13,7 +13,7 @@
   position: absolute;
   right: 4%; bottom: 8%;
   width: 52%; height: 22%;
-  background: radial-gradient(closest-side, rgb(169 214 223 / 0.07), transparent);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c-holo) 7.0%, transparent), transparent);
   pointer-events: none;
   z-index: -1;
 }
@@ -51,8 +51,8 @@
 }
 .hero__now { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--c-holo); }
 .hero__pulse {
-  width: 7px; height: 9px;
-  border-radius: 1px;
+  width: 7px; height: 7px;
+  border-radius: 50%;
   background: var(--c-accent);
 }
 @media (prefers-reduced-motion: no-preference) {

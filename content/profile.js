@@ -12,15 +12,15 @@ export default {
   school: 'Grade 12, St. George International School',
 
   hero: {
-    headline: "I build places for other people's avatars.",
+    headline: 'Curiosity, turned into projects.',
     // Other headlines you can swap in:
     // "Roblox builder. Volleyball coach. Grade 12."
     // "Rust, snow and Y2K outfits."
     // "Right now I'm modelling snow."
     intro:
-      "I'm David Gagnidze. I build in Roblox Studio: a live avatar shop, and a 1990s winter courtyard I'm modelling in Blender. Off screen, I coach volleyball.",
+      "I'm David Gagnidze, a Grade 12 student in Tbilisi. This is where I keep the things I make and what I'm learning along the way.",
     // One-line status. Keep it true; change it when the work changes.
-    currently: 'Currently: modelling snow for LanternRow',
+    currently: '', // e.g. 'Currently: modelling snow for LanternRow' — leave empty to hide
     primary: { label: 'See my projects', href: '#projects' },
     secondary: { label: 'Write to me', href: '#contact' },
   },
@@ -29,7 +29,7 @@ export default {
   aboutPull: 'I started building in Roblox Studio. It taught me three things at once.',
   about: [
     "Scripting in Lua, laying out a UI someone else has to understand, and making 3D spaces feel like real places. That last one pulled me into Blender. I'm in Grade 12 at St. George International School in Tbilisi. I've also finished a beginner Python course with distinction and started on web basics with FastAPI.",
-    "Off screen, I played volleyball for Georgia's U18 and U21 national teams. Now I coach at a club in Tbilisi. I've also run Discord communities of more than 700 members.",
+    "Off screen, I used to play volleyball for Georgia's U18 and U21 national teams and later coached at a club in Tbilisi. I've also run Discord communities of more than 700 members.",
   ],
 
   // Contact routes shown on the public site.

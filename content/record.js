@@ -40,10 +40,10 @@ export const skills = [
 
 export const experience = [
   {
-    title: 'Volleyball coach',
+    title: 'Former volleyball coach',
     org: 'GVC, Georgian Volleyball Club',
     place: 'Tbilisi',
-    dates: '[[TODO: start year]] – present',
+    dates: '[[TODO: years]]',
     body: 'Coaching players at the club. [[TODO: which age group or level you coach, and what a session involves]]',
   },
   {

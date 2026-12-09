@@ -16,7 +16,7 @@ export const BLOCK = { w: 4, d: 2, base: 0.35, floors: 5, floorH: 1, parapet: 0.
 export const WIN = { w: 0.42, h: 0.56 };
 export const POSE = { yaw: -22, pitch: -12, fov: 28, dist: 17, targetY: 2.9 };
 // Link windows: front face, right bay (bay 3), floors counted from the bottom (0..4).
-export const LINK_SLOTS = [4, 2, 1];
+export const LINK_SLOTS = [4, 3, 2, 1, 0]; // one floor per section, top → bottom
 // Softly lit windows (v1's list, plus two on the visible side face): [face, bay, floor].
 const AMBIENT = [['front', 0, 3], ['front', 1, 1], ['front', 2, 2], ['front', 1, 4], ['left', 0, 1], ['left', 1, 3]];
 export const MISSING = ['front', 2, 2]; // the dark window on the 404 poster
@@ -377,6 +377,14 @@ export function mountHologram(root) {
       line: col('--holo-line'), a: col('--holo-film-a'), b: col('--holo-film-b'), c: col('--holo-film-c'),
       amber: parseColor(cs.getPropertyValue('--holo-window-lit') || cs.getPropertyValue('--c-accent'), FALLBACK['--holo-window-lit']),
     };
+    // Re-read colours when the site theme changes (light/dark toggle).
+    document.addEventListener('themechange', () => {
+      const cs2 = getComputedStyle(root);
+      const c2 = (name) => parseColor(cs2.getPropertyValue(name), FALLBACK[name]);
+      Object.assign(C, { line: c2('--holo-line'), a: c2('--holo-film-a'), b: c2('--holo-film-b'), c: c2('--holo-film-c'),
+        amber: parseColor(cs2.getPropertyValue('--holo-window-lit') || cs2.getPropertyValue('--c-accent'), FALLBACK['--holo-window-lit']) });
+      try { kick(); } catch {}
+    });
 
     // links ↔ windows
     const links = [...root.querySelectorAll('.holo__link')];

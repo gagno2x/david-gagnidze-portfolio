@@ -25,31 +25,80 @@ export default {
     { id: 'about', label: 'About' },
     { id: 'experience', label: 'Experience' },
     { id: 'skills', label: 'Skills' },
-    { id: 'record', label: 'Education' },
     { id: 'contact', label: 'Contact' },
   ],
 
-  // The three lit windows in the hero illustration (each one is a link).
+  // The hero building is a map of the site: one floor per section, top to bottom.
+  // Each lit window on the right is a link to that section.
   heroWindows: [
     { href: '#projects', label: 'Projects' },
+    { href: '#about', label: 'About' },
     { href: '#experience', label: 'Experience' },
+    { href: '#skills', label: 'Skills' },
     { href: '#contact', label: 'Contact' },
   ],
 
-  // The hologram hero: hints and the hover/focus label for each lit window.
+  // Hints under the building and the short description shown next to each floor.
   hologram: {
-    hint: 'Move to tilt. Tap a lit window.',
-    hintTouch: 'Tap a window to light it. Lit windows are links.',
-    hintReducedMotion: 'Each lit window is a link',
-    hintKeyboard: 'Tab through the lit windows',
+    hint: 'A map of this site: one floor per section. Move to tilt, tap a lit window.',
+    hintTouch: 'A map of this site: one floor per section. Tap a lit window.',
+    hintReducedMotion: 'A map of this site: each lit window is a section.',
     windowLabels: {
-      projects: 'Projects: the shop and the map',
-      experience: 'Experience: court and community',
+      projects: 'Projects: what I make',
+      about: 'About: who I am',
+      experience: 'Experience: off screen',
+      skills: 'Skills: tools and how they connect',
       contact: 'Contact: say what you need',
     },
   },
 
-  // Headings can be more specific than the nav labels; nav stays plain.
+  // Interface text (buttons, labels). Translations live in content/locales/ru.js.
+  ui: {
+    skip: 'Skip to content',
+    menu: 'Menu',
+    close: 'Close',
+    mainNav: 'Main',
+    sectionsNav: 'Sections',
+    home: 'home',
+    rightNow: 'Right now',
+    readCase: 'Read case study',
+    illustration: 'Illustration · screenshots coming soon',
+    nextProject: 'Next project',
+    communities: 'Communities',
+    levelsTitle: 'How to read the levels',
+    levels: { Explored: 'Explored', 'Currently learning': 'Currently learning', 'Basic knowledge': 'Basic knowledge', 'Use regularly': 'Use regularly' },
+    status: { live: 'Live', 'in-progress': 'In development', paused: 'Paused', planned: 'Planned' },
+    factSchool: 'School',
+    factLanguages: 'Languages',
+    factAchievements: 'Achievements',
+    factCourses: 'Courses',
+    factInterests: 'Interests',
+    downloadCv: 'Download my CV (PDF)',
+    copyEmail: 'Copy email address',
+    copied: 'Copied',
+    selected: 'Selected, copy it',
+    backToTop: 'Back to top',
+    lastUpdated: 'Last updated',
+    localTime: 'Tbilisi',
+    theme: { toDark: 'Switch to dark theme', toLight: 'Switch to light theme' },
+    language: { label: 'Language', current: 'EN', other: 'RU', otherName: 'Русский' },
+    case: {
+      allProjects: 'All projects', status: 'Status', when: 'When', type: 'Type', tools: 'Tools', runsOn: 'Runs on', links: 'Links',
+      overview: 'Overview', role: 'What I did', decisions: 'Decisions', challenges: 'What was hard', learned: 'What I learned',
+      gallery: 'More screenshots', onThisPage: 'On this page', previous: 'Previous project', next: 'Next project',
+      questions: 'Questions about this?', writeToMe: 'Write to me',
+    },
+    notFound: { code: '404', home: 'Go to the homepage', projects: 'See my projects', title: 'Page not found' },
+    graph: {},
+    required: '(required)',
+    noscriptForm: 'Without JavaScript, pressing Send opens your email app with the message.',
+    trapLabel: 'Leave this field empty',
+    breadcrumb: 'Breadcrumb',
+    moreProjects: 'More projects',
+    jumpTo: 'Jump to a section',
+    ogAlt: 'student developer from',
+  },
+
   sections: {
     projects: {
       heading: 'What I build',
@@ -62,7 +111,7 @@ export default {
     about: { heading: 'The short version' },
     experience: {
       heading: 'Off screen',
-      intro: 'Volleyball courts and Discord servers. The places I work with other people.',
+      intro: 'Volleyball and online communities: where I learned to work with other people.',
     },
     skills: {
       heading: 'Tools, honestly labelled',

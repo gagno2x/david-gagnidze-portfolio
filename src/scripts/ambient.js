@@ -18,6 +18,30 @@ export function mountAmbient(canvas) {
     warm: Math.random() < 0.12,                   // a few catch the amber light
   }));
 
+  // Distant courtyard: wireframe blocks along the bottom of the viewport, visible once the
+  // hero has scrolled away. Windows switch on and off now and then, like people coming home.
+  const blocks = [];
+  {
+    let x = -40;
+    while (x < 2600) {
+      const floors = 3 + Math.floor(Math.random() * 5), bays = 3 + Math.floor(Math.random() * 5);
+      const bw = bays * 22, bh = floors * 24;
+      const wins = [];
+      for (let f = 0; f < floors; f++) for (let b = 0; b < bays; b++) wins.push({ f, b, on: Math.random() < 0.12, next: Math.random() * 20000 });
+      blocks.push({ x, w: bw, h: bh, floors, bays, wins, depth: 0.5 + Math.random() * 0.5, antenna: Math.random() < 0.5 });
+      x += bw + 40 + Math.random() * 120;
+    }
+  }
+  let colDust = '#CFE7EC', colWarm = '#F2B661', colLine = '#A9D6DF';
+  const readColors = () => {
+    const cs = getComputedStyle(document.documentElement);
+    colDust = cs.getPropertyValue('--dust').trim() || colDust;
+    colWarm = cs.getPropertyValue('--c-accent').trim() || colWarm;
+    colLine = cs.getPropertyValue('--c-holo').trim() || colLine;
+  };
+  readColors();
+  document.addEventListener('themechange', () => { readColors(); draw(0); });
+
   const resize = () => {
     dpr = Math.min(devicePixelRatio || 1, 1.5);
     w = innerWidth; h = innerHeight;
@@ -30,6 +54,7 @@ export function mountAmbient(canvas) {
     ctx.clearRect(0, 0, w, h);
     const sy = scrollY;
     const t = performance.now() / 1000;
+    drawSkyline(sy, dt);
     for (const p of parts) {
       if (dt) {
         p.y += dt * 0.0000075 * (0.5 + p.z);       // slow fall
@@ -43,9 +68,47 @@ export function mountAmbient(canvas) {
       const tw = reduce ? 0.7 : 0.55 + 0.45 * Math.sin(t * 1.3 * p.sway + p.tw);
       const r = 0.5 + p.z * 1.3;
       ctx.globalAlpha = (0.1 + p.z * 0.35) * tw;
-      ctx.fillStyle = p.warm ? '#F2B661' : '#CFE7EC';
+      ctx.fillStyle = p.warm ? colWarm : colDust;
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
     }
+  }
+
+  function drawSkyline(sy, dt) {
+    // fades in after the first screen, gone again near the very bottom (footer has its own roofline)
+    const docH = document.documentElement.scrollHeight;
+    const a = Math.min(1, Math.max(0, (sy - h * 0.55) / (h * 0.6))) * Math.min(1, Math.max(0, (docH - h - sy) / (h * 0.8)));
+    if (a <= 0.01) return;
+    const base = h + 30 - Math.min(80, sy * 0.02);
+    const shift = -(sy * 0.035) % 2600;
+    const now = performance.now();
+    ctx.lineWidth = 1;
+    for (const k of blocks) {
+      const x0 = ((k.x + shift * k.depth) % 2600 + 2600) % 2600 - 200;
+      if (x0 > w + 50 || x0 + k.w < -50) continue;
+      const sc = Math.min(1, (h * 0.24) / 190) * (0.7 + k.depth * 0.4);
+      const bw = k.w * sc, bh = k.h * sc, top = base - bh;
+      ctx.globalAlpha = a * (0.035 + k.depth * 0.045);
+      ctx.strokeStyle = colLine;
+      ctx.strokeRect(x0 + 0.5, top + 0.5, bw, bh);
+      ctx.beginPath();
+      ctx.moveTo(x0 - 3, top); ctx.lineTo(x0 + bw + 3, top);
+      if (k.antenna) { const ax = x0 + bw * 0.3; ctx.moveTo(ax, top); ctx.lineTo(ax, top - 16 * sc); ctx.moveTo(ax - 6, top - 12 * sc); ctx.lineTo(ax + 6, top - 12 * sc); }
+      ctx.stroke();
+      const cw = bw / k.bays, ch = bh / k.floors;
+      for (const win of k.wins) {
+        if (dt && !reduce && now > win.next) { win.on = Math.random() < 0.14; win.next = now + 6000 + Math.random() * 22000; }
+        const wx = x0 + win.b * cw + cw * 0.3, wy = top + win.f * ch + ch * 0.28;
+        if (win.on) {
+          ctx.globalAlpha = a * (0.08 + k.depth * 0.12);
+          ctx.fillStyle = colWarm;
+          ctx.fillRect(wx, wy, cw * 0.4, ch * 0.45);
+        } else {
+          ctx.globalAlpha = a * (0.02 + k.depth * 0.03);
+          ctx.strokeRect(wx + 0.5, wy + 0.5, cw * 0.4, ch * 0.45);
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
   }
 
   function frame(now) {
@@ -57,6 +120,7 @@ export function mountAmbient(canvas) {
   const stop = () => { cancelAnimationFrame(raf); raf = 0; };
 
   addEventListener('resize', resize);
+  if (reduce) addEventListener('scroll', () => requestAnimationFrame(() => draw(0)), { passive: true });
   addEventListener('pointermove', (e) => { pointer = { x: e.clientX, y: e.clientY }; }, { passive: true });
   document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
   resize();

@@ -25,9 +25,9 @@ export function hero(site) {
       </div>
     </div>
     <div class="hero__stage">${stage}</div>
-    <ul class="hero__data data" aria-label="Right now">
+    <ul class="hero__data data" aria-label="${site.ui.rightNow}">
       <li>41.72° N, 44.83° E</li>
-      <li><span data-local-time data-tz="${site.profile.timeZone}" data-format="place">Tbilisi</span></li>
+      <li><span data-local-time data-tz="${site.profile.timeZone}" data-format="place" data-place="${site.ui.localTime}">${site.ui.localTime}</span></li>
       ${clean(h.currently) ? html`<li class="hero__now"><span class="hero__pulse" aria-hidden="true"></span>${clean(h.currently)}</li>` : ''}
     </ul>
   </div>
