@@ -9,10 +9,10 @@
   pointer-events: none;
   opacity: 0;
   background-image:
-    linear-gradient(115deg, transparent 0%, var(--film-1) 12%, transparent 24%, var(--c-holo) 38%, transparent 50%, var(--film-2) 62%, transparent 74%, var(--film-3) 86%, transparent 100%),
-    linear-gradient(65deg, transparent 0%, var(--c-holo) 18%, transparent 36%, var(--film-1) 54%, transparent 72%, var(--film-3) 90%, transparent 100%);
-  background-size: 260% 100%, 340% 100%;
-  background-position: 0% 0, 100% 0;
+    linear-gradient(var(--wa1, 115deg), transparent 0%, var(--film-1) 12%, transparent 24%, var(--c-holo) 38%, transparent 50%, var(--film-2) 62%, transparent 74%, var(--film-3) 86%, transparent 100%),
+    linear-gradient(var(--wa2, 65deg), transparent 0%, var(--c-holo) 18%, transparent 36%, var(--film-1) 54%, transparent 72%, var(--film-3) 90%, transparent 100%);
+  background-size: var(--wsize, 260% 100%, 340% 100%);
+  background-position: var(--wfrom, 0% 0, 100% 0);
   mix-blend-mode: screen;
   transition: opacity 520ms var(--ease-silk, ease-out);
 }
@@ -32,4 +32,59 @@
   .has-wave:hover .wave, .has-wave:focus-visible .wave, .has-wave:active .wave { animation-play-state: running; }
 }
 /* two layers drift in opposite directions at different sizes = soft interference waves */
-@keyframes wave-flow { to { background-position: 260% 0, -240% 0; } }
+@keyframes wave-flow { to { background-position: var(--wto, 260% 0, -240% 0); } }
+
+/* ── Every kind of control moves its own way ─────────────────────────────────────────
+   Different direction of the colour wave + a different small motion, so hovering around the
+   page never feels like the same effect pasted everywhere. */
+/* primary: wave runs left → right, the button rises, its arrow slides on */
+.button--primary { --wa1: 100deg; --wa2: 80deg; }
+.button--primary .button__icon, .button--primary svg:not(.glyph3d) { transition: transform 520ms var(--ease-silk); }
+@media (hover: hover) {
+  .button--primary:hover { transform: translateY(-2px); }
+  .button--primary:hover .button__icon, .button--primary:hover svg:not(.glyph3d) { transform: translateX(4px); }
+}
+/* glass: wave rises from the bottom, the button leans right */
+.button--glass, .button--quiet { --wa1: 180deg; --wa2: 160deg; --wsize: 100% 260%, 100% 340%; --wfrom: 0 100%, 0 0%; --wto: 0 -160%, 0 240%; }
+@media (hover: hover) { .button--glass:hover, .button--quiet:hover { transform: translateX(3px); } }
+/* link + community cards: a diagonal sweep, the card slides left, the arrow flies out */
+.lcard { --wa1: 135deg; --wa2: 135deg; --wsize: 220% 220%, 300% 300%; --wfrom: 100% 100%, 0% 0%; --wto: -120% -120%, 300% 300%; transition: transform 600ms var(--ease-silk), box-shadow 600ms var(--ease-silk), background-color 600ms; }
+@media (hover: hover) {
+  .lcard:hover { transform: translateX(-3px); }
+  .lcard:hover .lcard__arrow { transform: translate(3px, -3px); }
+}
+/* copy button: wave falls from the top, the button tips */
+.copy { --wa1: 0deg; --wa2: 20deg; --wsize: 100% 260%, 100% 340%; --wfrom: 0 0%, 0 100%; --wto: 0 260%, 0 -240%; transition: transform 500ms var(--ease-silk); }
+@media (hover: hover) { .copy:hover { transform: rotate(-8deg) scale(1.06); } }
+/* header tools: wave runs right → left, the sun/moon turns, the language pill drops a little */
+.tool { --wa1: 260deg; --wa2: 280deg; transition: transform 500ms var(--ease-silk), color 500ms var(--ease-out), box-shadow 500ms var(--ease-out); }
+.tool--theme svg { transition: transform 700ms var(--ease-silk); }
+@media (hover: hover) {
+  .tool--theme:hover svg { transform: rotate(45deg); }
+  .tool:not(.tool--theme):hover { transform: translateY(1px); }
+}
+/* reply-via switch: wave right → left, nothing moves (it is a switch) */
+.seg__opt { --wa1: 250deg; --wa2: 290deg; }
+/* graph buttons: diagonal from the other corner; the full-screen icon opens up */
+.kgraph__enter, .kgraph__reset, .kgraph__card-close { --wa1: 45deg; --wa2: 225deg; --wsize: 240% 240%, 320% 320%; --wfrom: 0% 100%, 100% 0%; --wto: 240% -140%, -220% 320%; }
+.kgraph__enter svg { transition: transform 600ms var(--ease-silk); }
+@media (hover: hover) { .kgraph__enter:hover svg { transform: scale(1.18); } .kgraph__reset:hover svg { transform: rotate(-90deg); } }
+/* menu toggle (phones): wave rises */
+.site-nav__toggle { --wa1: 180deg; --wa2: 200deg; --wsize: 100% 260%, 100% 340%; --wfrom: 0 100%, 0 0%; --wto: 0 -160%, 0 240%; }
+
+/* things without a wave get their own small gesture too */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .chip { transition: transform 450ms var(--ease-silk), color 450ms, box-shadow 450ms; }
+  .chip:hover { transform: translateY(-2px); color: var(--c-text); box-shadow: inset 0 0 0 1px var(--c-holo); }
+  .course:hover { transform: rotateX(5deg) rotateY(6deg) translateZ(4px); }   /* turns the other way from the trait cards */
+  .lang { transition: transform 450ms var(--ease-silk); }
+  .lang:hover { transform: translateX(4px); }
+  .lang:hover .lang__meter i.is-on { transform: scale(1.25); }
+  .lang__meter i { transition: transform 300ms var(--ease-silk) calc(var(--n, 0) * 40ms), background-color 300ms; }
+  .wrow { transition: transform 500ms var(--ease-silk); }
+  .wrow:hover { transform: translateX(4px); }
+  .wrow:hover .wrow__dot { background: var(--c-accent); box-shadow: 0 0 0 4px var(--c-accent-soft); }
+  .facts__row { transition: background-color 500ms var(--ease-out); }
+  .prow__title a { transition: letter-spacing 600ms var(--ease-silk), color 400ms; }
+  .prow__title a:hover { letter-spacing: 0.005em; }
+}

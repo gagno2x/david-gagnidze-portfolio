@@ -2,6 +2,10 @@
 
 All notable changes to the portfolio. Newest first.
 
+## 1.8.0 — December 2026
+- Sharper detail: the skills graph lies flat at rest (it tilts only while the pointer is over it), and course tiles and corner badges lift in 3D only on hover, so their text is never blurred by a 3D layer. Fact labels use the same mono label style as the contact form; the in-progress course shows a pulsing dot instead of "…".
+- Hover is different per kind of control: primary buttons rise with a left→right wave and the arrow slides on; glass buttons lean right with a wave rising from below; link cards slide left with a diagonal sweep; the copy button tips; the sun turns; the language pill dips; graph buttons sweep from the opposite corner. Chips lift, course cards turn the opposite way from the traits, language rows and roles slide right, a role's dot lights amber.
+
 ## 1.7.2 — December 2026
 - Side section index comes alive: it opens into a panel when the pointer nears the right edge, labels cascade in with numbers, dots swell like a dock as the pointer passes, a light glides to the hovered row, and the rail fills with your reading progress.
 

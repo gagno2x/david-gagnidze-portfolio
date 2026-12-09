@@ -18,7 +18,7 @@ export function aboutBody(site) {
           ? html`<circle class="course__arc" cx="28" cy="28" r="${R}" style="${`--len:${L.toFixed(1)};--off:${(L * (1 - pct / 100)).toFixed(1)}`}"></circle>`
           : html`<circle class="course__spin" cx="28" cy="28" r="${R}" style="${`--len:${L.toFixed(1)}`}"></circle>`}
       </svg>
-      <span class="course__pct">${c.status === 'done' ? `${pct}%` : '…'}</span>
+      ${c.status === 'done' ? html`<span class="course__pct">${pct}%</span>` : html`<span class="course__live"></span>`}
     </span>`;
   };
   const note = site.interestNote;
@@ -26,7 +26,7 @@ export function aboutBody(site) {
     edu && [u.factSchool, html`${edu.school}<span class="facts__sub">${edu.note}</span>`],
     [u.factLanguages, html`<ul class="langs">${site.languages.map((l) => html`<li class="lang">
       <span class="lang__name">${l.name}</span>
-      <span class="lang__meter" role="img" aria-label="${`${l.meter || 0} ${u.langMeter}`}">${[1, 2, 3, 4, 5].map((n) => html`<i class="${n <= (l.meter || 0) ? 'is-on' : ''}"></i>`)}</span>
+      <span class="lang__meter" role="img" aria-label="${`${l.meter || 0} ${u.langMeter}`}">${[1, 2, 3, 4, 5].map((n) => html`<i class="${n <= (l.meter || 0) ? 'is-on' : ''}" style="${`--n:${n}`}"></i>`)}</span>
       <span class="lang__level">${l.level}</span>
     </li>`)}</ul>`],
     site.courses.length && [u.factCourses, html`<ul class="courses">${site.courses.map((c) => html`<li class="course${c.status === 'active' ? ' course--active' : ''}">

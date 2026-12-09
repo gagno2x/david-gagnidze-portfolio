@@ -1044,7 +1044,7 @@ export function mountGraph(el) {
   // Hit-testing is unaffected (see local()). Calm: small angles, heavy damping, idle when settled.
   const body = el.querySelector('[data-kgraph-body]');
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
-  const REST = { x: 5, y: 0 };                 // resting tilt in degrees: top edge leans back a little
+  const REST = { x: 0, y: 0 };                 // flat at rest: text stays pin-sharp; it tilts only while the pointer is over it
   const tilt = { x: 0, y: 0, tx: 0, ty: 0, raf: 0 };
   const tiltOn = () => fine.matches && !reduce.matches && !el.classList.contains('is-expanded');
   function setTiltTarget(px, py) { // px, py in -1…1, from the panel centre
@@ -1057,6 +1057,7 @@ export function mountGraph(el) {
     tilt.x = lerp(tilt.x, tilt.tx, 0.08); tilt.y = lerp(tilt.y, tilt.ty, 0.08);
     const done = Math.abs(tilt.x - tilt.tx) < 0.01 && Math.abs(tilt.y - tilt.ty) < 0.01;
     if (done) { tilt.x = tilt.tx; tilt.y = tilt.ty; }
+    el.classList.toggle('is-flat', done && tilt.x === 0 && tilt.y === 0); // no 3D layers at rest = crisp text
     body?.style.setProperty('--rx', `${tilt.x.toFixed(3)}deg`);
     body?.style.setProperty('--ry', `${tilt.y.toFixed(3)}deg`);
     if (!done) tilt.raf = requestAnimationFrame(tiltStep);

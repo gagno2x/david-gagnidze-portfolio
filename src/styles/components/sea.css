@@ -64,7 +64,7 @@
   width: 23px; height: 23px; border-radius: 8px; display: grid; place-items: center;
   background: linear-gradient(155deg, color-mix(in srgb, var(--tile) 80%, white), var(--tile-2));
   box-shadow: 0 0 0 2px var(--c-surface), 0 4px 8px -3px rgb(0 0 0 / 0.5);
-  transform: translateZ(8px);
+  transition: transform 700ms var(--ease-out);
 }
 .tile3d__badge .glyph3d { width: 15px; height: 15px; }
 /* platform / community colours */

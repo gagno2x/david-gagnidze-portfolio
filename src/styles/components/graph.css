@@ -388,3 +388,8 @@
   .kgraph.is-expanded .kgraph__hint { flex: none; padding-top: var(--s-2); }
   .kgraph.is-expanded .kgraph__legend { gap: var(--s-1) var(--s-4); }
 }
+
+/* At rest the plate is flat and nothing is lifted in 3D, so every label renders sharp. */
+.kgraph.is-flat .kgraph__body, .kgraph.is-flat :is(.kgraph__frame, .kgraph__hint, .kgraph__reset, .kgraph__caption, .kgraph__list, .kgraph__enter) { transform: none; }
+.kgraph.is-flat .kgraph__card { --card-z: 0px; }
+.kgraph.is-flat .kgraph__body { transform-style: flat; }
