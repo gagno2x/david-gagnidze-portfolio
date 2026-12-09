@@ -32,3 +32,49 @@ main { display: block; }
 }
 
 .prose { max-width: var(--measure); }
+
+/* ── Depth for display type (subtle 3D: a faint extrusion + top light) ───────── */
+.hero__title, .section__title, .case__title, .not-found__text h1, .site-footer__mark {
+  text-shadow:
+    0 1px 0 color-mix(in srgb, var(--c-text) 18%, var(--c-bg)),
+    0 2px 0 color-mix(in srgb, var(--c-text) 10%, var(--c-bg)),
+    0 3px 0 color-mix(in srgb, var(--c-text) 6%, var(--c-bg)),
+    0 14px 28px rgb(0 0 0 / 0.28);
+}
+:root[data-theme="light"] .hero__title, :root[data-theme="light"] .section__title, :root[data-theme="light"] .case__title {
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.9), 0 2px 0 rgb(0 0 0 / 0.06), 0 12px 24px rgb(40 30 10 / 0.08);
+}
+
+/* Arriving at a section from the menu: the heading catches the light once */
+.section__title { position: relative; }
+.section.is-arrived .section__title {
+  background: linear-gradient(100deg, var(--c-text) 0%, var(--c-text) 40%, color-mix(in srgb, var(--c-accent) 70%, var(--c-text)) 50%, var(--c-text) 60%, var(--c-text) 100%);
+  background-size: 300% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+  animation: title-sheen 1600ms var(--ease-in-out) 150ms both;
+  text-shadow: none;
+}
+@keyframes title-sheen { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+.section.is-arrived .section__slab { animation: slab-light 1400ms var(--ease-out) both; }
+@keyframes slab-light {
+  0% { background: linear-gradient(90deg, var(--c-accent), transparent 0%); }
+  100% { background: linear-gradient(90deg, color-mix(in srgb, var(--c-holo) 35%, transparent), var(--c-line) 30%, var(--c-line) 70%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .section.is-arrived .section__title { animation: none; background: none; color: var(--c-text); }
+  .section.is-arrived .section__slab { animation: none; }
+}
+
+/* ── Refined edges: gradient hairline borders (lighter on top) for cards/frames ── */
+.pmedia, .lcard, .trait__face, .facts {
+  --edge: linear-gradient(180deg, color-mix(in srgb, var(--c-holo) 38%, transparent), color-mix(in srgb, var(--c-holo) 8%, transparent) 60%, color-mix(in srgb, var(--c-holo) 18%, transparent));
+}
+.pmedia { border-color: transparent; }
+.pmedia::after {
+  content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none;
+  border-radius: inherit; padding: 1px;
+  background: var(--edge);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}

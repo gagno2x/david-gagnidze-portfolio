@@ -40,12 +40,13 @@ export function mountAmbient(canvas) {
     colLine = cs.getPropertyValue('--c-holo').trim() || colLine;
   };
   readColors();
-  document.addEventListener('themechange', () => { readColors(); draw(0); });
+  document.addEventListener('themechange', () => { readColors(); contourKey = ''; buildContours(); draw(0); });
 
   const resize = () => {
     dpr = Math.min(devicePixelRatio || 1, 1.5);
     w = innerWidth; h = innerHeight;
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    buildContours();
     draw(0);
   };
 
@@ -54,7 +55,7 @@ export function mountAmbient(canvas) {
     ctx.clearRect(0, 0, w, h);
     const sy = scrollY;
     const t = performance.now() / 1000;
-    drawSkyline(sy, dt);
+    drawContours(sy);
     for (const p of parts) {
       if (dt) {
         p.y += dt * 0.0000075 * (0.5 + p.z);       // slow fall
@@ -71,6 +72,63 @@ export function mountAmbient(canvas) {
       ctx.fillStyle = p.warm ? colWarm : colDust;
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
     }
+  }
+
+  // ── Contour map: fine topographic lines generated once per size (value noise + marching
+  // squares), drawn very faintly and drifting with scroll. Not a specific place — just terrain.
+  let contour = null, contourKey = '';
+  function buildContours() {
+    const cw = Math.ceil(w * 1.1), ch = Math.ceil(h * 1.8);
+    const key = `${cw}x${ch}|${colLine}`;
+    if (key === contourKey) return;
+    contourKey = key;
+    const c = document.createElement('canvas');
+    const k = Math.min(dpr, 1.5);
+    c.width = Math.round(cw * k); c.height = Math.round(ch * k);
+    const g = c.getContext('2d');
+    g.scale(k, k);
+    // value noise
+    const seed = 7;
+    const hash = (x, y) => { let n = x * 374761393 + y * 668265263 + seed * 2147483647; n = (n ^ (n >> 13)) * 1274126177; return ((n ^ (n >> 16)) & 0xffff) / 0xffff; };
+    const smooth = (t) => t * t * (3 - 2 * t);
+    const noise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+      const a = hash(xi, yi), b = hash(xi + 1, yi), c2 = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+      const u = smooth(xf), v = smooth(yf); return a + (b - a) * u + (c2 - a) * v + (a - b - c2 + d) * u * v; };
+    const field = (x, y) => noise(x / 420, y / 420) * 0.6 + noise(x / 170 + 9, y / 170 + 3) * 0.3 + noise(x / 70 + 21, y / 70 + 11) * 0.1;
+    const step = 8, nx = Math.ceil(cw / step) + 1, ny = Math.ceil(ch / step) + 1;
+    const F = new Float32Array(nx * ny);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) F[j * nx + i] = field(i * step, j * step);
+    const levels = 22;
+    g.strokeStyle = colLine;
+    g.lineCap = 'round';
+    for (let L = 1; L < levels; L++) {
+      const t = 0.18 + (L / levels) * 0.64;
+      const index = L % 5 === 0;
+      g.lineWidth = index ? 1 : 0.6;
+      g.globalAlpha = index ? 0.55 : 0.32;
+      g.beginPath();
+      for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+        const a = F[j * nx + i], b = F[j * nx + i + 1], c3 = F[(j + 1) * nx + i + 1], d = F[(j + 1) * nx + i];
+        const code = (a > t) | ((b > t) << 1) | ((c3 > t) << 2) | ((d > t) << 3);
+        if (code === 0 || code === 15) continue;
+        const x = i * step, y = j * step;
+        const lerp = (p, q) => (t - p) / (q - p);
+        const T = [x + step * lerp(a, b), y], R = [x + step, y + step * lerp(b, c3)], B = [x + step * lerp(d, c3), y + step], Lf = [x, y + step * lerp(a, d)];
+        const segs = { 1: [Lf, T], 2: [T, R], 3: [Lf, R], 4: [R, B], 5: [Lf, T, R, B], 6: [T, B], 7: [Lf, B], 8: [B, Lf], 9: [B, T], 10: [T, R, B, Lf], 11: [B, R], 12: [R, Lf], 13: [R, T], 14: [T, Lf] }[code];
+        for (let q = 0; q < segs.length; q += 2) { g.moveTo(segs[q][0], segs[q][1]); g.lineTo(segs[q + 1][0], segs[q + 1][1]); }
+      }
+      g.stroke();
+    }
+    contour = { c, cw, ch };
+  }
+  function drawContours(sy) {
+    if (!contour) return;
+    const t = performance.now() / 1000;
+    const ox = -((reduce ? 0 : Math.sin(t / 60) * 30) + 0.05 * w);
+    const oy = -Math.min(sy * 0.08, contour.ch - h);
+    ctx.globalAlpha = 0.14;
+    ctx.drawImage(contour.c, ox, oy, contour.cw, contour.ch);
+    ctx.globalAlpha = 1;
   }
 
   function drawSkyline(sy, dt) {

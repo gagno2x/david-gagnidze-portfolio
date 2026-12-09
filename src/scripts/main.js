@@ -56,6 +56,11 @@ if (navRoot) {
   }
 }
 
+/* 1c. Trait cards turn over on click/Enter (About) -------------------------------------- */
+for (const card of $$('.trait__card')) {
+  card.addEventListener('click', () => card.setAttribute('aria-pressed', String(card.getAttribute('aria-pressed') !== 'true')));
+}
+
 /* 2. Current section: lights the section's window marker + nav link -- */
 const sections = $$('[data-section]');
 if (sections.length && 'IntersectionObserver' in window) {
@@ -76,6 +81,25 @@ if (sections.length && 'IntersectionObserver' in window) {
     update();
   }, { rootMargin: '-35% 0px -45% 0px', threshold: [0, 0.25, 0.5, 0.75, 1] });
   sections.forEach((s) => io.observe(s));
+}
+
+/* 2b. Arriving at a section via a link: heading catches the light once ------------------ */
+{
+  const arrive = (id) => {
+    const sec = document.getElementById(id);
+    if (!sec || !sec.matches('[data-section]')) return;
+    sec.classList.remove('is-arrived');
+    void sec.offsetWidth;
+    sec.classList.add('is-arrived');
+    setTimeout(() => sec.classList.remove('is-arrived'), 2200);
+  };
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href*="#"]');
+    if (!a) return;
+    const id = a.getAttribute('href').split('#')[1];
+    if (id) setTimeout(() => arrive(id), 450);
+  });
+  if (location.hash) setTimeout(() => arrive(location.hash.slice(1)), 600);
 }
 
 /* 3. Local time in Tbilisi (hero strip + footer); footer window lit at night ------ */
@@ -112,7 +136,8 @@ for (const btn of $$('[data-copy]')) {
       if (addr) getSelection().selectAllChildren(addr);
       label.textContent = btn.dataset.selected || 'Selected, copy it';
     }
-    setTimeout(() => { btn.classList.remove('is-done'); label.textContent = ''; }, 1600);
+    clearTimeout(btn._copyTimer);
+    btn._copyTimer = setTimeout(() => { btn.classList.remove('is-done'); label.textContent = ''; }, 1600);
   });
 }
 
@@ -157,111 +182,12 @@ if (holoRoots.length) {
   import('./hologram.js').then(({ mountHologram }) => holoRoots.forEach((r) => mountHologram(r))).catch(() => {});
 }
 
-/* 4. Contact form ------------------------------------------------------ */
-const form = $('[data-contact-form]');
-if (form) {
-  const msg = JSON.parse(form.dataset.messages);
-  const status = $('.contact-form__status', form);
-  const submit = $('button[type="submit"]', form);
-  const startedAt = Date.now();
-  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+// Project models (cards + case-study pages): small draggable hologram models.
+const modelRoots = $$('[data-pmodel]');
+if (modelRoots.length) import('./holo-models.js').then(({ mountModels }) => mountModels(modelRoots)).catch(() => {});
 
-  // Tell visitors up front if the form isn't connected yet (no email service configured).
-  const notice = $('[data-form-notice]', form);
-  fetch(form.dataset.endpoint, { headers: { Accept: 'application/json' } })
-    .then((r) => (r.ok ? r.json() : { configured: false }))
-    .then((d) => { if (!d.configured) notice.hidden = false; })
-    .catch(() => { notice.hidden = false; });
-
-  const rules = {
-    name: (v) => (!v ? msg.nameMissing : ''),
-    email: (v) => (!v ? msg.emailMissing : !EMAIL_RE.test(v) ? msg.emailInvalid : ''),
-    subject: (v) => (!v ? msg.subjectMissing : ''),
-    message: (v) => (!v ? msg.messageMissing : v.length < 20 ? msg.messageTooShort : v.length > 5000 ? msg.messageTooLong : ''),
-  };
-
-  const showError = (name, text) => {
-    const input = form.elements[name];
-    const field = input.closest('.field');
-    $('.field__error', field).textContent = text;
-    field.classList.toggle('has-error', Boolean(text));
-    input.setAttribute('aria-invalid', text ? 'true' : 'false');
-  };
-  const check = (name) => {
-    const text = rules[name](form.elements[name].value.trim());
-    showError(name, text);
-    return !text;
-  };
-
-  // Validate on blur; clear an error as soon as it's fixed.
-  for (const name of Object.keys(rules)) {
-    const input = form.elements[name];
-    input.addEventListener('blur', () => { if (input.value.trim()) check(name); });
-    input.addEventListener('input', () => { if (input.closest('.field').classList.contains('has-error')) check(name); });
-  }
-
-  const values = () => Object.fromEntries(['name', 'email', 'subject', 'message'].map((n) => [n, form.elements[n].value.trim()]));
-
-  const mailtoHref = () => {
-    const v = values();
-    const body = `${v.message}\n\n— ${v.name}${v.email ? ` (${v.email})` : ''}`;
-    return `mailto:${form.dataset.email}?subject=${encodeURIComponent(v.subject)}&body=${encodeURIComponent(body)}`;
-  };
-
-  const showStatus = (state, text, withMailto) => {
-    status.hidden = false;
-    status.dataset.state = state;
-    status.innerHTML = '';
-    const p = document.createElement('p');
-    p.textContent = text;
-    status.append(p);
-    if (withMailto) {
-      const a = document.createElement('a');
-      a.className = 'button button--primary';
-      a.href = mailtoHref();
-      a.textContent = msg.mailto || 'Open in my email app';
-      status.append(a);
-    }
-    status.focus();
-  };
-
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const ok = Object.keys(rules).map(check).every(Boolean);
-    if (!ok) {
-      const first = $('.field.has-error input, .field.has-error textarea', form);
-      first?.focus();
-      return;
-    }
-
-    submit.disabled = true;
-    submit.textContent = msg.sending;
-    try {
-      const res = await fetch(form.dataset.endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...values(), website: form.elements.website.value, startedAt }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.ok) {
-        showStatus('success', msg.success.replace('{email}', values().email));
-        form.reset();
-      } else if (res.status === 503 || data.error === 'not_configured' || res.status === 404) {
-        showStatus('not-connected', msg.notConnected, true);
-      } else if (res.status === 429) {
-        showStatus('error', msg.rateLimited, true);
-      } else if (res.status === 422 && data.fields) {
-        Object.keys(data.fields).forEach(check);
-        status.hidden = true;
-      } else {
-        showStatus('error', msg.error, true);
-      }
-    } catch {
-      // Offline, or the site is served without the API (e.g. opened as a plain file).
-      showStatus('not-connected', msg.notConnected, true);
-    } finally {
-      submit.disabled = false;
-      submit.textContent = msg.submit;
-    }
-  });
+/* 4. Contact form: the composer + No-Hello check live in ./contact.js (loaded only when needed) */
+{
+  const contactForm = $('[data-contact-form]');
+  if (contactForm) import('./contact.js').then(({ mountContact }) => mountContact(contactForm)).catch((err) => console.error(err));
 }

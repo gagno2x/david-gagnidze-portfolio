@@ -1,0 +1,78 @@
+/* Project models: small draggable hologram models (WebGL canvas over an SVG poster).
+   Used in project rows (inside the .pmedia link) and, larger, at the top of case studies. */
+
+.pmodel {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 55% at 50% 88%, var(--c-holo-soft), transparent 72%),
+    linear-gradient(to bottom, var(--c-surface), var(--c-bg));
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* faint floor grid behind the model, like a projection bench */
+.pmodel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--c-holo-faint) 1px, transparent 1px),
+    linear-gradient(90deg, var(--c-holo-faint) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(70% 60% at 50% 70%, black 0%, transparent 80%);
+  -webkit-mask-image: radial-gradient(70% 60% at 50% 70%, black 0%, transparent 80%);
+  pointer-events: none;
+}
+.pm-p,
+.pmodel__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.pmodel__canvas { opacity: 0; transition: opacity 400ms var(--ease-std); }
+.pm-p { transition: opacity 400ms var(--ease-std); overflow: visible; }
+.pmodel.is-live .pmodel__canvas { opacity: 1; }
+.pmodel.is-live .pm-p { opacity: 0; }
+
+/* drag to turn (only once the live model is there) */
+.pmodel.is-live { cursor: grab; touch-action: pan-y; }
+.pmodel.is-live.is-dragging { cursor: grabbing; }
+.pmedia:has(.pmodel.is-live) { touch-action: pan-y; }
+.pmedia:has(.pmodel.is-dragging) { --rx: 0deg !important; --ry: 0deg !important; }
+
+/* ── Poster (inline SVG; same pose and geometry as the live model) ──────────────── */
+.pm-p__lines path { fill: none; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.pm-p__l { stroke: var(--holo-line, var(--c-holo)); }
+.pm-p__a { stroke: var(--holo-window-lit, var(--c-accent)); }
+.pm-p__beam-stop { stop-color: var(--holo-line, var(--c-holo)); }
+.pm-p__q {
+  fill: var(--holo-line, var(--c-holo));
+  fill-opacity: 0.05;
+  stroke: var(--holo-line, var(--c-holo));
+  stroke-opacity: 0.34;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.pm-p__q--back { fill-opacity: 0.02; stroke-opacity: 0.14; }
+.pm-p__q--lit, .pm-p__q--amb { fill: var(--holo-window-lit, var(--c-accent)); stroke: none; }
+.pm-p__q--lit { fill-opacity: 0.88; }
+.pm-p__q--amb { fill-opacity: 0.45; }
+.pm-p__mull { fill: none; stroke: var(--c-bg); stroke-opacity: 0.55; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.pm-p__glow { fill: var(--holo-window-lit, var(--c-accent)); }
+.pm-p__lamp { fill: var(--holo-window-lit, var(--c-accent)); }
+.pm-p__lamp-halo { fill: var(--holo-window-lit, var(--c-accent)); fill-opacity: 0.14; }
+.pm-p__snow { fill: var(--holo-line, var(--c-holo)); fill-opacity: 0.45; }
+
+/* ── Case-study page: the same model, larger ───────────────────────────────────── */
+.case__cover--model .pmedia { aspect-ratio: 16 / 9; }
+@media (min-width: 900px) {
+  .case__cover--model .pmedia { aspect-ratio: 2 / 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pmodel__canvas, .pm-p { transition: none; }
+}

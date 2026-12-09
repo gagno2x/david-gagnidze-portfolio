@@ -1,18 +1,28 @@
 // Knowledge graph: a small force simulation drawn on a 2D canvas (Obsidian-style graph view).
 // Data comes from <script type="application/json" data-kgraph-data>, built from content at build time.
+// Branches (groups, the interests cluster, skills with `parts`) open and close: their children grow
+// out of the parent and fold back into it. A click on a skill or sub-skill opens a small detail card.
 // Zero dependencies. Pauses offscreen; respects prefers-reduced-motion; re-reads colours on theme change.
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+const easeBack = (t) => { const c = 1.4; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
 
 // Visual size per node (world units ≈ CSS px at zoom 1).
-const RADIUS = { centre: 9, group: 7.5, project: 7, course: 4.6, interest: 2.8 };
+const RADIUS = { centre: 9, group: 9, project: 7, course: 4.6, interest: 2.8, part: 2.6 };
 const SKILL_R = [0, 3.4, 4.2, 5.2, 6.6]; // by tier: Explored → Use regularly
-// Spring length per edge type.
-const DIST = { 'centre-group': 105, 'group-skill': 66, 'skill-project': 125, 'skill-course': 70, 'centre-interest': 185, 'interest-project': 150, 'centre-project': 170, 'centre-course': 170 };
+// Spring length: parent → child by the child's kind, other links by kind pair.
+const CHILD_DIST = { group: 105, skill: 66, part: 46, interest: 50 };
+const DIST = {
+  'skill-project': 125, 'skill-course': 70, 'skill-skill': 82, 'skill-part': 96, 'interest-project': 150,
+  'centre-project': 170, 'centre-course': 170, 'group-project': 175, 'group-course': 130,
+};
 // When labels show at rest: lower = earlier (by zoom).
-const LABEL_AT = { centre: 0, group: 0, project: 0, course: 0.4, skill: 0.5, interest: 0.55 };
+const LABEL_AT = { centre: 0, group: 0, project: 0, course: 0.4, skill: 0.5, interest: 0.3, part: 0.25 };
+// Kind order for edge-type keys ("group-skill", not "skill-group").
+const ORDER = { centre: 0, group: 1, skill: 2, part: 3, interest: 4, project: 5, course: 6 };
 
 function parseColour(ctx, value, fallback) {
   ctx.fillStyle = '#000';
@@ -44,28 +54,83 @@ export function mountGraph(el) {
   const ctx = canvas.getContext('2d');
   const live = el.querySelector('[data-kgraph-live]');
   const resetBtn = el.querySelector('[data-kgraph-reset]');
+  const card = el.querySelector('[data-kgraph-card]');
   const strings = data.strings || {};
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const coarse = matchMedia('(pointer: coarse)');
+  const plural = (() => { try { return new Intl.PluralRules(strings.lang || 'en'); } catch { return { select: (n) => (n === 1 ? 'one' : 'other') }; } })();
+  const itemsText = (count) => {
+    const forms = strings.items || {};
+    return String(forms[plural.select(count)] || forms.other || '{n}').replace('{n}', count);
+  };
 
   /* ── Model ─────────────────────────────────────────────────── */
   const nodes = data.nodes.map((n, i) => ({
     ...n, i,
     r: n.kind === 'skill' ? SKILL_R[n.tier || 1] : RADIUS[n.kind] || 4,
     x: 0, y: 0, vx: 0, vy: 0, fx: null, fy: null,
-    hl: 1, lab: 0, phase: i * 2.399, neighbours: new Set(),
+    hl: 1, lab: 0, vis: 1, on: true, phase: i * 2.399,
+    base: new Set(), nb: new Set(), children: [], up: null,
   }));
   const byId = new Map(nodes.map((n) => [n.id, n]));
-  const links = data.edges.map(([a, b]) => {
-    const s = byId.get(a), t = byId.get(b);
-    s.neighbours.add(t); t.neighbours.add(s);
-    const key = [s.kind, t.kind].sort((x, y) => ORDER[x] - ORDER[y]).join('-');
-    return { s, t, d: DIST[key] || 90, hl: 0 };
-  });
-  for (const l of links) {
-    // Weaker springs for busy nodes, like d3-force's default.
-    l.k = 1 / Math.min(l.s.neighbours.size, l.t.neighbours.size);
+  for (const n of nodes) {
+    n.up = n.parent ? byId.get(n.parent) || null : null;
+    if (n.up) n.up.children.push(n);
   }
+  const baseLinks = data.edges.map(([a, b]) => {
+    const s = byId.get(a), t = byId.get(b);
+    s.base.add(t); t.base.add(s);
+    return { s, t };
+  });
+  const branches = nodes.filter((n) => n.branch);
+
+  // Which nodes should be on screen: every ancestor open.
+  function computeOn() {
+    for (const n of nodes) {
+      let on = true;
+      for (let p = n.up; p; p = p.up) if (p.branch && !p.open) { on = false; break; }
+      n.on = on;
+    }
+  }
+  computeOn();
+  for (const n of nodes) n.vis = n.on ? 1 : 0;
+  const present = (n) => n.on || n.vis > 0.02;
+
+  // Links actually drawn and simulated. A link to a folded node moves to its nearest visible branch
+  // (drawn dashed), so a closed group still shows which projects sit behind it. Sub-skills just hide.
+  const edges = new Map();
+  function rep(n) {
+    if (present(n)) return n;
+    if (n.kind === 'part') return null;
+    let p = n.up;
+    while (p && !present(p)) p = p.up;
+    return p && p.kind !== 'centre' ? p : null;
+  }
+  function rebuildEdges() {
+    for (const e of edges.values()) e.want = false;
+    for (const n of nodes) n.nb.clear();
+    for (const { s, t } of baseLinks) {
+      const a = rep(s), b = rep(t);
+      if (!a || !b || a === b) continue;
+      const folded = a !== s || b !== t;
+      const key = a.i < b.i ? `${a.i}|${b.i}` : `${b.i}|${a.i}`;
+      let e = edges.get(key);
+      if (!e) {
+        const [x, y] = ORDER[a.kind] <= ORDER[b.kind] ? [a, b] : [b, a];
+        const child = a.up === b ? a : b.up === a ? b : null;
+        const d = child ? CHILD_DIST[child.kind] || 70 : DIST[`${x.kind}-${y.kind}`] || 110;
+        e = { s: a, t: b, d, k: 1, a: folded ? 0 : 1, hl: 0, folded, child };
+        edges.set(key, e);
+      }
+      if (!e.want) e.folded = folded; else e.folded = e.folded && folded;
+      e.want = true;
+      a.nb.add(b); b.nb.add(a);
+    }
+    for (const e of edges.values()) {
+      if (e.want) e.k = 1 / Math.max(1, Math.min(e.s.nb.size, e.t.nb.size));
+    }
+  }
+  rebuildEdges();
 
   // First layout: groups on a ring, their skills around them, everything else further out.
   const rand = rng(7);
@@ -76,8 +141,9 @@ export function mountGraph(el) {
   });
   for (const n of nodes) {
     if (n.kind === 'centre' || n.kind === 'group') continue;
-    const anchor = [...n.neighbours].find((m) => m.kind === 'group') || [...n.neighbours][0];
-    const a = rand() * TAU, d = n.kind === 'interest' ? 170 : 40 + rand() * 40;
+    if (n.up && n.up.kind !== 'centre' && !n.on) { n.x = n.up.x; n.y = n.up.y; continue; }
+    const anchor = n.up && n.up.kind === 'group' ? n.up : [...n.base].find((m) => m.kind === 'group') || [...n.base][0];
+    const a = rand() * TAU, d = n.kind === 'interest' ? 60 : 40 + rand() * 40;
     const ax = anchor && anchor.kind !== 'centre' ? anchor.x * 1.6 : 0;
     const ay = anchor && anchor.kind !== 'centre' ? anchor.y * 1.6 : 0;
     n.x = ax + Math.cos(a) * d; n.y = ay + Math.sin(a) * d;
@@ -88,29 +154,32 @@ export function mountGraph(el) {
   function tick() {
     sim.alpha += (sim.alphaTarget - sim.alpha) * sim.alphaDecay;
     const alpha = sim.alpha;
+    const act = nodes.filter(present);
     // Springs
-    for (const l of links) {
+    for (const l of edges.values()) {
+      if (!l.want) continue;
       let dx = l.t.x + l.t.vx - l.s.x - l.s.vx, dy = l.t.y + l.t.vy - l.s.y - l.s.vy;
       const len = Math.hypot(dx, dy) || 1e-6;
-      const f = ((len - l.d) / len) * alpha * l.k * 0.9;
+      const f = ((len - l.d) / len) * alpha * l.k * (l.folded ? 0.35 : 0.9);
       dx *= f; dy *= f;
-      const ws = l.t.neighbours.size / (l.s.neighbours.size + l.t.neighbours.size);
+      const ws = l.t.nb.size / (l.s.nb.size + l.t.nb.size || 1);
       l.t.vx -= dx * ws; l.t.vy -= dy * ws;
       l.s.vx += dx * (1 - ws); l.s.vy += dy * (1 - ws);
     }
-    // Charge (n² is fine for ≤ 40 nodes) + soft collision
-    for (let i = 0; i < nodes.length; i++) {
-      const a = nodes[i];
-      for (let j = i + 1; j < nodes.length; j++) {
-        const b = nodes[j];
+    // Charge (n² is fine for ≤ 60 nodes) + soft collision
+    for (let i = 0; i < act.length; i++) {
+      const a = act[i];
+      for (let j = i + 1; j < act.length; j++) {
+        const b = act[j];
         let dx = b.x - a.x, dy = b.y - a.y;
         let d2 = dx * dx + dy * dy;
         if (d2 < 1) { dx = (rand() - 0.5); dy = (rand() - 0.5); d2 = 1; }
-        const strength = -420 * (a.kind === 'interest' || b.kind === 'interest' ? 0.7 : 1);
+        const small = (k) => k === 'interest' || k === 'part';
+        const strength = -420 * (small(a.kind) || small(b.kind) ? 0.55 : 1);
         const f = (strength * alpha) / d2;
         a.vx += dx * f; a.vy += dy * f;
         b.vx -= dx * f; b.vy -= dy * f;
-        const min = a.r + b.r + 30, d = Math.sqrt(d2);
+        const min = a.r + b.r + (small(a.kind) && small(b.kind) ? 22 : 30), d = Math.sqrt(d2);
         if (d < min) {
           const push = ((min - d) / d) * 0.35;
           a.vx -= dx * push; a.vy -= dy * push;
@@ -121,11 +190,16 @@ export function mountGraph(el) {
     // Gentle centring (stronger on the centre node so the graph stays put)
     // Pull harder vertically on wide stages, so the layout spreads to the card's shape.
     const aspect = W && H ? clamp(W / H, 0.7, 2.2) : 1;
-    for (const n of nodes) {
+    for (const n of act) {
       const k = (n.kind === 'centre' ? 0.12 : 0.03) * alpha;
       n.vx -= (n.x * k) / Math.pow(aspect, 1.5); n.vy -= n.y * k * Math.pow(aspect, 0.75);
     }
     for (const n of nodes) {
+      if (!present(n)) {
+        // Folded nodes wait inside their parent, ready to grow out of it.
+        const p = n.up || nodes[0];
+        n.x = p.x; n.y = p.y; n.vx = n.vy = 0; continue;
+      }
       if (n.fx != null) { n.x = n.fx; n.y = n.fy; n.vx = n.vy = 0; continue; }
       n.vx *= 1 - sim.velocityDecay; n.vy *= 1 - sim.velocityDecay;
       n.x += n.vx; n.y += n.vy;
@@ -143,18 +217,22 @@ export function mountGraph(el) {
 
   function fit(instant) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const n of nodes) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x); y1 = Math.max(y1, n.y); }
+    for (const n of nodes) {
+      if (!n.on) continue;
+      x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x); y1 = Math.max(y1, n.y);
+    }
     // Room for labels on the sides and the hint line at the bottom.
-    const padX = W < 520 ? 44 : 90, padT = 36, padB = W < 700 ? 40 : 64;
+    const padX = W < 520 ? 44 : 90, padT = 40, padB = W < 700 ? 40 : 64;
     const k = clamp(Math.min((W - padX * 2) / (x1 - x0 || 1), (H - padT - padB) / (y1 - y0 || 1)), 0.45, 1.6);
     goal.k = k; goal.x = -((x0 + x1) / 2) * k; goal.y = -((y0 + y1) / 2) * k + (padT - padB) / 2;
     if (instant) Object.assign(view, goal);
   }
 
-  /* ── Colours (CSS custom properties, so the theme can flip them) ── */
+  /* ── Colours and fonts (CSS custom properties, so the theme can flip them) ── */
   let C = {};
   let light = false;
   let font = 'system-ui, sans-serif';
+  let mono = 'ui-monospace, monospace';
   function readColours() {
     const cs = getComputedStyle(el);
     const get = (name, fb) => parseColour(ctx, cs.getPropertyValue(name).trim(), fb);
@@ -165,27 +243,33 @@ export function mountGraph(el) {
     };
     light = luminance(C.bg) > 0.5;
     font = cs.getPropertyValue('--font-sans').trim() || font;
+    mono = cs.getPropertyValue('--font-data').trim() || mono;
     // Skill tint by tier: faint → ice. Light theme leans on text colour for contrast.
     C.tiers = [null, mix(C.faint, C.holo, 0.25), mix(C.faint, C.holo, 0.55), mix(C.faint, C.holo, 0.8), C.holo];
     if (light) C.tiers = C.tiers.map((c) => c && mix(c, C.text, 0.35));
+    C.part = light ? mix(C.holo, C.text, 0.2) : mix(C.holo, C.text, 0.15);
     C.edge = mix(C.line, C.holo, light ? 0.25 : 0.35);
+    for (const n of nodes) n.tw = 0;
     draw();
   }
 
   /* ── Interaction state ───────────────────────────────────── */
   let hover = null;          // node under the pointer
   let selected = null;       // tapped / keyboard-chosen node (sticks)
+  let carded = null;         // node shown in the detail card
   let engaged = false;       // clicked/focused, so plain wheel may zoom
   let drag = null;           // { node, id, moved, sx, sy } or { pan: true, ... }
   const pointers = new Map();
   let pinch = null;
   const focusNode = () => hover || selected;
+  const pos = new Map();     // drawn screen position per node (after growth and drift)
 
   function hit(sx, sy, pad = coarse.matches ? 14 : 7) {
     let best = null, bestD = Infinity;
     for (const n of nodes) {
-      const [x, y] = toScreen(n);
-      const d = Math.hypot(sx - x, sy - y) - (n.r * Math.sqrt(view.k) + pad);
+      if (!n.on || n.vis < 0.5) continue;
+      const [x, y] = pos.get(n) || toScreen(n);
+      const d = Math.hypot(sx - x, sy - y) - (n.r * Math.sqrt(view.k) + (n.branch ? 5 : 0) + pad);
       if (d < 0 && d < bestD) { best = n; bestD = d; }
     }
     return best;
@@ -193,10 +277,148 @@ export function mountGraph(el) {
   const local = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 
   function setCursor(n) {
-    canvas.style.cursor = drag ? 'grabbing' : n ? (n.href ? 'pointer' : 'grab') : 'default';
+    canvas.style.cursor = drag ? 'grabbing' : n ? (n.href || n.branch || n.kind === 'skill' || n.kind === 'part' ? 'pointer' : 'grab') : 'default';
   }
   function showReset() { if (resetBtn) resetBtn.hidden = autoFit && !selected; }
 
+  /* ── Branches: open / close ──────────────────────────────── */
+  function toggle(n, say = true) {
+    if (!n?.branch) return;
+    n.open = !n.open;
+    const before = new Set(nodes.filter((m) => m.on));
+    computeOn();
+    // Children that appear start just outside their parent, fanned away from the grandparent.
+    const born = nodes.filter((m) => m.on && !before.has(m));
+    const fan = new Map();
+    for (const m of born) {
+      const p = m.up || nodes[0];
+      const g = p.up || { x: 0, y: 0 };
+      if (!fan.has(p)) fan.set(p, born.filter((b) => b.up === p));
+      const sibs = fan.get(p), idx = sibs.indexOf(m);
+      let base = Math.atan2(p.y - g.y, p.x - g.x);
+      if (!Number.isFinite(base) || (p.x === g.x && p.y === g.y)) base = -Math.PI / 2;
+      const spread = Math.min(2.4, 0.55 * sibs.length);
+      const a = base + (sibs.length > 1 ? (idx / (sibs.length - 1) - 0.5) * spread : 0);
+      const d = (CHILD_DIST[m.kind] || 60) * 0.85;
+      if (m.vis < 0.05) { m.x = p.x + Math.cos(a) * d; m.y = p.y + Math.sin(a) * d; m.vx = m.vy = 0; }
+    }
+    // Anything focused that just folded away lets go.
+    if (selected && !selected.on) selected = n;
+    if (hover && !hover.on) hover = null;
+    if (carded && !carded.on) closeCard(false);
+    if (reduce.matches) {
+      for (const m of nodes) m.vis = m.on ? 1 : 0;
+      rebuildEdges();
+      sim.alpha = 0.6; settle();
+      if (autoFit) fit(true);
+    } else {
+      rebuildEdges();
+      heat(0.55);
+    }
+    if (say) announceToggle(n);
+    wake();
+  }
+  function announceToggle(n) {
+    if (!live) return;
+    const count = n.children.length;
+    live.textContent = `${n.full || n.label}: ${n.open ? strings.opened : strings.closed}, ${itemsText(count)}.`;
+  }
+
+  /* ── Detail card ─────────────────────────────────────────── */
+  const cardEl = (sel) => card?.querySelector(sel);
+  let cardTimer = 0;
+  function openCard(n) {
+    if (!card || !n) return;
+    carded = n;
+    const kind = strings.kinds?.[n.kind] || n.kind;
+    const meta = n.kind === 'part' ? `${kind} · ${strings.partOf} ${n.of || n.up?.label || ''}` : `${kind}${n.levelLabel ? ` · ${n.levelLabel}` : ''}`;
+    cardEl('[data-kgraph-card-kind]').textContent = meta;
+    cardEl('[data-kgraph-card-title]').textContent = n.full || n.label;
+    const note = cardEl('[data-kgraph-card-note]');
+    note.textContent = n.note || '';
+    note.hidden = !n.note;
+    const box = cardEl('[data-kgraph-card-links]');
+    box.textContent = '';
+    const src = n; // only this dot's own links: a sub-skill never borrows its parent's projects
+    const projects = [...src.base].filter((m) => m.kind === 'project');
+    const courses = [...src.base].filter((m) => m.kind === 'course');
+    const row = (label, items, make) => {
+      if (!items.length) return;
+      const p = document.createElement('p');
+      p.className = 'kgraph__card-row';
+      const head = document.createElement('span');
+      head.className = 'kgraph__card-label';
+      head.textContent = label;
+      p.append(head);
+      const list = document.createElement('span');
+      list.className = 'kgraph__card-items';
+      items.forEach((m) => list.append(make(m)));
+      p.append(list);
+      box.append(p);
+    };
+    const parts = n.kind === 'skill' ? n.children.filter((m) => m.kind === 'part') : [];
+    row(strings.includes || 'Includes', parts, (m) => { const s = document.createElement('span'); s.className = 'kgraph__card-chip'; s.textContent = m.label; return s; });
+    row(strings.usedIn || 'Used in', projects, (m) => { const a = document.createElement('a'); a.href = m.href; a.className = 'kgraph__card-link'; a.textContent = m.label; return a; });
+    row(strings.learnedIn || 'Learned in', courses, (m) => { const s = document.createElement('span'); s.className = 'kgraph__card-chip'; s.textContent = m.full || m.label; return s; });
+    if (!projects.length) {
+      const p = document.createElement('p');
+      p.className = 'kgraph__card-empty';
+      p.textContent = strings.noProjects || '';
+      box.append(p);
+    }
+    clearTimeout(cardTimer);
+    card.hidden = false;
+    card.dataset.side = '';
+    placeCard(true);
+    if (card.dataset.docked === '1') {
+      // Docked at the bottom on phones: lift the graph so the dot stays visible above the card.
+      const [, y] = toScreen(n);
+      const room = H - cardSize[1] - 24;
+      if (y > room - 20) {
+        goal.y -= y - room / 2; autoFit = false; showReset();
+        if (reduce.matches) Object.assign(view, goal);
+      }
+    }
+    requestAnimationFrame(() => { card.classList.add('is-open'); wake(); });
+    wake();
+  }
+  function closeCard(refocus) {
+    if (!card || !carded) return;
+    carded = null;
+    card.classList.remove('is-open');
+    clearTimeout(cardTimer);
+    cardTimer = setTimeout(() => { if (!carded) card.hidden = true; }, reduce.matches ? 0 : 240);
+    if (refocus) el.focus({ preventScroll: true });
+    wake();
+  }
+  let cardSize = [0, 0];
+  let cardBox = null;        // [left, top, width, height] in stage pixels, for the leader line
+  function placeCard(measure) {
+    if (!card || !carded) { cardBox = null; return; }
+    if (measure || !cardSize[0]) cardSize = [card.offsetWidth, card.offsetHeight];
+    if (W < 600) {
+      // Phones: docked along the bottom edge of the canvas (above the hint line).
+      card.dataset.docked = '1'; cardBox = null;
+      card.style.transform = `translate(12px, ${Math.round(Math.max(12, H - cardSize[1] - 12))}px)`;
+      return;
+    }
+    card.dataset.docked = '';
+    // Pinned to the top corner on the far side from the dot, so it never covers the branch it explains.
+    const [x] = pos.get(carded) || toScreen(carded);
+    const [cw, ch] = cardSize, m = 16;
+    const side = card.dataset.side || (x < W / 2 ? 'right' : 'left');
+    card.dataset.side = side;
+    const left = side === 'right' ? W - cw - m : m;
+    const top = m;
+    cardBox = [left, top, cw, ch];
+    card.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+  }
+  card?.querySelector('[data-kgraph-close]')?.addEventListener('click', () => { closeCard(true); selected = null; showReset(); });
+  card?.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeCard(true); }
+  });
+
+  /* ── Pointer ─────────────────────────────────────────────── */
   canvas.addEventListener('pointerdown', (e) => {
     engaged = true;
     const [sx, sy] = local(e);
@@ -248,6 +470,25 @@ export function mountGraph(el) {
     }
   });
 
+  function clickNode(n, touch) {
+    // Projects open their page (on touch: first tap traces, second opens).
+    if (n.href) {
+      if (!touch || selected === n) { location.href = n.href; return; }
+      selected = n; announce(n); closeCard(false); return;
+    }
+    if (n.branch) toggle(n);
+    if (n.kind === 'skill' || n.kind === 'part') {
+      if (carded === n && !n.branch) { closeCard(false); selected = null; }
+      else { selected = n; openCard(n); announce(n); }
+    } else if (n.branch) {
+      selected = n; closeCard(false);
+    } else {
+      selected = selected === n ? null : n;
+      closeCard(false);
+      if (selected) announce(selected);
+    }
+  }
+
   const end = (e) => {
     pointers.delete(e.pointerId);
     if (pinch && pointers.size < 2) { pinch = null; drag = null; return; }
@@ -257,16 +498,10 @@ export function mountGraph(el) {
     if (d.node) {
       d.node.fx = d.node.fy = null;
       sim.alphaTarget = 0;
-      if (d.moved <= 4 && e.type === 'pointerup') {
-        // A click/tap: projects open, anything else toggles a sticky highlight.
-        if (d.node.href && (e.pointerType === 'mouse' || selected === d.node)) { location.href = d.node.href; return; }
-        selected = selected === d.node ? null : d.node;
-        if (selected) announce(selected);
-        showReset();
-      }
+      if (d.moved <= 4 && e.type === 'pointerup') { clickNode(d.node, e.pointerType !== 'mouse'); showReset(); }
       if (e.pointerType !== 'mouse') hover = null;
     } else if (d.moved <= 4 && e.type === 'pointerup') {
-      selected = null; showReset();
+      selected = null; closeCard(false); showReset();
     }
     setCursor(e.pointerType === 'mouse' ? hit(...local(e)) : null);
     wake();
@@ -312,40 +547,51 @@ export function mountGraph(el) {
   }, { passive: false });
 
   el.addEventListener('focusin', () => { engaged = true; });
-  el.addEventListener('focusout', (e) => { if (!el.contains(e.relatedTarget)) { engaged = false; } });
+  el.addEventListener('focusout', (e) => { if (!el.contains(e.relatedTarget)) { engaged = false; wake(); } });
   document.addEventListener('pointerdown', (e) => { if (!el.contains(e.target)) engaged = false; });
 
   resetBtn?.addEventListener('click', () => {
-    selected = null; hover = null; autoFit = true; fit(reduce.matches); heat(0.15); showReset();
+    selected = null; hover = null; closeCard(false); autoFit = true; fit(reduce.matches); heat(0.15); showReset();
   });
 
-  /* ── Keyboard: arrows cycle nodes, Enter opens projects, Esc clears ── */
+  /* ── Keyboard: arrows cycle nodes, Enter/Space opens or toggles, Esc clears ── */
   function describe(n) {
     const kind = strings.kinds?.[n.kind] || n.kind;
-    const conn = [...n.neighbours].map((m) => m.label).join(', ');
-    return `${n.full || n.label}. ${kind}${n.level ? `, ${n.levelLabel || n.level}` : ''}. ${conn ? `${strings.connected || 'Connected to'}: ${conn}.` : ''}${n.href ? ` ${strings.open || ''}` : ''}`.trim();
+    const conn = [...n.nb].filter((m) => m.on).map((m) => m.label).join(', ');
+    const state = n.branch ? ` ${n.open ? strings.opened : strings.closed}, ${itemsText(n.children.length)}.` : '';
+    const parent = n.kind === 'part' ? `, ${strings.partOf} ${n.of || ''}` : '';
+    return `${n.full || n.label}. ${kind}${n.level ? `, ${n.levelLabel || n.level}` : ''}${parent}.${state} ${conn ? `${strings.connected || 'Connected to'}: ${conn}.` : ''}${n.href ? ` ${strings.open || ''}` : ''}${n.branch ? ` ${strings.toggleKey || ''}` : ''}`.trim();
   }
   function announce(n) { if (live) live.textContent = n ? describe(n) : ''; }
 
   el.addEventListener('keydown', (e) => {
     if (e.target !== el) return;
     const keys = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'];
+    const list = nodes.filter((n) => n.on);
     if (keys.includes(e.key)) {
       e.preventDefault();
-      const i = selected ? selected.i : -1;
+      const i = selected ? list.indexOf(selected) : -1;
       const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
-      const next = e.key === 'Home' ? 0 : e.key === 'End' ? nodes.length - 1 : (i + step + nodes.length) % nodes.length;
-      selected = nodes[i < 0 && step < 0 ? nodes.length - 1 : next];
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1
+        : i < 0 ? (step < 0 ? list.length - 1 : 0) : (i + step + list.length) % list.length;
+      selected = list[next];
       hover = null;
+      if (carded && carded !== selected) closeCard(false);
       announce(selected); showReset();
       // Keep the chosen node in view.
       const [x, y] = toScreen(selected);
       if (x < 40 || x > W - 40 || y < 40 || y > H - 40) { goal.x -= x - W / 2; goal.y -= y - H / 2; autoFit = false; if (reduce.matches) Object.assign(view, goal); }
       wake();
-    } else if (e.key === 'Enter' && selected?.href) {
-      location.href = selected.href;
-    } else if (e.key === 'Escape' && selected) {
-      selected = null; announce(null); showReset(); wake();
+    } else if ((e.key === 'Enter' || e.key === ' ') && selected) {
+      e.preventDefault();
+      if (selected.href) { if (e.key === 'Enter') location.href = selected.href; return; }
+      if (selected.branch) toggle(selected);
+      if (selected.kind === 'skill' || selected.kind === 'part') {
+        if (carded === selected && !selected.branch) closeCard(false); else openCard(selected);
+      }
+    } else if (e.key === 'Escape' && (carded || selected)) {
+      if (carded) closeCard(false); else { selected = null; announce(null); }
+      showReset(); wake();
     } else if ((e.key === '+' || e.key === '=') || e.key === '-') {
       zoomAt(W / 2, H / 2, goal.k * (e.key === '-' ? 0.8 : 1.25));
     }
@@ -354,6 +600,29 @@ export function mountGraph(el) {
   /* ── Drawing ─────────────────────────────────────────────── */
   let t0 = performance.now(), time = 0;
 
+  // Sub-curve [0, t] of a quadratic Bézier (de Casteljau), so an edge can draw itself outward.
+  function curve(x1, y1, x2, y2, t, fromEnd) {
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1;
+    let p0 = [x1, y1], p1 = [mx - dy * 0.06, my + dx * 0.06], p2 = [x2, y2];
+    if (fromEnd) [p0, p2] = [p2, p0];
+    if (t < 1) {
+      const q0 = [lerp(p0[0], p1[0], t), lerp(p0[1], p1[1], t)];
+      const q1 = [lerp(p1[0], p2[0], t), lerp(p1[1], p2[1], t)];
+      p2 = [lerp(q0[0], q1[0], t), lerp(q0[1], q1[1], t)];
+      p1 = q0;
+    }
+    ctx.beginPath();
+    ctx.moveTo(p0[0], p0[1]);
+    ctx.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]);
+  }
+
+  function glyph(x, y, open, size, col) {
+    ctx.beginPath();
+    ctx.moveTo(x - size, y); ctx.lineTo(x + size, y);
+    if (!open) { ctx.moveTo(x, y - size); ctx.lineTo(x, y + size); }
+    ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.lineCap = 'round'; ctx.stroke();
+  }
+
   function draw() {
     if (!W || !H) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -361,44 +630,78 @@ export function mountGraph(el) {
     const f = focusNode();
     const drift = !reduce.matches;
     const k = view.k;
-    const pos = new Map();
+    const scale = clamp(Math.sqrt(k), 0.75, 1.5);
+    pos.clear();
     for (const n of nodes) {
       let [x, y] = toScreen(n);
       if (drift && n !== drag?.node) {
         x += Math.sin(time * 0.00042 + n.phase) * 1.6;
         y += Math.cos(time * 0.00035 + n.phase * 1.3) * 1.6;
       }
+      // Growing / folding nodes travel along the line from their parent.
+      if (n.vis < 1 && n.up) {
+        const [px, py] = pos.get(n.up) || toScreen(n.up);
+        const g = easeOut(n.vis);
+        x = lerp(px, x, g); y = lerp(py, y, g);
+      }
       pos.set(n, [x, y]);
     }
 
-    // Edges: hairlines; the active node's edges brighten, the rest recede.
+    // Orbit rings around the centre: quiet, like a projection's registration marks.
+    const centre = nodes[0];
+    if (centre) {
+      const [cx, cy] = pos.get(centre);
+      const r1 = (centre.r + 13) * scale, r2 = (centre.r + 30) * scale;
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = rgba(C.holo, (light ? 0.22 : 0.16) * centre.hl);
+      ctx.beginPath(); ctx.arc(cx, cy, r1, 0, TAU); ctx.stroke();
+      ctx.setLineDash([2, 5]);
+      ctx.strokeStyle = rgba(C.holo, (light ? 0.2 : 0.14) * centre.hl);
+      ctx.beginPath(); ctx.arc(cx, cy, r2, 0, TAU); ctx.stroke();
+      ctx.setLineDash([]);
+      // Two tiny satellites on the rings.
+      const a1 = (drift ? time * 0.00018 : 0) - 0.6, a2 = (drift ? -time * 0.00011 : 0) + 2.2;
+      ctx.fillStyle = rgba(C.holo, 0.5 * centre.hl);
+      ctx.beginPath(); ctx.arc(cx + Math.cos(a1) * r1, cy + Math.sin(a1) * r1, 1.6, 0, TAU); ctx.fill();
+      ctx.fillStyle = rgba(C.accent, 0.55 * centre.hl);
+      ctx.beginPath(); ctx.arc(cx + Math.cos(a2) * r2, cy + Math.sin(a2) * r2, 1.4, 0, TAU); ctx.fill();
+    }
+
+    // Edges: hairlines; the active node's edges brighten, the rest recede. New ones draw outward.
     ctx.lineCap = 'round';
-    for (const l of links) {
+    for (const l of edges.values()) {
+      if (l.a < 0.01) continue;
+      const vs = l.s.vis, vt = l.t.vis;
       const [x1, y1] = pos.get(l.s), [x2, y2] = pos.get(l.t);
+      let grow = 1, fromEnd = false, fade = 1;
+      if (l.child) {
+        grow = easeOut(l.child.vis); fromEnd = l.child === l.s;
+      } else fade = Math.min(vs, vt);
+      if (grow < 0.01 || fade < 0.01) continue;
       const base = 0.5 * Math.min(l.s.hl, l.t.hl);
-      const a = lerp(base, 0.85, l.hl);
+      const a = lerp(base, 0.85, l.hl) * l.a * fade * (l.folded ? 0.6 : 1);
       const warm = l.s.kind === 'project' || l.t.kind === 'project';
       ctx.strokeStyle = l.hl > 0.01 ? rgba(mix(C.edge, warm ? C.accent : C.holo, l.hl * 0.85), a) : rgba(C.edge, a);
       ctx.lineWidth = lerp(1, 1.4, l.hl);
-      // Slight curve: reads as Obsidian-soft without looking like a circuit diagram.
-      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1;
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.quadraticCurveTo(mx - dy * 0.06, my + dx * 0.06, x2, y2);
+      if (l.folded) ctx.setLineDash([3, 4]);
+      curve(x1, y1, x2, y2, grow, fromEnd);
       ctx.stroke();
+      if (l.folded) ctx.setLineDash([]);
     }
 
     // Nodes
-    const scale = clamp(Math.sqrt(k), 0.75, 1.5);
     for (const n of nodes) {
+      if (n.vis < 0.01) continue;
       const [x, y] = pos.get(n);
-      const r = n.r * scale;
-      const a = n.hl;
+      const grow = n.vis < 1 ? clamp(easeBack(n.vis), 0, 1.2) : 1;
+      const r = n.r * scale * grow;
+      const a = n.hl * Math.min(1, n.vis * 1.4);
       const active = f === n;
       let fill, glow = 0;
       if (n.kind === 'project') { fill = C.accent; glow = 0.38; }
       else if (n.kind === 'centre') { fill = light ? C.text : mix(C.text, C.holo, 0.25); glow = 0.32; }
       else if (n.kind === 'skill') { fill = C.tiers[n.tier || 1]; glow = 0.06 + n.tier * 0.06; }
+      else if (n.kind === 'part') { fill = C.part; glow = 0.1; }
       else if (n.kind === 'course') { fill = mix(C.holo, C.muted, 0.4); glow = 0.12; }
       else if (n.kind === 'interest') { fill = C.faint; glow = 0; }
       else fill = C.holo;
@@ -414,12 +717,21 @@ export function mountGraph(el) {
       }
       ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
       if (n.kind === 'group') {
-        // Groups: hollow rings with a quiet surface inside.
+        // Groups: hollow rings with a quiet surface inside; dashed while folded, solid while open.
         ctx.fillStyle = rgba(C.bg, 0.9 * a + 0.1);
         ctx.fill();
         ctx.lineWidth = 1.5;
         ctx.strokeStyle = rgba(C.holo, 0.85 * a + 0.05);
+        if (!n.open) ctx.setLineDash([2.6, 2.4]);
         ctx.stroke();
+        ctx.setLineDash([]);
+        // Faint dotted halo.
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([0.1, 4.2]);
+        ctx.strokeStyle = rgba(C.holo, 0.45 * a);
+        ctx.beginPath(); ctx.arc(x, y, r + 7 * scale, 0, TAU); ctx.stroke();
+        ctx.setLineDash([]);
+        glyph(x, y, n.open, 3.1 * scale, rgba(C.holo, 0.95 * a + 0.05));
       } else if (n.kind === 'course') {
         ctx.fillStyle = rgba(C.bg, a);
         ctx.fill();
@@ -441,69 +753,133 @@ export function mountGraph(el) {
           ctx.strokeStyle = rgba(C.holo, 0.35 * a);
           ctx.beginPath(); ctx.arc(x, y, r + 5 * scale, 0, TAU); ctx.stroke();
         }
+        if (n.branch) {
+          // Skills with sub-skills: an outer ring (dashed = folded) and a +/− badge on it.
+          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = rgba(C.holo, 0.7 * a);
+          if (!n.open) ctx.setLineDash([2.2, 2.2]);
+          ctx.beginPath(); ctx.arc(x, y, r + 4 * scale, 0, TAU); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+      if (n.branch && n.vis > 0.5) {
+        // Badge at the upper right: "−" when open, "+N" (children hidden) when folded.
+        const ang = -Math.PI / 4;
+        const ring = r + (n.kind === 'group' ? 7 : 4) * scale;
+        const bx = x + Math.cos(ang) * ring, by = y + Math.sin(ang) * ring;
+        if (n.open) {
+          if (n.kind !== 'group') {
+            ctx.beginPath(); ctx.arc(bx, by, 4.6, 0, TAU);
+            ctx.fillStyle = rgba(C.bg, 0.95 * a + 0.05); ctx.fill();
+            ctx.lineWidth = 1; ctx.strokeStyle = rgba(C.holo, 0.8 * a); ctx.stroke();
+            glyph(bx, by, true, 2.2, rgba(C.holo, a));
+          }
+        } else {
+          const label = `+${n.children.length}`;
+          ctx.font = `500 10px ${mono}`;
+          const tw = ctx.measureText(label).width;
+          const ph = 14, pw = tw + 9, px0 = bx - 3, py0 = by - ph / 2 - 1;
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(px0, py0, pw, ph, ph / 2) : ctx.rect(px0, py0, pw, ph);
+          ctx.fillStyle = rgba(mix(C.bg, C.holo, light ? 0.1 : 0.14), 0.96 * a + 0.04); ctx.fill();
+          ctx.lineWidth = 1; ctx.strokeStyle = rgba(C.holo, 0.75 * a); ctx.stroke();
+          ctx.fillStyle = rgba(light ? C.text : C.holo, a);
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.fillText(label, px0 + 4.5, py0 + ph / 2 + 0.5);
+        }
       }
       if (active && selected === n && document.activeElement === el) {
         ctx.lineWidth = 1.5;
         ctx.strokeStyle = rgba(C.accent, 0.9);
-        ctx.beginPath(); ctx.arc(x, y, r + 6, 0, TAU); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y, r + (n.branch ? 9 : 6), 0, TAU); ctx.stroke();
       }
+    }
+
+    // Leader line from the carded dot to its card.
+    if (carded && cardBox && card?.classList.contains('is-open')) {
+      const [x, y] = pos.get(carded);
+      const [l, t, w, h] = cardBox;
+      const ex = card.dataset.side === 'right' ? l : l + w;
+      const ey = clamp(y, t + 24, t + h - 24);
+      const r = carded.r * clamp(Math.sqrt(view.k), 0.75, 1.5) + 7;
+      const d = Math.hypot(ex - x, ey - y) || 1;
+      ctx.setLineDash([2, 4]);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = rgba(C.holo, 0.45);
+      ctx.beginPath(); ctx.moveTo(x + ((ex - x) / d) * r, y + ((ey - y) / d) * r); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = rgba(C.holo, 0.7);
+      ctx.beginPath(); ctx.arc(ex, ey, 2, 0, TAU); ctx.fill();
     }
 
     // Labels (fade with zoom; always on for the active node and its neighbours)
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     for (const n of nodes) {
-      if (n.lab < 0.02) continue;
+      if (n.lab < 0.02 || n.vis < 0.05) continue;
       const [x, y] = pos.get(n);
       const r = n.r * scale;
-      const big = n.kind === 'centre' || n.kind === 'group' || n.kind === 'project';
-      const size = (n.kind === 'centre' ? 14 : big ? 12.5 : n.kind === 'interest' ? 11 : 12);
-      ctx.font = `${big ? 600 : 450} ${size}px ${font}`;
-      const col = n.kind === 'interest' ? C.faint : big || f === n ? C.text : C.muted;
-      const ly = y + r + (n.kind === 'centre' ? 10 : 6);
+      const { size, weight } = labelStyle(n);
+      ctx.font = `${weight} ${size}px ${font}`;
+      const big = weight === 600;
+      const col = n.kind === 'interest' ? C.faint : big || f === n ? C.text : n.kind === 'part' ? mix(C.muted, C.holo, 0.3) : C.muted;
+      const ly = y + r + (n.kind === 'centre' ? 10 : n.kind === 'group' ? 11 : n.branch ? 8 : 6);
+      const la = n.lab * Math.min(1, n.vis * 1.2);
       // Soft backing so labels stay readable over hairlines.
       ctx.lineWidth = 3.5;
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = rgba(C.surface, 0.85 * n.lab);
+      ctx.strokeStyle = rgba(C.surface, 0.85 * la);
       ctx.strokeText(n.label, x, ly);
-      ctx.fillStyle = rgba(col, n.lab);
+      ctx.fillStyle = rgba(col, la);
       ctx.fillText(n.label, x, ly);
-      if (f === n && (n.level || n.href)) {
+      if (f === n && (n.level || n.href || n.branch)) {
         ctx.font = `450 10.5px ${font}`;
-        const sub = n.levelLabel || n.level || (strings.kinds?.project || 'Project');
-        ctx.strokeText(sub, x, ly + size + 3);
-        ctx.fillStyle = rgba(n.href ? C.accent : C.faint, n.lab);
-        ctx.fillText(sub, x, ly + size + 3);
+        const toggleText = n.branch
+          ? (coarse.matches ? (n.open ? strings.tapClose : strings.tapOpen) : (n.open ? strings.toggleClose : strings.toggleOpen))
+          : '';
+        const sub = [n.levelLabel || n.level || (n.href ? (strings.kinds?.project || 'Project') : ''), toggleText].filter(Boolean).join(' · ');
+        const half = ctx.measureText(sub).width / 2 + 6;
+        const sx = half * 2 < W ? clamp(x, half, W - half) : x;
+        ctx.strokeText(sub, sx, ly + size + 3);
+        ctx.fillStyle = rgba(n.href ? C.accent : n.branch ? C.holo : C.faint, la);
+        ctx.fillText(sub, sx, ly + size + 3);
       }
     }
   }
 
+  function labelStyle(n) {
+    const big = n.kind === 'centre' || n.kind === 'group' || n.kind === 'project';
+    const size = n.kind === 'centre' ? 14 : big ? 12.5 : n.kind === 'interest' || n.kind === 'part' ? 11 : 12;
+    return { size, weight: big ? 600 : 450 };
+  }
+
   /* ── Label culling: never let two labels overlap ─────────── */
   // Greedy by importance (active node and its neighbours first), like a map hiding minor place names.
-  const PRIORITY = { project: 0, centre: 1, group: 2, skill: 3, course: 4, interest: 5 };
+  const PRIORITY = { project: 0, centre: 1, group: 2, skill: 3, part: 4, course: 5, interest: 6 };
   const ranked = [...nodes].sort((a, b) => PRIORITY[a.kind] - PRIORITY[b.kind] || (b.tier || 0) - (a.tier || 0));
   function labelBox(n) {
-    const big = n.kind === 'centre' || n.kind === 'group' || n.kind === 'project';
-    const size = n.kind === 'centre' ? 14 : big ? 12.5 : n.kind === 'interest' ? 11 : 12;
+    const { size, weight } = labelStyle(n);
     if (!n.tw || n.twFont !== font) {
-      ctx.font = `${big ? 600 : 450} ${size}px ${font}`;
+      ctx.font = `${weight} ${size}px ${font}`;
       n.tw = ctx.measureText(n.label).width; n.twFont = font;
     }
     const [x, y] = toScreen(n);
     const r = n.r * clamp(Math.sqrt(view.k), 0.75, 1.5);
-    const top = y + r + (n.kind === 'centre' ? 10 : 6) - 2;
+    const top = y + r + (n.kind === 'centre' ? 10 : n.kind === 'group' ? 11 : n.branch ? 8 : 6) - 2;
     return [x - n.tw / 2 - 4, top, x + n.tw / 2 + 4, top + size + 4, x, y, r];
   }
   function labelClashes(f) {
     const placed = [];
     const hidden = new Set();
-    const order = f ? [f, ...ranked.filter((n) => f.neighbours.has(n)), ...ranked.filter((n) => n !== f && !f.neighbours.has(n))] : ranked;
-    const dots = nodes.map(labelBox);
+    const shown = (n) => n.on;
+    const order = (f ? [f, ...ranked.filter((n) => f.nb.has(n)), ...ranked.filter((n) => n !== f && !f.nb.has(n))] : ranked).filter(shown);
+    const dotNodes = nodes.filter(shown);
+    const dots = dotNodes.map(labelBox);
     for (const n of order) {
       const b = labelBox(n);
       // Clashes with an already placed label, or sits on top of another dot.
       const clash = placed.some((p) => b[0] < p[2] && b[2] > p[0] && b[1] < p[3] && b[3] > p[1]) ||
-        (PRIORITY[n.kind] > 2 && dots.some((d, i) => nodes[i] !== n && Math.abs(d[4] - clamp(d[4], b[0], b[2])) < d[6] && Math.abs(d[5] - clamp(d[5], b[1], b[3])) < d[6]));
+        (PRIORITY[n.kind] > 2 && dots.some((d, i) => dotNodes[i] !== n && Math.abs(d[4] - clamp(d[4], b[0], b[2])) < d[6] && Math.abs(d[5] - clamp(d[5], b[1], b[3])) < d[6]));
       if (clash && n !== f) hidden.add(n); else placed.push(b);
     }
     return hidden;
@@ -516,16 +892,31 @@ export function mountGraph(el) {
     // ~300 ms fade (exponential, frame-rate independent); instant with reduced motion.
     const ease = reduce.matches ? 1 : 1 - Math.exp(-dt / 95);
     let busy = false;
-    const step = (cur, target) => { const v = lerp(cur, target, ease); if (Math.abs(v - target) > 0.004) busy = true; else return target; return v; };
+    const step = (cur, target, e = ease) => { const v = lerp(cur, target, e); if (Math.abs(v - target) > 0.004) busy = true; else return target; return v; };
+    // Branch growth: a little slower than highlight fades, so the unfolding reads.
+    const grow = reduce.matches ? 1 : 1 - Math.exp(-dt / 150);
+    let moved = false;
+    for (const n of nodes) {
+      const t = n.on ? 1 : 0;
+      if (n.vis !== t) {
+        const before = present(n);
+        n.vis = step(n.vis, t, grow);
+        if (before !== present(n)) moved = true;
+      }
+    }
+    if (moved) rebuildEdges();
+    for (const l of edges.values()) l.a = step(l.a, l.want ? 1 : 0);
+    for (const [key, l] of edges) if (!l.want && l.a === 0) edges.delete(key);
+
     const hidden = labelClashes(f);
     for (const n of nodes) {
-      const on = !f || f === n || f.neighbours.has(n);
+      const on = !f || f === n || f.nb.has(n) || (f.kind === 'part' && f.up === n);
       n.hl = step(n.hl, on ? 1 : 0.16);
       const zoomShow = clamp((view.k * (n.kind === 'skill' ? 0.75 + n.tier * 0.12 : 1) - LABEL_AT[n.kind]) * 2.5, 0, 1);
-      const labTarget = hidden.has(n) ? 0 : f ? (on ? 1 : 0.12 * zoomShow) : zoomShow;
+      const labTarget = !n.on || hidden.has(n) ? 0 : f ? (on ? 1 : 0.12 * zoomShow) : zoomShow;
       n.lab = step(n.lab, labTarget);
     }
-    for (const l of links) l.hl = step(l.hl, f && (l.s === f || l.t === f) ? 1 : 0);
+    for (const l of edges.values()) l.hl = step(l.hl, f && (l.s === f || l.t === f) ? 1 : 0);
     // View easing
     const ve = reduce.matches ? 1 : 1 - Math.exp(-dt / 120);
     for (const key of ['x', 'y', 'k']) {
@@ -548,6 +939,7 @@ export function mountGraph(el) {
     }
     busy = update(dt) || busy;
     draw();
+    placeCard(false);
     // Keep going while something moves; idle drift keeps a calm loop when motion is allowed.
     if (visible && (busy || !reduce.matches)) raf = requestAnimationFrame(frame);
   }
@@ -571,7 +963,7 @@ export function mountGraph(el) {
     dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     if (autoFit) fit(true);
-    draw(); wake();
+    draw(); placeCard(true); wake();
   }
   if ('ResizeObserver' in window) new ResizeObserver(resize).observe(canvas);
   else addEventListener('resize', resize);
@@ -589,7 +981,7 @@ export function mountGraph(el) {
 
   document.addEventListener('themechange', readColours);
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => requestAnimationFrame(readColours));
-  reduce.addEventListener?.('change', () => { if (reduce.matches) settle(); wake(); });
+  reduce.addEventListener?.('change', () => { if (reduce.matches) { for (const n of nodes) n.vis = n.on ? 1 : 0; rebuildEdges(); settle(); } wake(); });
   document.fonts?.ready?.then(() => { readColours(); });
 
   /* ── Start ───────────────────────────────────────────────── */
@@ -597,13 +989,13 @@ export function mountGraph(el) {
   if (reduce.matches) settle();
   else for (let i = 0; i < 40; i++) tick(); // a calm head start, the rest unfolds on screen
   el.classList.add('is-live');
-  // Read-only handle for tests and debugging: screen position of each node.
-  el.kgraph = { nodes: () => nodes.map((n) => { const [x, y] = toScreen(n); return { id: n.id, kind: n.kind, label: n.label, x, y }; }) };
+  // Handle for tests and debugging: screen position and state of each node, and a branch toggle.
+  el.kgraph = {
+    nodes: () => nodes.map((n) => { const [x, y] = pos.get(n) || toScreen(n); return { id: n.id, kind: n.kind, label: n.label, x, y, on: n.on, vis: n.vis, open: n.open, branch: !!n.branch }; }),
+    toggle: (id) => toggle(byId.get(id)),
+  };
   readColours();
   resize();
-  if (reduce.matches) for (const n of nodes) n.lab = clamp((view.k - LABEL_AT[n.kind]) * 2.5, 0, 1);
+  if (reduce.matches) for (const n of nodes) n.lab = n.on ? clamp((view.k - LABEL_AT[n.kind]) * 2.5, 0, 1) : 0;
   wake();
 }
-
-// Kind order for edge-type keys ("group-skill", not "skill-group").
-const ORDER = { centre: 0, group: 1, skill: 2, interest: 3, project: 4, course: 5 };

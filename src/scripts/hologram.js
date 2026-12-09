@@ -10,6 +10,8 @@
 //  - prefers-reduced-motion: no sweep, sway, drift, flicker or tilt; renders on demand.
 //  - Pauses offscreen and in background tabs. 30fps when idle, 60fps while interacting.
 
+import { createOrbit, claimContext, windowShimmer } from './holo-engine.js';
+
 /* ── Geometry (model units: 1 bay = 1.0, origin at the plate centre, +z faces the camera) ── */
 
 export const BLOCK = { w: 4, d: 2, base: 0.35, floors: 5, floorH: 1, parapet: 0.4 };
@@ -232,8 +234,9 @@ void main(){
 }`;
 const WIN_VS = HEAD + `
 in vec2 a_corner; in vec3 a_center; in vec3 a_normal; in float a_state; in vec3 a_dyn;
-out vec2 v_uv; out float v_lit; out float v_ambient; out float v_isLink; out float v_y; out float v_hover; out float v_face;
+out vec2 v_uv; out float v_lit; out float v_ambient; out float v_isLink; out float v_y; out float v_hover; out float v_face; out vec3 v_seed;
 void main(){
+  v_seed = a_center;
   vec3 t = vec3(a_normal.z, 0.0, -a_normal.x);
   vec3 p = a_center + t * a_corner.x * ${WIN.w.toFixed(2)} + vec3(0.0, a_corner.y * ${WIN.h.toFixed(2)}, 0.0);
   vec4 w = u_model * vec4(p, 1.0);
@@ -245,9 +248,9 @@ void main(){
   v_face = dot(N, normalize(u_camPos - w.xyz));
   gl_Position = u_viewProj * w;
 }`;
-const WIN_FS = HEAD + SCAN + `
+const WIN_FS = HEAD + SCAN + windowShimmer + `
 uniform vec3 u_amber; uniform vec3 u_ice;
-in vec2 v_uv; in float v_lit; in float v_ambient; in float v_isLink; in float v_y; in float v_hover; in float v_face;
+in vec2 v_uv; in float v_lit; in float v_ambient; in float v_isLink; in float v_y; in float v_hover; in float v_face; in vec3 v_seed;
 out vec4 o;
 void main(){
   if (v_y > u_sweepY) discard;
@@ -260,7 +263,7 @@ void main(){
   float full = max(v_lit, v_isLink);
   float on = max(full, v_ambient);
   float k = mix(0.5, 1.0, full / max(on, 1e-3));            // ambient = dim warm, lit = full amber
-  vec3 lit = u_amber * k * (0.74 + 0.26 * v_uv.y) * (1.0 + 0.12 * v_hover);
+  vec3 lit = shimmer(u_amber, v_seed) * k * (0.74 + 0.26 * v_uv.y) * (1.0 + 0.12 * v_hover);
   vec3 col = mix(u_ice, lit, smoothstep(0.0, 0.2, on));      // a fading lamp dims, it doesn't turn grey
   float back = v_face < 0.0 ? 0.35 : 1.0;
   float a = mix((0.04 + frame * 0.30) * back, mix(0.8, 0.94, full / max(on, 1e-3)) * mix(back, 1.0, on), on);
@@ -287,6 +290,7 @@ void main(){
 const FALLBACK = {
   '--holo-line': '#A9D6DF', '--holo-film-a': '#9FC9E8', '--holo-film-b': '#C9B8E6', '--holo-film-c': '#E9D3A8',
   '--holo-window-lit': '#F2B661', '--holo-window-off': '#1E2839', '--c-accent': '#F2B661',
+  '--holo-window-film-a': '#F4A988', '--holo-window-film-b': '#E8BFA6',
 };
 function parseColor(str, fallback) {
   const s = (str || '').trim() || fallback;
@@ -326,6 +330,7 @@ export function mountHologram(root) {
       gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, powerPreference: 'low-power' });
     } catch { gl = null; }
     if (!gl) return;
+    claimContext({ evictable: false, near: true, lastSeen: 0 });
 
     const compile = (vs, fs) => {
       const p = gl.createProgram();
@@ -376,13 +381,17 @@ export function mountHologram(root) {
     const C = {
       line: col('--holo-line'), a: col('--holo-film-a'), b: col('--holo-film-b'), c: col('--holo-film-c'),
       amber: parseColor(cs.getPropertyValue('--holo-window-lit') || cs.getPropertyValue('--c-accent'), FALLBACK['--holo-window-lit']),
+      wfA: parseColor(cs.getPropertyValue('--holo-window-film-a'), FALLBACK['--holo-window-film-a']),
+      wfB: parseColor(cs.getPropertyValue('--holo-window-film-b'), FALLBACK['--holo-window-film-b']),
     };
     // Re-read colours when the site theme changes (light/dark toggle).
     document.addEventListener('themechange', () => {
       const cs2 = getComputedStyle(root);
       const c2 = (name) => parseColor(cs2.getPropertyValue(name), FALLBACK[name]);
       Object.assign(C, { line: c2('--holo-line'), a: c2('--holo-film-a'), b: c2('--holo-film-b'), c: c2('--holo-film-c'),
-        amber: parseColor(cs2.getPropertyValue('--holo-window-lit') || cs2.getPropertyValue('--c-accent'), FALLBACK['--holo-window-lit']) });
+        amber: parseColor(cs2.getPropertyValue('--holo-window-lit') || cs2.getPropertyValue('--c-accent'), FALLBACK['--holo-window-lit']),
+        wfA: parseColor(cs2.getPropertyValue('--holo-window-film-a'), FALLBACK['--holo-window-film-a']),
+        wfB: parseColor(cs2.getPropertyValue('--holo-window-film-b'), FALLBACK['--holo-window-film-b']) });
       try { kick(); } catch {}
     });
 
@@ -407,7 +416,9 @@ export function mountHologram(root) {
     let slowCount = 0, degraded = false, nextDip = 9000 + Math.random() * 5000, dipUntil = 0;
     let sweepStart = -1, scanT = 0, clock = 0;
     const spring = { yaw: 0, vy: 0, pitch: 0, vp: 0 };
-    let ptr = null, tapUntil = 0, tapPt = null, tilt = { x: 0, y: 0 };
+    let ptr = null, tapUntil = 0, tapPt = null, tilt = { x: 0, y: 0 }, swayT = 0;
+    // Drag to turn the building (yaw ±60° with a soft rubber band, pitch ±10°); springs back on release.
+    const orbit = createOrbit(stage, { classTarget: root, reduce: () => reduce, onInput: () => { lastPointer = performance.now(); kick(); } });
     let mvp = null, centres = new Float32Array(N * 2);
     const stats = { frames: 0, jsMs: 0, maxJsMs: 0 };
     root.__holoStats = stats;
@@ -467,7 +478,7 @@ export function mountHologram(root) {
       raf = 0;
       if (lost || !visible || !pageVisible) return;
       const sweeping = !reduce && sweepStart >= 0 && now - sweepStart < 2400;
-      const fast = !degraded && (sweeping || now - lastPointer < 1500);
+      const fast = !degraded && (sweeping || orbit.dragging || orbit.settling || now - lastPointer < 1500);
       const loop = !reduce || sweeping;
       frameNo++;
       if (loop && !fast && frameNo & 1 && lastNow) { raf = requestAnimationFrame(frame); return; } // idle: 30fps
@@ -480,7 +491,7 @@ export function mountHologram(root) {
       const ms = performance.now() - t0;
       stats.frames++; stats.jsMs += (ms - stats.jsMs) * 0.05; stats.maxJsMs = Math.max(stats.maxJsMs, ms); stats.degraded = degraded;
       if (!live) { live = true; root.classList.add('is-live'); setHint(); }
-      if (loop || windowsAnimating) raf = requestAnimationFrame(frame);
+      if (loop || windowsAnimating || orbit.dragging || orbit.settling) raf = requestAnimationFrame(frame);
     }
 
     let windowsAnimating = false;
@@ -496,18 +507,20 @@ export function mountHologram(root) {
       if (motion && !degraded) scanT += dt;
       // pose
       let tx = 0, ty = 0;
-      if (motion) { tx = 12 * tilt.x; ty = 5 * tilt.y; }
+      if (motion && !orbit.dragging) { tx = 12 * tilt.x; ty = 5 * tilt.y; }
+      orbit.step(dt);
+      if (motion && !orbit.dragging) swayT += dt;
       const k = 60, c = 2 * Math.sqrt(60);
       spring.vy += (k * (tx - spring.yaw) - c * spring.vy) * dt; spring.yaw += spring.vy * dt;
       spring.vp += (k * (ty - spring.pitch) - c * spring.vp) * dt; spring.pitch += spring.vp * dt;
       if (!motion) { spring.yaw = spring.pitch = spring.vy = spring.vp = 0; }
-      let yaw = POSE.yaw + spring.yaw;
+      let yaw = POSE.yaw + spring.yaw - orbit.yaw;
       if (motion) {
-        yaw += 9 * Math.sin((clock * Math.PI * 2) / 26);
+        yaw += 9 * Math.sin((swayT * Math.PI * 2) / 26);
         const hr = (root.closest('.hero') || root).getBoundingClientRect();
         yaw += Math.min(1, Math.max(0, -hr.top / Math.max(1, hr.height))) * 10;
       }
-      const cam = camera({ yaw, pitch: POSE.pitch - spring.pitch, aspect: W / H });
+      const cam = camera({ yaw, pitch: POSE.pitch - spring.pitch - orbit.pitch, aspect: W / H });
       mvp = cam.mvp;
       // flicker (lines only)
       let flick = 1;
@@ -592,6 +605,7 @@ export function mountHologram(root) {
       gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
       u = setCommon(P.win);
       gl.uniform3fv(u.u_amber, C.amber); gl.uniform3fv(u.u_ice, C.line);
+      gl.uniform3fv(u.u_wfA, C.wfA); gl.uniform3fv(u.u_wfB, C.wfB); gl.uniform1f(u.u_shimmer, reduce ? 0 : 1);
       gl.bindVertexArray(vaoWin);
       gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, dyn);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, N);

@@ -8,7 +8,6 @@ export function figure(img, { ratio = '16 / 10', eager = false, sizes = '(min-wi
     return html`<figure class="frame frame--empty" style="${`--ratio:${ratio}`}">
       <div class="frame__placeholder">
         ${raw('<svg viewBox="0 0 40 52" width="28" height="36" aria-hidden="true"><rect x="1" y="1" width="38" height="50" rx="2"/><line x1="20" y1="1" x2="20" y2="32"/><line x1="1" y1="32" x2="39" y2="32"/></svg>')}
-        <span>Screenshot coming soon</span>
       </div>
       ${img?.caption ? html`<figcaption>${text(img.caption)}</figcaption>` : ''}
     </figure>`;

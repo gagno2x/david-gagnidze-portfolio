@@ -224,3 +224,8 @@
 }
 
 @media (min-width: 720px) and (max-width: 1180px) { .holo__more { left: auto; right: 0; text-align: right; } }
+
+/* Drag to turn the building (once the live model is there) */
+.holo.is-live .holo__stage { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.holo.is-live.is-dragging .holo__stage { cursor: grabbing; }
+.holo.is-dragging .holo__link { pointer-events: none; }

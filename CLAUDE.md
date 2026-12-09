@@ -22,7 +22,7 @@ and it will keep growing. Read this file before changing anything.
 |---|---|
 | Bio, hero text, email, social links, communities, CV link | `content/profile.js` |
 | Link/community cards + line icons | `src/components/links.js` + `links.css` |
-| Ambient background (aurora + dust) | `src/scripts/ambient.js` + `ambient.css` |
+| Ambient background (contour map + dust) | `src/scripts/ambient.js` + `ambient.css` |
 | Projects (one file each) + their order | `content/projects/*.js`, `content/projects/index.js` |
 | New project template | `content/projects/_template.js` |
 | Skills, experience, education, awards, courses, languages, interests | `content/record.js` |
@@ -40,7 +40,11 @@ and it will keep growing. Read this file before changing anything.
 | Translations (Russian) | `content/locales/ru.js` (only translated strings; English is the fallback) |
 | Interface text (buttons, labels) | `ui` in `content/site.js` |
 | Light / dark theme colours | `src/styles/tokens.css` (`:root[data-theme="light"]`) |
-| Contact-form backend | `api/contact.js` (Vercel function, Resend) |
+| Contact-form backend | `api/contact.js` (Vercel function: Resend email and/or Telegram bot; keys only in Vercel env vars) |
+| Contact composer + No-Hello check (browser) | `src/scripts/contact.js`, `src/scripts/nohello.js` (shared rules with the server), `src/components/contact.js`, `contact.css` |
+| 3D engine and project models | `src/scripts/holo-engine.js`, `src/scripts/holo-models.js`, `src/components/project-art.js`, `pmodel.css` |
+| About traits (flip cards) | `traits` in `content/profile.js`, `src/components/about.js` |
+| Experience panels (court / community) | `src/components/experience.js`, `worlds.css` |
 | Images | `public/images/projects/<slug>/`, `public/images/achievements/`, `public/images/certificates/` |
 | Documents (CV PDF) | `public/docs/` |
 

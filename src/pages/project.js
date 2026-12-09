@@ -5,6 +5,7 @@ import { html, text, paragraphs, filled, clean, complete } from '../lib/html.js'
 import { layout } from '../components/layout.js';
 import { figure } from '../components/figure.js';
 import { statusTag, external } from '../components/glyphs.js';
+import { projectModel } from '../components/project-art.js';
 
 const block = (id, title, content) => (content ? html`<section class="case__section" aria-labelledby="${id}">
   <h2 id="${id}" class="case__h2">${title}</h2>${content}</section>` : '');
@@ -39,9 +40,10 @@ export function renderProject(site, project) {
     ['gallery', c.gallery, has(project.gallery) && html`<div class="case__gallery">${project.gallery.map((g) => figure(g))}</div>`],
   ].filter(([, , c]) => c);
 
+  // Real cover image if there is one; otherwise the project's hologram model, larger.
   const cover = project.cover?.src
-    ? html`<img src="${project.cover.src}" alt="${project.cover.alt || ''}" decoding="async">`
-    : html`<div class="pmedia__empty" aria-hidden="true"><span>${project.title}</span></div>`;
+    ? html`<div class="case__cover" data-reveal><div class="pmedia" data-light><img src="${project.cover.src}" alt="${project.cover.alt || ''}" decoding="async"></div></div>`
+    : html`<div class="case__cover case__cover--model" data-reveal><div class="pmedia pmedia--model">${projectModel(project.slug, { size: 'large' })}</div></div>`;
 
   const body = html`<article class="case">
     <div class="container">
@@ -51,7 +53,7 @@ export function renderProject(site, project) {
         <p class="case__summary voice" data-reveal>${text(project.summary)}</p>
       </header>
       ${facts}
-      ${project.cover?.src ? html`<div class="case__cover" data-reveal><div class="pmedia" data-light>${cover}</div></div>` : ''}
+      ${cover}
       <div class="case__grid">
         <div class="case__body prose">
           ${sections.map(([id, title, content]) => html`<section class="case__section" aria-labelledby="${id}" data-reveal><h2 id="${id}" class="case__h2">${title}</h2>${content}</section>`)}

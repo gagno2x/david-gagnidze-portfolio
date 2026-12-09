@@ -144,14 +144,6 @@
 .ledger__note { color: var(--c-muted); margin-top: var(--s-1); font-size: var(--fs-small); }
 .interests { padding-top: var(--s-5); color: var(--c-muted); display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); font-size: var(--fs-h4); }
 
-.pmedia__art { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(80% 70% at 50% 100%, var(--c-holo-soft), transparent 70%), linear-gradient(to bottom, var(--c-surface), var(--c-bg)); }
-.pmedia__art .part { width: 92%; height: auto; transition: transform 900ms var(--ease-out); }
-.prow:hover .pmedia__art .part { transform: scale(1.03); }
-.pmedia__art .pmedia__cap { font-size: var(--fs-meta); }
-@media (prefers-reduced-motion: no-preference) {
-  .pmedia__art .part { animation: art-flicker 6s steps(1) infinite; }
-}
-@keyframes art-flicker { 0%, 96%, 100% { opacity: 1; } 97% { opacity: 0.82; } }
 
 .prow__title a { display: inline-block; padding-block: 0.15em; }
 @media (max-width: 600px) { .prow__title a { min-height: 44px; } }
@@ -167,3 +159,42 @@
 .facts__sep { width: 4px; height: 4px; border-radius: 50%; background: var(--c-line-strong); align-self: center; }
 .facts__list { list-style: none; padding: 0; display: grid; gap: var(--s-2); width: 100%; }
 .facts__plain { font-weight: var(--fw-body); color: var(--c-muted); }
+
+/* About signature: trait cards that turn over (3D) to show where each trait comes from */
+.traits { list-style: none; padding: 0; margin-top: var(--s-8); display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); perspective: 1200px; }
+.trait__card {
+  position: relative; display: block; width: 100%; min-height: 8.5rem;
+  padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 900ms var(--ease-silk, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.trait__card:hover { transform: rotateX(4deg) rotateY(-6deg) translateZ(6px); }
+.trait__card[aria-pressed="true"] { transform: rotateY(180deg); }
+.trait__face {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: var(--s-5);
+  border-radius: var(--r-3);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--c-holo) 12%, transparent), transparent 60%),
+    linear-gradient(180deg, color-mix(in srgb, var(--c-holo) 7%, transparent), transparent),
+    var(--c-surface);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--c-holo) 20%, transparent),
+    inset 0 1px 0 var(--glass-hi),
+    0 1px 0 color-mix(in srgb, var(--c-bg) 60%, black),
+    0 18px 40px -26px rgb(0 0 0 / 0.7);
+}
+.trait__face--back { transform: rotateY(180deg); justify-content: center; }
+.trait__label { font-size: var(--fs-h4); font-weight: var(--fw-head); letter-spacing: -0.015em; }
+.trait__mark { align-self: flex-end; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--c-line-strong); position: relative; }
+.trait__mark::before, .trait__mark::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 1.5px; margin: -0.75px 0 0 -4.5px; background: var(--c-muted); border-radius: 1px; }
+.trait__mark::after { transform: rotate(90deg); transition: transform 500ms var(--ease-out); }
+.trait__card:hover .trait__mark::after { transform: rotate(0deg); }
+.trait__from { color: var(--c-muted); font-family: var(--font-voice); font-style: italic; font-size: var(--fs-h4); line-height: 1.35; }
+.trait:nth-child(4n+1) .trait__face--front { background-image: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--c-accent) 12%, transparent), transparent 60%), linear-gradient(180deg, color-mix(in srgb, var(--c-holo) 7%, transparent), transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .trait__card { transition: none; }
+  .trait__card:hover { transform: none; }
+}

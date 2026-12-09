@@ -182,3 +182,15 @@
   .tag--live .dot--lit { animation: live-dot 2.8s var(--ease-in-out) infinite; }
 }
 @keyframes live-dot { 50% { box-shadow: 0 0 0 6px transparent; } }
+
+/* Small lit details shimmer slowly through the theme's warm range */
+@media (prefers-reduced-motion: no-preference) {
+  .site-nav__win, .stair a[aria-current="true"] .stair__win, .tag--live .dot--lit, .hero__pulse, .scale__stops li:last-child .scale__dot, .lvl__track i.now {
+    animation: film 11s ease-in-out infinite;
+  }
+}
+@keyframes film {
+  0%, 100% { background-color: var(--film-1); }
+  33% { background-color: var(--film-2); }
+  66% { background-color: var(--film-3); }
+}

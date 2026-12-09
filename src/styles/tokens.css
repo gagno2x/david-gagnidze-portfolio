@@ -39,6 +39,8 @@
   --holo-film-b:     #C9B8E6;  /* thin-film violet end (kept pale) */
   --holo-film-c:     #E9D3A8;  /* thin-film warm end */
   --holo-window-lit: #F2B661;
+  --holo-window-film-a: #F4A988; /* lit-window shimmer: peach */
+  --holo-window-film-b: #E8BFA6; /* lit-window shimmer: pale rose-gold */
   --holo-window-off: #1E2839;
 
   /* Type */
@@ -150,6 +152,8 @@
   --holo-film-b:     #6A55A0;
   --holo-film-c:     #9A6A1E;
   --holo-window-lit: #E39B33;
+  --holo-window-film-a: #CF9A3C; /* honey */
+  --holo-window-film-b: #B9672F; /* copper */
   --holo-window-off: #E8E3D9;
   --nav-bg: rgb(247 245 240 / 0.84);
   --vignette: rgb(222 214 200 / 0.3);
@@ -157,3 +161,7 @@
   --glass-hi: rgb(255 255 255 / 0.7);
   --c-building: #FCFBF8;
 }
+
+/* Iridescent accent range (small lit details drift slowly between these) */
+:root { --film-1: #F2B661; --film-2: #F6A98A; --film-3: #E9C98F; }
+:root[data-theme="light"] { --film-1: #D9902F; --film-2: #C9733F; --film-3: #B88A2E; }

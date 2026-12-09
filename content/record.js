@@ -40,6 +40,7 @@ export const skills = [
 
 export const experience = [
   {
+    world: 'court',
     title: 'Former volleyball coach',
     org: 'GVC, Georgian Volleyball Club',
     place: 'Tbilisi',
@@ -47,6 +48,7 @@ export const experience = [
     body: 'Coaching players at the club. [[TODO: which age group or level you coach, and what a session involves]]',
   },
   {
+    world: 'community',
     title: 'Community manager',
     org: 'Discord servers, 700+ members',
     place: 'Online',
@@ -54,6 +56,7 @@ export const experience = [
     body: 'Ran and managed Discord communities with more than 700 members. [[TODO: what the servers were about, your exact role (owner, admin, moderator), and one thing you set up]]',
   },
   {
+    world: 'court',
     title: 'Former player, U18 and U21 national teams',
     org: 'Georgian National Volleyball Team',
     place: 'Georgia',

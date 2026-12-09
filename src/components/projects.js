@@ -4,17 +4,15 @@
 
 import { html, text, complete, clean } from '../lib/html.js';
 import { statusTag } from './glyphs.js';
-import { projectArt } from './project-art.js';
+import { projectModel } from './project-art.js';
 
-function media(project, ui) {
+function media(project) {
   const c = project.cover;
   if (c?.src) {
     return html`<img src="${c.src}" alt="${c.alt || ''}" loading="lazy" decoding="async">`;
   }
-  // No screenshot yet: a labelled line illustration, or a quiet title frame — never a fake screenshot.
-  const art = projectArt(project.slug);
-  if (art) return html`<div class="pmedia__art">${art}<span class="pmedia__cap">${ui.illustration}</span></div>`;
-  return html`<div class="pmedia__empty" aria-hidden="true"><span>${project.title}</span></div>`;
+  // No screenshot yet: a small interactive hologram model of the project (poster SVG + WebGL).
+  return projectModel(project.slug);
 }
 
 // "GAGNEX | AVATAR SHOP" → keep the bar with the second half so a line never ends on "|".
@@ -28,7 +26,7 @@ export function projectRow(project, i, site) {
   const date = complete(project.date) ? clean(project.date) : '';
   return html`<article class="prow${i % 2 ? ' prow--flip' : ''}" data-reveal>
     <a class="pmedia" href="${href}" tabindex="-1" aria-hidden="true" data-light data-tilt>
-      ${media(project, site.ui)}
+      ${media(project)}
       ${project.cover?.caption && project.cover?.src ? html`<span class="pmedia__cap">${clean(project.cover.caption)}</span>` : ''}
     </a>
     <div class="prow__text">
@@ -45,13 +43,8 @@ export function projectsBody(site) {
   const visible = site.projects.filter((p) => !p.hidden);
   const featured = visible.find((p) => p.featured) || visible[0];
   const ordered = [featured, ...visible.filter((p) => p !== featured)].filter(Boolean);
-  const next = site.sections.projects.next;
   return html`<div class="projects">
     ${ordered.map((p, i) => projectRow(p, i, site))}
-    <aside class="pnext" aria-label="${site.ui.nextProject}" data-reveal>
-      <span class="pnext__window" aria-hidden="true"></span>
-      <div><h3 class="pnext__title">${next.heading}</h3><p>${text(next.body)}</p></div>
-    </aside>
   </div>`;
 }
 

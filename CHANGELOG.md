@@ -2,7 +2,18 @@
 
 All notable changes to the portfolio. Newest first.
 
+## 1.4.0 — December 2026
+- Name corrected to Davit everywhere (EN and RU).
+- Achievements in About became traits — "Original thinker", "Competitive", "Played abroad", "Maths enjoyer" — 3D cards that turn over to show the real fact behind each one. Only concrete facts stay in the fact list.
+- Skills graph: each tool now has branches (Python → OOP, functions, data structures, FastAPI…); ringed dots open and close their branch with an animation and a clear +/− state; smoother edges.
+- Background: a quiet contour map with fine dust, abstract and unobtrusive in both themes.
+- Hero building and project models can be dragged to turn; iridescent window film tuned for each theme; a subtle 3D relief on display headings only.
+- Every section has its own detail: wipe-in projects, flip trait cards, court/community panels in Experience, the graph in Skills, the letter composer in Contact. Clicking a nav link makes the arriving heading catch the light once.
+- No "coming soon" placeholders on the public site; the empty "next project" slot was removed.
+- "Write to me" redesigned as a letter composer with a live No-Hello check (name, topic, real request — a lone "hi"/"привет"/"gamarjoba" doesn't pass — and a way to reply), Reply via Email or Telegram, honest "not connected" routes (email app / copy / Telegram) and a fold-into-envelope success state. `api/contact.js` now delivers via Resend and/or a Telegram bot, with the same No-Hello rules on the server (`src/scripts/nohello.js`).
+
 ## 1.3.0 — December 2026
+- 3D: the hero building can be dragged to turn (springs back); project cards and case studies show small draggable hologram models (avatar shop, LanternRow courtyard) instead of flat line illustrations; lit windows shimmer softly. Shared engine in src/scripts/holo-engine.js, models in holo-models.js.
 - Russian version at /ru/ with a language switch; all interface text moved to `ui` in content/site.js.
 - Light theme (warm white) with a toggle; remembers the choice.
 - Obsidian-style skills graph (drag, hover to trace, zoom) built from the content; replaces orbit/map.
