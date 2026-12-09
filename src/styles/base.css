@@ -55,7 +55,7 @@ a {
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
-  text-decoration-color: rgb(242 182 97 / 0.45);
+  text-decoration-color: color-mix(in srgb, var(--c-link) 45%, transparent);
   transition: text-decoration-color var(--dur-2) var(--ease-std), color var(--dur-2) var(--ease-std);
 }
 a:hover { text-decoration-color: currentColor; }

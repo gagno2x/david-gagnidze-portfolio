@@ -1,47 +1,50 @@
 /* ─────────────────────────────────────────────────────────────
    DESIGN TOKENS — the single place to change the look of the site.
-   v1.1 direction: "Courtyard, projected" — the LanternRow block as a small
-   hologram: cool projection light outside, warm sodium windows inside.
-   Full rationale: notes/directions-v2.md (not deployed).
+   v2 direction: "Midnight glass" — deep charcoal and midnight, silver-white
+   type, cool cyan/blue light with an iridescent edge. Materials are used on
+   purpose: glass (translucent, refracts), metal (polished, specular rim),
+   light (soft emissive), stone (solid, matte). See notes/design-system-v2.md.
    ───────────────────────────────────────────────────────────── */
 
 :root {
   color-scheme: dark;
 
-  /* Colour: night courtyard, cool projection, warm windows */
-  --c-bg:            #0A0E16;
-  --c-bg-sky:        #0F1626;
-  --c-surface:       #111826;
-  --c-surface-2:     #182132;
-  --c-text:          #EEE8DC;  /* 15.8:1 bg */
-  --c-muted:         #ABB4C2;  /*  9.2:1 bg */
-  --c-faint:         #8A94A5;  /*  6.3:1 bg, meta only */
-  --c-accent:        #F2B661;  /* 10.7:1 bg, sodium lamp */
-  --c-accent-soft:   rgb(242 182 97 / 0.12);
-  --c-accent-glow:   rgb(242 182 97 / 0.08);   /* card cursor light */
-  --c-accent-ink:    #0A0E16;
-  --c-holo:          #A9D6DF;  /* 12.3:1 bg, projection ice */
-  --c-holo-soft:     rgb(169 214 223 / 0.10);
-  --c-holo-faint:    rgb(169 214 223 / 0.04);
-  --c-line:          #222D40;
-  --c-line-strong:   #61718E;  /* 3.9:1 bg, 3.3:1 surface-2 */
-  --c-window:        #1E2839;
-  --c-window-edge:   #2E3B52;
-  --c-error:         #F2907E;
-  --c-success:       #8FCFA0;
-  --c-todo:          #E8C9A0;
+  /* Colour: midnight, silver, cold light */
+  --c-bg:            #07090D;  /* midnight charcoal */
+  --c-bg-sky:        #0B0F17;
+  --c-surface:       #0F131B;  /* stone */
+  --c-surface-2:     #151A24;
+  --c-text:          #ECEFF4;  /* silver-white, 17:1 */
+  --c-muted:         #A7AFBC;  /*  9:1 */
+  --c-faint:         #7E8796;  /*  5.5:1, meta only */
+  --c-accent:        #8FD8F2;  /* cyan ice: primary action, active states (12:1) */
+  --c-accent-soft:   rgb(143 216 242 / 0.12);
+  --c-accent-glow:   rgb(143 216 242 / 0.08);
+  --c-accent-ink:    #051019;
+  --c-blue:          #7C9CFF;  /* deep electric blue, second accent */
+  --c-silver:        #C9D1DC;  /* metal */
+  --c-holo:          #B4C6DC;  /* pale steel-blue: lines, light, secondary */
+  --c-holo-soft:     rgb(180 198 220 / 0.10);
+  --c-holo-faint:    rgb(180 198 220 / 0.04);
+  --c-line:          #1C2230;
+  --c-line-strong:   #566178;
+  --c-window:        #161C28;
+  --c-window-edge:   #262E3F;
+  --c-error:         #F29C8E;
+  --c-success:       #8FD9B0;
+  --c-todo:          #C9D1DC;
   --c-focus:         var(--c-accent);
-  --c-selection:     rgb(242 182 97 / 0.28);
+  --c-selection:     rgb(143 216 242 / 0.26);
 
   /* Hologram (read by hologram.js from computed style; keep in sync with the poster SVG) */
-  --holo-line:       #A9D6DF;
-  --holo-film-a:     #9FC9E8;  /* thin-film cool end */
-  --holo-film-b:     #C9B8E6;  /* thin-film violet end (kept pale) */
-  --holo-film-c:     #E9D3A8;  /* thin-film warm end */
-  --holo-window-lit: #F2B661;
-  --holo-window-film-a: #F4A988; /* lit-window shimmer: peach */
-  --holo-window-film-b: #E8BFA6; /* lit-window shimmer: pale rose-gold */
-  --holo-window-off: #1E2839;
+  --holo-line:       #B4C6DC;
+  --holo-film-a:     #8FD8F2;  /* thin-film: cyan */
+  --holo-film-b:     #A99CF0;  /* thin-film: violet (kept pale) */
+  --holo-film-c:     #D7E3F0;  /* thin-film: silver */
+  --holo-window-lit: #8FD8F2;
+  --holo-window-film-a: #A6E4FF;
+  --holo-window-film-b: #B9B0F5;
+  --holo-window-off: #161C28;
   --brand-telegram:  #2AABEE;  /* platform colours for the 3D icon tiles */
   --brand-discord:   #5865F2;
   --brand-roblox:    #3A3F47;
@@ -98,6 +101,7 @@
   --dur-1: 120ms;  --dur-2: 220ms;  --dur-3: 420ms;  --dur-4: 900ms;
   --dur-build: 2200ms;              /* hologram build sweep, once per load */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-std: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -118,9 +122,16 @@
 
 /* Surfaces that need their own value per theme */
 :root {
-  --nav-bg: rgb(10 14 22 / 0.82);
-  --vignette: rgb(5 7 12 / 0.55);
-  --dust: #CFE7EC;
+  --nav-bg: rgb(7 9 13 / 0.78);
+  --vignette: rgb(3 4 7 / 0.6);
+  --dust: #C9DCEB;
+  /* materials */
+  --mat-glass: linear-gradient(160deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.015) 45%, rgb(143 216 242 / 0.04));
+  --mat-glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 1px rgb(180 198 220 / 0.12);
+  --mat-metal: linear-gradient(180deg, #E9EEF5 0%, #B8C2D0 38%, #7E8898 62%, #CDD5E0 100%);
+  --mat-metal-edge: inset 0 1px 0 rgb(255 255 255 / 0.7), inset 0 -1px 0 rgb(0 0 0 / 0.35);
+  --mat-stone: linear-gradient(180deg, #11161F, #0C1017);
+  --mat-light: radial-gradient(60% 60% at 50% 40%, rgb(143 216 242 / 0.16), transparent 70%);
   --glass-hi: rgb(255 255 255 / 0.22);
   --c-link: var(--c-accent);
 }
@@ -132,46 +143,53 @@
    ───────────────────────────────────────────────────────────── */
 :root[data-theme="light"] {
   color-scheme: light;
-  --c-bg:            #F7F5F0;  /* warm white, a touch of beige */
-  --c-bg-sky:        #EFEBE3;
-  --c-surface:       #FCFBF8;
+  --c-bg:            #F1F3F6;  /* morning silver, a breath of blue */
+  --c-bg-sky:        #E8ECF2;
+  --c-surface:       #F8F9FB;
   --c-surface-2:     #FFFFFF;
-  --c-text:          #111723;  /* 16.0:1 */
-  --c-muted:         #465266;  /*  7.6:1 */
-  --c-faint:         #5E6A7D;  /*  5.3:1 */
-  --c-accent:        #D9902F;  /* lit windows, button fill */
-  --c-link:          #8A4E06;  /*  6.6:1 links/text in amber */
-  --c-accent-soft:   rgb(217 144 47 / 0.14);
-  --c-accent-glow:   rgb(217 144 47 / 0.10);
-  --c-accent-ink:    #1B1206;
-  --c-holo:          #2D6876;  /*  6.0:1 projection ink */
-  --c-holo-soft:     rgb(45 104 118 / 0.10);
-  --c-holo-faint:    rgb(45 104 118 / 0.05);
-  --c-line:          #E2DDD3;
-  --c-line-strong:   #7D8BA0;
-  --c-window:        #E8E3D9;
-  --c-window-edge:   #CFC8BA;
-  --c-error:         #B03A28;
-  --c-success:       #2F7A47;
-  --c-todo:          #8A4E06;
-  --c-selection:     rgb(217 144 47 / 0.28);
-  --holo-line:       #2D6876;
-  --holo-film-a:     #2F5F8F;
-  --holo-film-b:     #6A55A0;
-  --holo-film-c:     #9A6A1E;
-  --holo-window-lit: #E39B33;
-  --holo-window-film-a: #CF9A3C; /* honey */
-  --holo-window-film-b: #B9672F; /* copper */
-  --holo-window-off: #E8E3D9;
-  --holo-snow:       #7F98B0;  /* by day the snow reads as cool blue-grey shade on the warm page */
+  --c-text:          #0C1118;  /* 17:1 */
+  --c-muted:         #445063;  /*  8:1 */
+  --c-faint:         #5B6779;  /*  5.6:1 */
+  --c-accent:        #1C7FA8;  /* deep cyan, 4.6:1 on bg, white text on it 4.8:1 */
+  --c-link:          #135F80;  /*  6.9:1 */
+  --c-accent-soft:   rgb(28 127 168 / 0.12);
+  --c-accent-glow:   rgb(28 127 168 / 0.08);
+  --c-accent-ink:    #FFFFFF;
+  --c-blue:          #3F5BD8;
+  --c-silver:        #8A95A6;
+  --c-holo:          #3C5675;  /* steel ink, 7:1 */
+  --c-holo-soft:     rgb(60 86 117 / 0.10);
+  --c-holo-faint:    rgb(60 86 117 / 0.05);
+  --c-line:          #DCE1E8;
+  --c-line-strong:   #7F8BA0;
+  --c-window:        #E4E8EE;
+  --c-window-edge:   #CBD2DC;
+  --c-error:         #B23A2A;
+  --c-success:       #2C7A52;
+  --c-todo:          #445063;
+  --c-selection:     rgb(28 127 168 / 0.22);
+  --holo-line:       #3C5675;
+  --holo-film-a:     #1C7FA8;
+  --holo-film-b:     #5B4FB8;
+  --holo-film-c:     #6F7D92;
+  --holo-window-lit: #1C7FA8;
+  --holo-window-film-a: #2B96C4;
+  --holo-window-film-b: #5B4FB8;
+  --holo-window-off: #E4E8EE;
+  --holo-snow:       #7F98B0;
   --holo-solid:      1.25;
-  --nav-bg: rgb(247 245 240 / 0.84);
-  --vignette: rgb(222 214 200 / 0.3);
-  --dust: #6C8796;
-  --glass-hi: rgb(255 255 255 / 0.7);
-  --c-building: #FCFBF8;
+  --nav-bg: rgb(241 243 246 / 0.82);
+  --vignette: rgb(200 208 220 / 0.3);
+  --dust: #6C7E96;
+  --glass-hi: rgb(255 255 255 / 0.8);
+  --c-building: #F8F9FB;
+  --mat-glass: linear-gradient(160deg, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.35) 45%, rgb(28 127 168 / 0.05));
+  --mat-glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 0 0 1px rgb(60 86 117 / 0.14);
+  --mat-metal: linear-gradient(180deg, #FFFFFF 0%, #D5DBE4 40%, #A9B3C2 62%, #E6EAF0 100%);
+  --mat-stone: linear-gradient(180deg, #FFFFFF, #F4F6F9);
+  --mat-light: radial-gradient(60% 60% at 50% 40%, rgb(28 127 168 / 0.10), transparent 70%);
 }
 
 /* Iridescent accent range (small lit details drift slowly between these) */
-:root { --film-1: #F2B661; --film-2: #F6A98A; --film-3: #E9C98F; }
-:root[data-theme="light"] { --film-1: #D9902F; --film-2: #C9733F; --film-3: #B88A2E; }
+:root { --film-1: #8FD8F2; --film-2: #A99CF0; --film-3: #D7E3F0; }  /* cyan → violet → silver */
+:root[data-theme="light"] { --film-1: #1C7FA8; --film-2: #5B4FB8; --film-3: #6F7D92; }
