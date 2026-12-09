@@ -42,6 +42,8 @@
   --holo-window-film-a: #F4A988; /* lit-window shimmer: peach */
   --holo-window-film-b: #E8BFA6; /* lit-window shimmer: pale rose-gold */
   --holo-window-off: #1E2839;
+  --holo-snow:       #DCE7F2;  /* snow on the hero miniature */
+  --holo-solid:      1;        /* strength of the frosted faces / snow */
 
   /* Type */
   --font-sans:  "Schibsted Grotesk", "Schibsted Fallback", ui-sans-serif, system-ui, sans-serif;
@@ -155,6 +157,8 @@
   --holo-window-film-a: #CF9A3C; /* honey */
   --holo-window-film-b: #B9672F; /* copper */
   --holo-window-off: #E8E3D9;
+  --holo-snow:       #7F98B0;  /* by day the snow reads as cool blue-grey shade on the warm page */
+  --holo-solid:      1.25;
   --nav-bg: rgb(247 245 240 / 0.84);
   --vignette: rgb(222 214 200 / 0.3);
   --dust: #6C8796;

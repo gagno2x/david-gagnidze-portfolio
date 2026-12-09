@@ -35,6 +35,10 @@
   vector-effect: non-scaling-stroke;
 }
 .holo-p__beam-stop { stop-color: var(--holo-line, var(--c-holo)); }
+.holo-p__snow-stop { stop-color: var(--holo-snow); }
+.holo-p__face { fill: color-mix(in srgb, var(--holo-snow) 9%, transparent); stroke: none; }
+.holo-p__face--side { fill: color-mix(in srgb, var(--holo-snow) 14%, transparent); }
+.holo-p__roof { fill: color-mix(in srgb, var(--holo-snow) 55%, transparent); }
 .holo-p__win {
   fill: var(--holo-line, var(--c-holo));
   fill-opacity: 0.04;
