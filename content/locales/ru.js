@@ -287,7 +287,7 @@ export default {
       {},
     ],
     communities: [
-      { platform: 'Сообщество в Roblox', note: '[[TODO: твоя роль в Roblox-сообществе]]' },
+      { platform: 'Сообщество в Roblox', note: 'Моя группа: я её владелец и веду её (в Roblox мой ник gagno0).' },
       { platform: 'Discord-сервер' },
       { platform: 'Discord-сервер, Minecraft', note: 'Сообщество по выживанию в Minecraft, больше 700 участников.' },
     ],
