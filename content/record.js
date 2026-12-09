@@ -18,7 +18,7 @@ export const skills = [
       { name: 'Roblox Studio', level: 'Use regularly', note: 'GAGNEX, LanternRow, and other experiences' },
       { name: 'Lua / Luau', level: 'Basic knowledge', note: 'Scripting in Roblox' },
       { name: 'Python', level: 'Basic knowledge', note: 'Stepik “Python Generation”, completed with distinction' },
-      { name: 'Web development, FastAPI', level: 'Basic knowledge', note: '' },
+      { name: 'Web development, FastAPI', short: 'FastAPI', level: 'Basic knowledge', note: 'Web basics' },
     ],
   },
   {

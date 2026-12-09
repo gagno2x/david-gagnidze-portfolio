@@ -1,0 +1,74 @@
+/* Skill diagrams: orbit (amber, rings) + where-used map (ice ribbons) */
+
+.diagrams { display: grid; gap: var(--s-5); margin-bottom: var(--s-8); }
+@media (min-width: 1100px) { .diagrams { grid-template-columns: 1fr 1fr; align-items: stretch; } }
+
+.diagram {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: var(--s-5);
+  border-radius: var(--r-3);
+  border: 1px solid var(--c-line);
+  background:
+    radial-gradient(120% 80% at 50% 0%, var(--c-holo-faint), transparent 60%),
+    var(--c-surface);
+  overflow: hidden;
+}
+.diagram__canvas { flex: 1; display: grid; place-items: center; }
+.diagram__canvas svg { width: 100%; height: auto; overflow: visible; }
+.diagram__caption { display: grid; gap: var(--s-1); margin-top: var(--s-4); font-size: var(--fs-meta); color: var(--c-muted); }
+.diagram__title { font-size: var(--fs-h4); font-weight: var(--fw-head); color: var(--c-text); letter-spacing: -0.01em; }
+.diagram__key { color: var(--c-text); }
+
+/* Orbit */
+.orbit__ring { fill: none; stroke: var(--c-line-strong); stroke-width: 1; stroke-dasharray: 2 6; }
+.orbit__ring--use-regularly { stroke: rgb(242 182 97 / 0.6); stroke-dasharray: none; stroke-width: 1.5; }
+.orbit__divider { stroke: var(--c-line); stroke-dasharray: 2 6; }
+.orbit__group { fill: var(--c-faint); font: 600 22px var(--font-sans); }
+.orbit__core { fill: var(--c-bg); stroke: rgb(242 182 97 / 0.5); }
+.orbit__core-label { fill: var(--c-text); font: 700 22px var(--font-sans); }
+.orbit__core-sub { fill: var(--c-faint); font: 17px var(--font-sans); }
+.orbit__label { fill: var(--c-text); font: 600 23px var(--font-sans); letter-spacing: -0.01em; }
+.orbit__halo { fill: var(--c-accent); opacity: 0; transition: opacity var(--dur-2) var(--ease-std); }
+.orbit__node { cursor: default; outline: none; }
+.orbit__node:hover .orbit__halo, .orbit__node:focus-visible .orbit__halo,
+.diagrams.is-tracing .orbit__node.is-on .orbit__halo { opacity: 0.2; }
+.orbit__node:focus-visible .orbit__label { text-decoration: underline; }
+@media (prefers-reduced-motion: no-preference) {
+  .diagram--orbit.is-visible .orbit__ring { animation: ring-in 1.4s var(--ease-out) both; }
+  .orbit__ring { transform-origin: 320px 320px; }
+}
+@keyframes ring-in { from { opacity: 0; transform: scale(0.6) rotate(-30deg); } }
+
+/* Map */
+.map__link { fill: none; stroke: url(#ribbon); stroke-linecap: round; opacity: 0.9; transition: opacity var(--dur-3), stroke var(--dur-3); }
+.map__tool text { fill: var(--c-text); font: 600 24px var(--font-sans); }
+.map__tool { cursor: default; outline: none; }
+.map__tool:focus-visible text { text-decoration: underline; }
+.map__plate { fill: var(--c-accent); }
+.map__target { fill: var(--c-text); font: 700 24px var(--font-sans); letter-spacing: -0.01em; }
+.map__kind { fill: var(--c-faint); font: 18px var(--font-sans); }
+.map__node a:hover .map__target { fill: var(--c-accent); }
+.diagrams.is-tracing .map__link { opacity: 0.15; }
+.diagrams.is-tracing .map__link.is-on { opacity: 1; stroke: var(--c-accent); }
+.diagrams.is-tracing .map__tool:not(.is-on) text,
+.diagrams.is-tracing .orbit__node:not(.is-on) .orbit__label { opacity: 0.4; }
+@media (prefers-reduced-motion: no-preference) {
+  .map__link { stroke-dasharray: 700; stroke-dashoffset: 700; }
+  .diagram.is-visible .map__link { animation: draw-line 1.6s var(--ease-out) forwards; }
+}
+@keyframes draw-line { to { stroke-dashoffset: 0; } }
+
+/* Phones: keep the diagrams readable — scroll sideways inside the card */
+@media (max-width: 640px) {
+  .diagram { padding: var(--s-4); }
+  .diagram__canvas { overflow-x: auto; place-items: start; -webkit-overflow-scrolling: touch; }
+  .diagram__canvas svg { width: 560px; max-width: none; }
+}
+
+.orbit__node:focus-visible .orbit__halo { opacity: 1; fill: none; stroke: var(--c-focus); stroke-width: 2.5; }
+.map__tool:focus-visible text { fill: var(--c-accent); }
+.map__node a:focus-visible { outline: none; }
+.map__node a:focus-visible .map__target { fill: var(--c-accent); text-decoration: underline; }

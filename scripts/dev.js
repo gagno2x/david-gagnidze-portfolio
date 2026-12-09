@@ -59,6 +59,6 @@ createServer(async (req, res) => {
     res.end(body);
   } catch {
     res.writeHead(404, { 'content-type': TYPES['.html'] });
-    res.end(await readFile(join(DIST, '404.html')));
+    try { res.end(await readFile(join(DIST, '404.html'))); } catch { res.end('Not found (rebuilding…)'); }
   }
 }).listen(PORT, () => console.log(`→ Preview at http://localhost:${PORT}  (Ctrl+C to stop)`));

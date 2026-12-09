@@ -1,11 +1,11 @@
 import { html } from '../lib/html.js';
 import { layout } from '../components/layout.js';
-import { facade } from '../components/facade.js';
+import { hologramPoster } from '../components/hologram.js';
 
 export function renderNotFound(site) {
   const body = html`<section class="not-found">
     <div class="container not-found__grid">
-      <div class="not-found__art">${facade({ variant: 'dark', title: 'An apartment block at night, every window lit except one' })}</div>
+      <div class="not-found__art">${hologramPoster({ variant: 'dark', title: 'An apartment block at night, every window lit except one' })}</div>
       <div class="not-found__text">
         <p class="not-found__code tabular">404</p>
         <h1>${site.notFound.heading}</h1>

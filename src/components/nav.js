@@ -9,7 +9,7 @@ export function nav(site, { home }) {
 
   return html`<header class="site-nav" data-nav-root>
   <div class="container site-nav__inner">
-    <a class="site-nav__mark" href="${home ? '#top' : '/'}" aria-label="${site.profile.name}, home">${site.profile.name}</a>
+    <a class="site-nav__mark" href="${home ? '#top' : '/'}" aria-label="${site.profile.name}, home"><span class="site-nav__win" aria-hidden="true"></span>${site.profile.name}</a>
     <nav aria-label="Main">
       <button class="site-nav__toggle" type="button" aria-expanded="false" aria-controls="nav-menu" hidden>
         <span class="site-nav__toggle-label">Menu</span>
@@ -19,4 +19,11 @@ export function nav(site, { home }) {
     </nav>
   </div>
 </header>`;
+}
+
+// Sticky "stairwell" index (desktop only): one window per section, the current one lit.
+export function stairIndex(site) {
+  return html`<nav class="stair" aria-label="Sections" data-stair hidden>
+    <ul>${site.nav.map((item) => html`<li><a href="#${item.id}" data-nav="${item.id}" aria-label="${item.label}"><span class="stair__win" aria-hidden="true"></span><span class="stair__label">${item.label}</span></a></li>`)}</ul>
+  </nav>`;
 }

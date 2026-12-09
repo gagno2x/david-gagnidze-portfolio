@@ -2,7 +2,7 @@
 // Every page is rendered through this, so head/meta changes happen in one place.
 
 import { html, raw } from '../lib/html.js';
-import { nav } from './nav.js';
+import { nav, stairIndex } from './nav.js';
 import { footer } from './footer.js';
 
 export function layout(site, { title, description, path = '/', body, home = false, image }) {
@@ -33,8 +33,7 @@ export function layout(site, { title, description, path = '/', body, home = fals
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="preload" href="/fonts/newsreader-var.woff" as="font" type="font/woff" crossorigin>
-  <link rel="preload" href="/fonts/hanken-grotesk-var.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="/fonts/schibsted-grotesk-var.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/assets/site.css">
   ${home ? raw(`<script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org', '@type': 'Person', name: site.profile.name, url: site.meta.url,
@@ -47,6 +46,7 @@ export function layout(site, { title, description, path = '/', body, home = fals
 <body class="${home ? 'page-home' : 'page-inner'}">
   <a class="skip-link" href="#main">Skip to content</a>
   ${nav(site, { home })}
+  ${home ? stairIndex(site) : ''}
   <main id="main" tabindex="-1">
     ${body}
   </main>

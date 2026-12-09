@@ -1,6 +1,8 @@
 // Progressive enhancement only — every page works without this file.
 // 1. Mobile menu  2. Current-section highlighting  3. Tbilisi time  4. Contact form
 
+import './interactions.js';
+
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -53,12 +55,70 @@ if (sections.length && 'IntersectionObserver' in window) {
   sections.forEach((s) => io.observe(s));
 }
 
-/* 3. Local time in Tbilisi (footer) ----------------------------------- */
-for (const el of $$('[data-local-time]')) {
-  const fmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: el.dataset.tz });
-  const tick = () => { el.textContent = `${fmt.format(new Date())} local time`; };
-  tick();
-  setInterval(tick, 30_000);
+/* 3. Local time in Tbilisi (hero strip + footer); footer window lit at night ------ */
+{
+  const timeEls = $$('[data-local-time]');
+  const night = $('[data-night-window] rect');
+  const tick = () => {
+    for (const el of timeEls) {
+      const fmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: el.dataset.tz });
+      const t = fmt.format(new Date());
+      el.textContent = el.dataset.format === 'place' ? `Tbilisi ${t}` : t;
+      if (night) {
+        const h = Number(t.slice(0, 2));
+        const isNight = h >= 18 || h < 7;
+        night.style.fill = isNight ? 'var(--c-accent)' : '';
+        night.style.stroke = isNight ? '#F7C985' : '';
+      }
+    }
+  };
+  if (timeEls.length) { tick(); setInterval(tick, 30_000); }
+}
+
+/* 3b. Copy email ------------------------------------------------------------------- */
+for (const btn of $$('[data-copy]')) {
+  btn.hidden = false;
+  const label = $('.copy__label', btn);
+  btn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(btn.dataset.copy);
+      btn.classList.add('is-done');
+      label.textContent = 'Copied';
+    } catch {
+      const addr = $('.contact__address');
+      if (addr) getSelection().selectAllChildren(addr);
+      label.textContent = 'Selected, copy it';
+    }
+    setTimeout(() => { btn.classList.remove('is-done'); label.textContent = ''; }, 1600);
+  });
+}
+
+/* 3c. Stairwell index: visible after the hero; current section lit ------------------- */
+{
+  const stair = $('[data-stair]');
+  const hero = $('.hero');
+  if (stair) stair.hidden = false;
+  if (stair && hero && 'IntersectionObserver' in window) {
+    new IntersectionObserver(([e]) => stair.classList.toggle('is-visible', !e.isIntersecting), { threshold: 0.15 }).observe(hero);
+  }
+  // Case study "On this page" list follows the reader.
+  const toc = $('[data-toc]');
+  if (toc && 'IntersectionObserver' in window) {
+    const links = new Map($$('a', toc).map((a) => [a.getAttribute('href').slice(1), a]));
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) {
+        for (const a of links.values()) a.removeAttribute('aria-current');
+        links.get(e.target.id)?.setAttribute('aria-current', 'true');
+      }
+    }, { rootMargin: '-20% 0px -70% 0px' });
+    for (const id of links.keys()) { const h = document.getElementById(id); if (h) io.observe(h); }
+  }
+}
+
+/* 3d. Hologram ------------------------------------------------------------------------ */
+const holoRoots = $$('[data-hologram]');
+if (holoRoots.length) {
+  import('./hologram.js').then(({ mountHologram }) => holoRoots.forEach((r) => mountHologram(r))).catch(() => {});
 }
 
 /* 4. Contact form ------------------------------------------------------ */
@@ -168,4 +228,21 @@ if (form) {
       submit.textContent = msg.submit;
     }
   });
+}
+
+/* 5. Skill diagrams: hover/focus a tool to trace it across both diagrams ---- */
+const diagrams = $('[data-diagrams]');
+if (diagrams) {
+  const trace = (id) => {
+    diagrams.classList.toggle('is-tracing', Boolean(id));
+    for (const el of $$('[data-skill]', diagrams)) el.classList.toggle('is-on', el.dataset.skill === id);
+  };
+  diagrams.addEventListener('pointerover', (e) => { const n = e.target.closest('[data-skill]'); trace(n ? n.dataset.skill : null); });
+  diagrams.addEventListener('pointerleave', () => trace(null));
+  diagrams.addEventListener('focusin', (e) => { const n = e.target.closest('[data-skill]'); trace(n ? n.dataset.skill : null); });
+  diagrams.addEventListener('focusout', () => trace(null));
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add('is-visible')), { threshold: 0.3 });
+    $$('.diagram', diagrams).forEach((d) => io.observe(d));
+  } else $$('.diagram', diagrams).forEach((d) => d.classList.add('is-visible'));
 }

@@ -10,10 +10,10 @@ import * as record from './record.js';
 export default {
   meta: {
     // Change this to your real address once it's live (e.g. your custom domain).
-    url: 'https://david-gagnidze.vercel.app',
+    url: 'https://davidgagnidze.vercel.app',
     title: 'David Gagnidze, student developer in Tbilisi',
     description:
-      'Grade 12 student in Tbilisi building Roblox experiences and 3D environments. Projects, experience, volleyball, and a way to get in touch.',
+      'Grade 12 student in Tbilisi. I build Roblox experiences and model 3D environments in Blender. Projects, volleyball, and a way to get in touch.',
     ogImage: '/og-image.png',
     lang: 'en',
     lastUpdated: 'December 2026',
@@ -36,31 +36,45 @@ export default {
     { href: '#contact', label: 'Contact' },
   ],
 
+  // The hologram hero: hints and the hover/focus label for each lit window.
+  hologram: {
+    hint: 'Move to tilt. Tap a lit window.',
+    hintTouch: 'Tap a window to light it. Lit windows are links.',
+    hintReducedMotion: 'Each lit window is a link',
+    hintKeyboard: 'Tab through the lit windows',
+    windowLabels: {
+      projects: 'Projects: the shop and the map',
+      experience: 'Experience: court and community',
+      contact: 'Contact: say what you need',
+    },
+  },
+
+  // Headings can be more specific than the nav labels; nav stays plain.
   sections: {
     projects: {
-      heading: 'Projects',
-      intro: "Things I've built or am building, and what I did on each.",
+      heading: 'What I build',
+      intro: "One shop that's live. One map that isn't yet. Here's what I did on each.",
       next: {
-        heading: 'The next one goes here.',
+        heading: 'Unlit window, for now.',
         body: "I've made other Roblox experiences that aren't written up yet. This space is for the next one, or for my first web project.",
       },
     },
-    about: { heading: 'About' },
+    about: { heading: 'The short version' },
     experience: {
-      heading: 'Experience & leadership',
-      intro: "Volleyball and online communities: where I've learned to work with other people.",
+      heading: 'Off screen',
+      intro: 'Volleyball courts and Discord servers. The places I work with other people.',
     },
     skills: {
-      heading: 'Skills',
-      intro: 'Grouped by what I use them for. The labels are honest: “Explored” means I’ve tried it, not that I’ve mastered it.',
+      heading: 'Tools, honestly labelled',
+      intro: 'Grouped by what I use them for. “Explored” means I’ve tried it. Not that I’ve mastered it.',
     },
-    record: { heading: 'Education & achievements' },
+    record: { heading: 'School & awards' },
     contact: {
-      heading: 'Get in touch',
+      heading: 'Write to me',
       intro:
-        "A question about a project, feedback, or an idea to work on together. You don't need to say hi first and wait for a reply: put what you need in the first message and I'll answer when I see it.",
+        "A question, feedback, or an idea to build together. Skip the lone “hi”. Put what you need in the first message and I'll reply when I see it.",
       noHello:
-        '“Hi, I saw LanternRow, how did you make the snow?” gets a faster, better reply than “Hi, are you there?”',
+        '“Hi David, how did you make the snow in LanternRow?” gets a faster, better reply than “Hi, are you there?”',
     },
   },
 
@@ -99,12 +113,12 @@ export default {
   },
 
   footer: {
-    note: '',
+    note: 'You made it to the ground floor.',
   },
 
   notFound: {
     heading: 'This window’s dark.',
-    body: "The page you wanted isn't here. It may have moved, or the link has a typo. The rest of the building is still lit.",
+    body: "Nobody lives at this address. The link may be old or mistyped. The rest of the building is lit.",
   },
 
   profile,

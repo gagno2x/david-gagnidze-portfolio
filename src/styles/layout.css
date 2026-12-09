@@ -1,46 +1,34 @@
-/* Layout: page container and the "rail + content" section grid.
-   Desktop: section head sits in a sticky left rail (cols 1–4), content in cols 5–12.
-   Below 960px the rail becomes an ordinary heading above the content. */
+/* Layout: container + sections with a split header (heading left, intro right).
+   v1.1 dropped the sticky left rail: each section opens with a full-width hairline
+   ("floor slab"), then the split header, then full-width content. */
 
-.container {
-  width: 100%;
-  max-width: var(--container);
-  margin-inline: auto;
-  padding-inline: var(--gutter);
-}
-
+.container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
 main { display: block; }
 
-.section {
-  padding-block: var(--section-gap) 0;
-}
-.section:last-of-type { padding-bottom: var(--s-8); }
-.section__rule { margin-bottom: var(--section-gap); margin-top: calc(var(--section-gap) * -0.5); }
+.section { padding-top: var(--section-gap); }
+.section:last-of-type { padding-bottom: var(--s-9); }
+.section__slab { height: 1px; background: var(--c-line); margin-bottom: var(--s-7); }
 
-.section__grid {
+.section__head {
   display: grid;
-  gap: var(--s-6);
+  gap: var(--s-4) var(--s-6);
+  align-items: end;
+  margin-bottom: clamp(var(--s-7), 5vw, var(--s-9));
 }
-
 @media (min-width: 960px) {
-  .section__grid {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: var(--s-6);
-  }
-  .section__rail { grid-column: 1 / span 4; }
-  .section__body { grid-column: 5 / -1; min-width: 0; }
-  .section__rail-inner {
-    position: sticky;
-    top: calc(var(--nav-h) + var(--s-6));
-  }
+  .section__head { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .section__title { grid-column: 1 / span 7; }
+  .section__intro { grid-column: 8 / -1; }
 }
+.section__title { font-size: var(--fs-h2); }
+.section__intro { color: var(--c-muted); max-width: 40ch; padding-bottom: 0.35em; }
 
-.section__intro {
-  margin-top: var(--s-4);
-  color: var(--c-muted);
-  max-width: 34ch;
-  font-size: var(--fs-small);
+/* Projects sit on a "lit ground floor" band — the peak after the hero */
+.section--projects { position: relative; isolation: isolate; }
+.section--projects::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 60%;
+  background: linear-gradient(to bottom, rgb(17 24 38 / 0.9), transparent);
+  pointer-events: none; z-index: -1;
 }
 
 .prose { max-width: var(--measure); }
-.prose p { color: var(--c-text); }

@@ -1,25 +1,42 @@
-// Projects section on the home page: featured project large, others two-up,
-// then an honest "next project" slot. Adds itself automatically for every
-// project listed in content/projects/index.js.
+// Projects: each project is a wide row (media + text), alternating sides,
+// then an honest "next window" row. Every project in content/projects/index.js
+// appears automatically, in that order.
 
 import { html, text, complete, clean } from '../lib/html.js';
-import { figure } from './figure.js';
-import { statusTag, arrow } from './glyphs.js';
+import { statusTag } from './glyphs.js';
+import { projectArt } from './project-art.js';
 
-export function projectCard(project, { featured = false } = {}) {
+function media(project) {
+  const c = project.cover;
+  if (c?.src) {
+    return html`<img src="${c.src}" alt="${c.alt || ''}" loading="lazy" decoding="async">`;
+  }
+  // No screenshot yet: a labelled line illustration, or a quiet title frame — never a fake screenshot.
+  const art = projectArt(project.slug);
+  if (art) return html`<div class="pmedia__art">${art}<span class="pmedia__cap">Illustration · screenshots coming soon</span></div>`;
+  return html`<div class="pmedia__empty" aria-hidden="true"><span>${project.title}</span></div>`;
+}
+
+// "GAGNEX | AVATAR SHOP" → keep the bar with the second half so a line never ends on "|".
+const titleParts = (t) => {
+  const [a, b] = t.split(' | ');
+  return b ? html`${a} <span class="nobr">| ${b}</span>` : t;
+};
+
+export function projectRow(project, i) {
   const href = `/projects/${project.slug}/`;
   const date = complete(project.date) ? clean(project.date) : '';
-  return html`<article class="project-card${featured ? ' project-card--featured' : ''}">
-    <a class="project-card__media" href="${href}" tabindex="-1" aria-hidden="true">${figure(project.cover, { ratio: '16 / 10' })}</a>
-    <div class="project-card__body">
-      <ul class="project-card__meta" aria-label="Project details">
-        <li>${statusTag(project.status)}</li>
-        <li class="project-card__cats">${project.categories.join(', ')}</li>
-        ${date ? html`<li class="project-card__date tabular">${date}</li>` : ''}
-      </ul>
-      <h3 class="project-card__title"><a href="${href}">${project.title}</a></h3>
-      <p class="project-card__summary">${text(project.summary)}</p>
-      <p class="project-card__more"><a href="${href}">Read case study<span class="visually-hidden">: ${project.title}</span>${arrow()}</a></p>
+  return html`<article class="prow${i % 2 ? ' prow--flip' : ''}" data-reveal>
+    <a class="pmedia" href="${href}" tabindex="-1" aria-hidden="true" data-light data-tilt>
+      ${media(project)}
+      ${project.cover?.caption && project.cover?.src ? html`<span class="pmedia__cap">${clean(project.cover.caption)}</span>` : ''}
+    </a>
+    <div class="prow__text">
+      <div class="prow__meta">${statusTag(project.status)}${date ? html`<span class="data">${date}</span>` : ''}</div>
+      <h3 class="prow__title"><a href="${href}">${titleParts(project.title)}</a></h3>
+      <p class="prow__summary">${text(project.summary)}</p>
+      <p class="prow__cats">${project.categories.join(', ')}</p>
+      <p class="prow__more"><a href="${href}">Read case study<span class="visually-hidden">: ${project.title}</span><span class="arrow" aria-hidden="true">→</span></a></p>
     </div>
   </article>`;
 }
@@ -27,18 +44,16 @@ export function projectCard(project, { featured = false } = {}) {
 export function projectsBody(site) {
   const visible = site.projects.filter((p) => !p.hidden);
   const featured = visible.find((p) => p.featured) || visible[0];
-  const rest = visible.filter((p) => p !== featured);
+  const ordered = [featured, ...visible.filter((p) => p !== featured)].filter(Boolean);
   const next = site.sections.projects.next;
-
   return html`<div class="projects">
-    ${featured ? projectCard(featured, { featured: true }) : ''}
-    <div class="projects__grid">
-      ${rest.map((p) => projectCard(p))}
-      <aside class="project-next" aria-label="Next project">
-        <div class="project-next__window" aria-hidden="true"></div>
-        <h3 class="project-next__title">${next.heading}</h3>
-        <p>${text(next.body)}</p>
-      </aside>
-    </div>
+    ${ordered.map((p, i) => projectRow(p, i))}
+    <aside class="pnext" aria-label="Next project" data-reveal>
+      <span class="pnext__window" aria-hidden="true"></span>
+      <div><h3 class="pnext__title">${next.heading}</h3><p>${text(next.body)}</p></div>
+    </aside>
   </div>`;
 }
+
+// Kept for other pages that may want a compact card.
+export const projectCard = projectRow;

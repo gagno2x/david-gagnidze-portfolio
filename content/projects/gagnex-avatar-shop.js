@@ -12,10 +12,10 @@ export default {
   featured: true,
 
   summary:
-    'An avatar shop I built in Roblox Studio, where players browse and buy outfits and accessories in aesthetic, Y2K and preppy styles.',
+    'A live avatar shop in Roblox. Players browse aesthetic, Y2K and preppy outfits, and what they buy goes to their Roblox inventory.',
 
   overview: [
-    'GAGNEX is a shop rather than a game. Players browse outfits and accessories, and what they buy goes into their Roblox inventory, so they can wear it in other experiences too. The catalogue is built around a few styles: aesthetic, Y2K and preppy. It runs on PC, mobile and tablet.',
+    'GAGNEX is a shop, not a game. Players browse outfits and accessories in three styles: aesthetic, Y2K and preppy. What they buy goes into their Roblox inventory. It runs on PC, mobile and tablet.',
     '[[TODO: one or two sentences on why you made it: to learn the catalog and purchase system, to earn Robux, or because you like avatar styling?]]',
   ],
 

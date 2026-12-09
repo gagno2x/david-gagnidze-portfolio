@@ -8,10 +8,10 @@ export default {
   featured: false,
 
   summary:
-    'A winter hangout map for Roblox, set in an old 1990s courtyard, with models and snow built in Blender.',
+    'A winter hangout map set in a 1990s courtyard. Players get their own apartments. I build the rusted props and the snow in Blender.',
 
   overview: [
-    "LanternRow is a hangout game: players meet in a snowy courtyard between old apartment blocks and get their own apartments in the main buildings. The look is the 1990s: rusted metal and worn surfaces. It's still in development. I'm building the environment, and another person is working on the roads.",
+    "LanternRow is a hangout game. Players meet in a snowy courtyard between old apartment blocks and get their own apartments in the buildings. The look is the 1990s: rusted metal, worn surfaces, dirty snow. It's still in development. I build the environment; another person does the roads.",
   ],
 
   role:

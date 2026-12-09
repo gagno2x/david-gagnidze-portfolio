@@ -1,18 +1,15 @@
-// Experience & leadership: a vertical timeline. Unknown dates show as "dates to confirm"
-// instead of being guessed.
+// Experience as "floors": full-width rows — role, organisation + place, period.
+// Unknown periods are left out (never guessed).
 
 import { html, text, filled, complete } from '../lib/html.js';
 
-// Unknown dates are simply left out (no guessed dates).
-const dateLabel = (d) => (complete(d) ? html`<p class="timeline__date tabular">${text(d)}</p>` : '');
-
 export function experienceBody(site) {
-  return html`<ol class="timeline">
-    ${site.experience.map((e) => html`<li class="timeline__item">
-      ${dateLabel(e.dates)}
-      <h3 class="timeline__title">${e.title}</h3>
-      <p class="timeline__org">${e.org}<span class="timeline__place">${e.place}</span></p>
-      ${filled(e.body) ? html`<p class="timeline__body">${text(e.body)}</p>` : ''}
+  return html`<ol class="floors">
+    ${site.experience.map((e) => html`<li class="floor" data-reveal>
+      <div class="floor__role"><h3>${e.title}</h3></div>
+      <p class="floor__org">${e.org}<span>${e.place}</span></p>
+      <p class="floor__when data">${complete(e.dates) ? text(e.dates) : ''}</p>
+      ${filled(e.body) ? html`<p class="floor__body">${text(e.body)}</p>` : ''}
     </li>`)}
   </ol>`;
 }

@@ -24,12 +24,23 @@ export function contactBody(site) {
   const c = site.contact;
   const f = c.fields;
   const p = site.profile;
-  return html`<div class="contact">
-    <p class="contact__nohello">${text(site.sections.contact.noHello)}</p>
+  return html`<div class="contact__aside" data-reveal>
+    <p class="contact__nohello voice">${text(site.sections.contact.noHello)}</p>
+    ${p.showEmailPublicly ? html`<div class="contact__email">
+      <a class="contact__address" href="mailto:${p.email}">${p.email}</a>
+      <button class="copy" type="button" data-copy="${p.email}" aria-label="Copy email address" hidden>
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" class="copy__icon"><rect x="6.5" y="6.5" width="10" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 13.5V4.5a2 2 0 0 1 2-2h7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" class="copy__done"><path d="M4 10.5 8 14.5 16 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="copy__label" aria-live="polite"></span>
+      </button>
+    </div>` : ''}
+  </div>
+  <div class="contact__formwrap" data-reveal>
     <form class="contact-form" action="mailto:${p.email}" method="post" enctype="text/plain" novalidate
       data-contact-form data-endpoint="${c.endpoint}" data-email="${p.email}"
       data-messages="${JSON.stringify({ ...c.validation, ...c.states, sending: c.buttons.sending, submit: c.buttons.submit })}">
       <p class="contact-form__notice" data-form-notice hidden>${c.notConnectedNote}</p>
+      <noscript><p class="contact-form__notice">Without JavaScript, pressing Send opens your email app with the message.</p></noscript>
       ${field('name', f.name)}
       ${field('email', f.email, { type: 'email' })}
       ${field('subject', f.subject, { extra: { maxlength: 150 } })}
@@ -44,6 +55,5 @@ export function contactBody(site) {
       </div>
       <div class="contact-form__status" role="status" aria-live="polite" tabindex="-1" hidden></div>
     </form>
-    ${p.showEmailPublicly ? html`<p class="contact__direct">Prefer email? Write to <a href="mailto:${p.email}">${p.email}</a>.</p>` : ''}
   </div>`;
 }

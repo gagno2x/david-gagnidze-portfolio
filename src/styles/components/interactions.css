@@ -1,0 +1,201 @@
+/* Interaction & motion layer: glass/3D buttons, tilt cards, reveals, page transitions.
+   Everything degrades to the static design without JS or with reduced motion. */
+
+/* Fine grain texture used on glass surfaces (inline SVG noise). */
+:root {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ── Page light that follows the pointer ───────────────────────────────────── */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: radial-gradient(520px circle at var(--px, -999px) var(--py, -999px), rgb(143 227 240 / 0.055), transparent 65%);
+  }
+  main, .site-footer { position: relative; z-index: 1; }
+}
+
+/* ── Glass + 3D buttons ─────────────────────────────────────────────────────── */
+.button {
+  --pull: translate(0, 0);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transform: var(--pull);
+  transition:
+    transform 380ms var(--spring),
+    box-shadow 260ms var(--ease-std),
+    background-color 260ms var(--ease-std),
+    color 260ms var(--ease-std);
+}
+.button::before,
+.button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+/* specular light following the pointer */
+.button::before {
+  z-index: -1;
+  background: radial-gradient(140px circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / 0.38), transparent 60%);
+  opacity: 0;
+  transition: opacity 260ms var(--ease-std);
+}
+.button:hover::before { opacity: 1; }
+/* grain + top sheen */
+.button::after {
+  z-index: -1;
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0) 48%),
+    var(--grain);
+  background-size: auto, 160px;
+  mix-blend-mode: soft-light;
+  opacity: 0.7;
+}
+
+/* Primary: amber glass "keycap" with depth */
+.button--primary {
+  background: linear-gradient(180deg, #F7C67C 0%, #F0B45E 45%, #E09E43 100%);
+  color: #1B1207;
+  border: 1px solid rgb(255 236 200 / 0.55);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -2px 0 rgb(120 70 20 / 0.35),
+    0 4px 0 #9A6427,
+    0 10px 24px -6px rgb(240 180 94 / 0.45),
+    0 18px 40px -18px rgb(0 0 0 / 0.8);
+}
+.button--primary:hover {
+  background: linear-gradient(180deg, #FBD192 0%, #F5BE6C 45%, #E6A54C 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    inset 0 -2px 0 rgb(120 70 20 / 0.35),
+    0 5px 0 #9A6427,
+    0 14px 32px -6px rgb(240 180 94 / 0.55),
+    0 22px 48px -18px rgb(0 0 0 / 0.8);
+}
+.button--primary:active,
+.button--primary.is-pressed {
+  transform: var(--pull) translateY(3px);
+  transition-duration: 90ms;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 -1px 0 rgb(120 70 20 / 0.35),
+    0 1px 0 #9A6427,
+    0 6px 14px -6px rgb(240 180 94 / 0.4);
+}
+
+/* Secondary: real glass — tinted ice, inner highlight, gradient edge, no keycap ledge */
+.button--glass,
+.button--quiet {
+  padding-inline: var(--s-6);
+  background:
+    linear-gradient(180deg, rgb(169 214 223 / 0.16), rgb(169 214 223 / 0.04) 55%, rgb(169 214 223 / 0.08));
+  backdrop-filter: blur(16px) saturate(1.6);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  color: var(--c-text);
+  text-decoration: none;
+  font-weight: var(--fw-ui);
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    inset 0 -1px 0 rgb(169 214 223 / 0.12),
+    inset 0 0 0 1px rgb(169 214 223 / 0.22),
+    0 10px 28px -12px rgb(0 0 0 / 0.75);
+}
+.button--glass::after,
+.button--quiet::after { opacity: 0.22; }
+/* curved reflection band across the top half */
+.button--glass > :first-child,
+.button--quiet > :first-child { position: relative; }
+.button--glass:hover,
+.button--quiet:hover {
+  color: var(--c-text);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.36),
+    inset 0 -1px 0 rgb(169 214 223 / 0.18),
+    inset 0 0 0 1px rgb(169 214 223 / 0.5),
+    0 0 0 4px var(--c-holo-soft),
+    0 14px 32px -12px rgb(0 0 0 / 0.8);
+}
+.button--glass:active,
+.button--quiet:active,
+.button--glass.is-pressed,
+.button--quiet.is-pressed { transform: var(--pull) scale(0.97); transition-duration: 90ms; }
+
+/* ── Tilt cards (project cards, diagrams, record blocks) ─────────────────────── */
+[data-tilt] {
+  --rx: 0deg; --ry: 0deg;
+  transform: perspective(1000px) rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style: preserve-3d;
+  transition: transform 520ms var(--ease-out);
+  will-change: transform;
+}
+[data-tilt]:hover { transition-duration: 160ms; }
+[data-tilt]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(420px circle at var(--sx, 50%) var(--sy, 0%), rgb(255 255 255 / 0.07), transparent 55%);
+  opacity: 0;
+  transition: opacity 300ms var(--ease-std);
+}
+[data-tilt]:hover::after { opacity: 1; }
+
+/* ── Reveal on scroll ─────────────────────────────────────────────────────────── */
+.motion [data-reveal] {
+  opacity: 0;
+  transform: translateY(26px) scale(0.985);
+  filter: blur(6px);
+  transition:
+    opacity 800ms var(--ease-out),
+    transform 900ms var(--ease-out),
+    filter 800ms var(--ease-out);
+  transition-delay: calc(var(--reveal-i, 0) * 80ms);
+}
+.motion [data-reveal].is-in { opacity: 1; transform: none; filter: none; }
+
+/* ── Links: animated underline ────────────────────────────────────────────────── */
+.project-card__more a, .case__links a, .case__crumbs a, .site-footer__links a {
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1px;
+  transition: background-size 380ms var(--ease-out), color 200ms var(--ease-std);
+  text-decoration: none;
+}
+.project-card__more a:hover, .case__links a:hover, .case__crumbs a:hover, .site-footer__links a:hover { background-size: 100% 1px; }
+
+/* ── Page-to-page transitions: turning a page ──────────────────────────────── */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(root) { animation-duration: 640ms; }
+  ::view-transition-image-pair(root) { isolation: auto; perspective: 1600px; }
+  ::view-transition-old(root) { animation: 460ms var(--ease-in-out) both page-out; transform-origin: left center; }
+  ::view-transition-new(root) { animation: 640ms var(--ease-out) 120ms both page-in; transform-origin: right center; }
+}
+@keyframes page-out { to { opacity: 0; transform: perspective(1600px) rotateY(9deg) translateX(-6%) scale(0.96); filter: brightness(0.6); } }
+@keyframes page-in { from { opacity: 0; transform: perspective(1600px) rotateY(-9deg) translateX(6%) scale(0.96); filter: brightness(0.6); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* Cards reveal with a wipe instead of a blur rise */
+.motion .prow[data-reveal], .motion .diagram[data-reveal], .motion .contact__formwrap[data-reveal] {
+  filter: none;
+  transform: translateY(18px);
+  clip-path: inset(0 0 100% 0 round var(--r-3));
+  transition: clip-path 1000ms var(--ease-out), transform 1000ms var(--ease-out), opacity 500ms var(--ease-std);
+  transition-delay: calc(var(--reveal-i, 0) * 80ms);
+}
+.motion .prow[data-reveal].is-in, .motion .diagram[data-reveal].is-in, .motion .contact__formwrap[data-reveal].is-in {
+  clip-path: inset(0 0 0 0 round 0);
+}
+/* blur rise only for headings and short text */
+.motion [data-reveal]:not(.section__title):not(.hero__title):not(.case__title):not(.prow):not(.diagram):not(.contact__formwrap) { filter: none; }
+
+@media print {
+  .motion [data-reveal] { opacity: 1 !important; transform: none !important; filter: none !important; clip-path: none !important; }
+  .site-nav, .stair, .holo canvas { display: none !important; }
+}

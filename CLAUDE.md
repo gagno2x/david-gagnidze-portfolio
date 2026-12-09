@@ -6,7 +6,8 @@ and it will keep growing. Read this file before changing anything.
 ## Ground rules
 1. **Change only what was asked.** Do not redesign, reword or reorganise unrelated sections.
 2. **Never delete content** (projects, awards, text) unless David explicitly asks.
-3. **Preserve the visual identity** ("Courtyard at Dusk", lit-window motif) unless a redesign is requested.
+3. **Preserve the visual identity** ("Courtyard, projected": hologram of the LanternRow block, cool projection +
+   warm amber windows, Schibsted Grotesk / Newsreader Italic / Geist Mono) unless a redesign is requested.
    If a requested change would affect other parts of the site, explain why before making it.
 4. **Never invent facts** — dates, results, skills, responsibilities, stats. Missing facts are written
    as `[[TODO: ...]]` in content files; they show on the site as a highlighted "To add:" mark.
@@ -30,7 +31,10 @@ and it will keep growing. Read this file before changing anything.
 | Components (HTML templates) | `src/components/*.js` |
 | Component styles | `src/styles/components/*.css` |
 | Pages | `src/pages/home.js` (section order), `project.js` (case studies), `not-found.js` |
-| Browser JS (menu, form, current section) | `src/scripts/main.js` |
+| Browser JS (menu, form, current section, clock, copy) | `src/scripts/main.js` |
+| Motion layer (reveals, glass buttons, tilt, page light) | `src/scripts/interactions.js` + `src/styles/components/interactions.css` |
+| Hero hologram (WebGL2) + poster fallback | `src/scripts/hologram.js`, `src/components/hologram.js`, `src/styles/components/hologram.css` |
+| Skill diagrams (orbit, where-used map) | `src/components/skill-diagrams.js` + `diagrams.css` |
 | Contact-form backend | `api/contact.js` (Vercel function, Resend) |
 | Images | `public/images/projects/<slug>/`, `public/images/achievements/`, `public/images/certificates/` |
 | Documents (CV PDF) | `public/docs/` |

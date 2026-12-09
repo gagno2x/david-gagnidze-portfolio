@@ -1,0 +1,38 @@
+/* Sticky "stairwell" section index, desktop ≥ 1200px only */
+.stair { display: none; }
+@media (min-width: 1200px) {
+  .stair {
+    display: block;
+    position: fixed;
+    right: clamp(12px, 1.6vw, 28px);
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 40;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-3) var(--ease-std);
+  }
+  .stair.is-visible, .stair:focus-within { opacity: 1; pointer-events: auto; }
+  .stair ul { list-style: none; padding: 0; display: grid; gap: 2px; }
+  .stair a { position: relative; display: grid; place-items: center; width: 44px; height: 30px; }
+  .stair__win { width: 10px; height: 13px; border-radius: 1px; background: var(--c-window); border: 1px solid var(--c-window-edge); transition: background-color var(--dur-3), border-color var(--dur-3), transform 300ms var(--spring); }
+  .stair a:hover .stair__win, .stair a:focus-visible .stair__win { transform: scale(1.25); border-color: var(--c-holo); }
+  .stair a[aria-current="true"] .stair__win { background: var(--c-accent); border-color: #F7C985; box-shadow: 0 0 12px rgb(242 182 97 / 0.45); }
+  .stair__label {
+    position: absolute; right: 44px; top: 50%;
+    transform: translate(6px, -50%);
+    padding: 0.25em 0.7em;
+    border-radius: var(--r-1);
+    background: var(--c-surface);
+    border: 1px solid var(--c-line);
+    color: var(--c-text);
+    font-size: var(--fs-meta); font-weight: 500;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-2), transform var(--dur-2) var(--ease-out);
+  }
+  .stair a:hover .stair__label, .stair a:focus-visible .stair__label { opacity: 1; transform: translate(0, -50%); }
+}
+
+.stair[hidden] { display: none !important; }

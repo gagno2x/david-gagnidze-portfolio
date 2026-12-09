@@ -1,11 +1,12 @@
 /* Self-hosted fonts (SIL Open Font License — see public/fonts/OFL-*.txt).
-   Subset to Latin to keep downloads small. To change fonts: add files to
-   public/fonts/, update these rules, then update --font-* in tokens.css. */
+   Schibsted Grotesk: display, headings, UI and body. Newsreader Italic: the "voice"
+   (ledes, quotes). Geist Mono: data only (time, coordinates, dates).
+   To change fonts: add files to public/fonts/, update these rules and --font-* in tokens.css. */
 
 @font-face {
-  font-family: "Newsreader";
-  src: url("/fonts/newsreader-var.woff") format("woff");
-  font-weight: 400 600;
+  font-family: "Schibsted Grotesk";
+  src: url("/fonts/schibsted-grotesk-var.woff") format("woff");
+  font-weight: 400 900;
   font-style: normal;
   font-display: swap;
 }
@@ -17,9 +18,17 @@
   font-display: swap;
 }
 @font-face {
-  font-family: "Hanken Grotesk";
-  src: url("/fonts/hanken-grotesk-var.woff") format("woff");
+  font-family: "Geist Mono";
+  src: url("/fonts/geist-mono-var.woff") format("woff");
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
+}
+/* Metric-matched fallback to avoid layout jump while the web font loads */
+@font-face {
+  font-family: "Schibsted Fallback";
+  src: local("Arial");
+  size-adjust: 103%;
+  ascent-override: 96%;
+  descent-override: 26%;
 }

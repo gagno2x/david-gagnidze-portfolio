@@ -1,0 +1,226 @@
+/* Hero hologram: WebGL canvas over an SVG poster, plus three real link labels.
+   The poster is the no-JS / no-WebGL / saveData view; the canvas cross-fades in over it. */
+
+.holo {
+  position: relative;
+  width: 100%;
+  container-type: inline-size;
+}
+
+.holo__stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+}
+.holo-p { display: block; width: 100%; height: auto; }
+.holo__stage > .holo-p,
+.holo__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.holo__canvas { opacity: 0; transition: opacity 400ms var(--ease-std); }
+.holo__stage > .holo-p { transition: opacity 400ms var(--ease-std); }
+.holo.is-live .holo__canvas { opacity: 1; }
+.holo.is-live .holo__stage > .holo-p { opacity: 0; }
+
+/* ── Poster (inline SVG; same pose as the WebGL model) ─────────────────────────── */
+.holo-p { overflow: visible; }
+.holo-p__lines path {
+  fill: none;
+  stroke: var(--holo-line, var(--c-holo));
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.holo-p__beam-stop { stop-color: var(--holo-line, var(--c-holo)); }
+.holo-p__win {
+  fill: var(--holo-line, var(--c-holo));
+  fill-opacity: 0.04;
+  stroke: var(--holo-line, var(--c-holo));
+  stroke-opacity: 0.3;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.holo-p__win--back { fill-opacity: 0.015; stroke-opacity: 0.11; }
+.holo-p__win--ambient,
+.holo-p__win--lit { fill: var(--holo-window-lit, var(--c-accent)); stroke: none; }
+.holo-p__win--ambient { fill-opacity: 0.46; }
+.holo-p__win--lit { fill-opacity: 0.92; }
+.holo-p--dark .holo-p__win--lit { fill-opacity: 0.8; }
+.holo-p--dark .holo-p__win--lit.holo-p__win--back { fill-opacity: 0.1; }
+.holo-p__win--missing {
+  fill: var(--holo-window-off, var(--c-window));
+  fill-opacity: 1;
+  stroke-opacity: 0.6;
+  stroke-dasharray: 3 3;
+}
+.holo-p__mullion {
+  fill: none;
+  stroke: var(--c-bg);
+  stroke-opacity: 0.55;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.holo-p__lamp { fill: var(--holo-window-lit, var(--c-accent)); }
+.holo-p__lamp-halo { fill: var(--holo-window-lit, var(--c-accent)); fill-opacity: 0.12; }
+
+/* ── Link labels: window hit area + leader line + label (desktop: on the model) ── */
+.holo__links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.holo__link {
+  display: inline-flex;
+  align-items: center;
+  color: var(--c-text);
+  font-weight: var(--fw-ui, 600);
+  font-size: var(--fs-small);
+  line-height: 1.2;
+  text-decoration: none;
+}
+.holo__label { position: relative; }
+.holo__more {
+  color: var(--c-muted);
+  font-weight: 400;
+}
+
+@media (min-width: 720px) {
+  .holo__links {
+    position: absolute;
+    inset: 0 0 auto 0;
+    aspect-ratio: 1 / 1;
+    pointer-events: none;
+  }
+  .holo__link {
+    position: absolute;
+    left: calc(var(--x) * 1%);
+    top: calc(var(--y) * 1%);
+    transform: translateY(-50%);
+    pointer-events: auto;
+    padding-block: var(--s-2);
+    will-change: transform;
+  }
+  .holo.is-live .holo__link { left: 0; top: 0; }
+  .holo__hit {
+    flex: none;
+    width: calc(var(--ww) * 1cqw);
+    height: calc(var(--wh) * 1cqw);
+    margin-left: calc(var(--ww) * -0.5cqw);
+    border-radius: var(--r-1);
+  }
+  .holo__leader {
+    flex: none;
+    width: clamp(2.75rem, 9cqw, 4.5rem);
+    height: 1px;
+    margin-inline: var(--s-2);
+    background: linear-gradient(to right, transparent, var(--c-holo-soft, rgb(169 214 223 / 0.1)) 12%, var(--holo-line, var(--c-holo)));
+    opacity: 0.6;
+    transition: opacity var(--dur-2) var(--ease-std);
+  }
+  .holo__label {
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.28em;
+    transition: text-decoration-color var(--dur-2) var(--ease-std);
+    white-space: nowrap;
+  }
+  /* longer description appears under the label on hover/focus; no layout shift */
+  .holo__more {
+    position: absolute;
+    left: 0;
+    top: calc(100% + var(--s-1));
+    width: max-content;
+    max-width: 15ch;
+    white-space: normal;
+    text-wrap: balance;
+    font-size: var(--fs-data);
+    font-family: var(--font-data);
+    line-height: 1.35;
+    opacity: 0;
+    transform: translateY(-2px);
+    transition: opacity var(--dur-2) var(--ease-std), transform var(--dur-2) var(--ease-out);
+    pointer-events: none;
+  }
+  .holo__sep {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .holo__link:hover .holo__label,
+  .holo__link:focus-visible .holo__label { text-decoration-color: var(--c-accent); text-decoration-thickness: 2px; }
+  .holo__link:hover .holo__leader,
+  .holo__link:focus-visible .holo__leader { opacity: 1; }
+  .holo__link:hover .holo__more,
+  .holo__link:focus-visible .holo__more { opacity: 1; transform: none; }
+  .holo__link:focus-visible { outline: none; }
+  .holo__link:focus-visible .holo__label { outline: 2px solid var(--c-focus, var(--c-accent)); outline-offset: 4px; border-radius: 2px; }
+  .holo__link:focus-visible .holo__hit { outline: 1px solid var(--c-focus, var(--c-accent)); outline-offset: 3px; }
+
+  .holo__hint {
+    position: absolute;
+    left: 0; right: 0;
+    bottom: 1.5%;
+  }
+}
+
+.holo__hint {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: var(--fs-meta);
+  color: var(--c-faint);
+  pointer-events: none;
+}
+
+/* ── Phones: full-bleed stage, links become a row of 44px chips under it ─────── */
+@media (max-width: 719.98px) {
+  .holo__stage { aspect-ratio: 1 / 1.05; max-height: 440px; }
+  .holo__links {
+    display: flex;
+    gap: var(--s-2);
+    padding-inline: var(--gutter);
+    margin-top: var(--s-3);
+  }
+  .holo__links li { flex: 1 1 auto; min-width: 0; }
+  .holo__link {
+    transform: none !important;
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: var(--s-2);
+    font-size: var(--fs-meta);
+    border: var(--border-strong, 1px solid var(--c-line-strong));
+    border-radius: var(--r-2);
+    background: var(--c-surface);
+  }
+  .holo__link:active { background: var(--c-surface-2); }
+  .holo__hit {
+    flex: none;
+    width: 8px; height: 11px;
+    border-radius: 1px;
+    background: var(--holo-window-lit, var(--c-accent));
+  }
+  .holo__leader { display: none; }
+  .holo__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .holo__more {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .holo__hint { margin-top: var(--s-3); padding-inline: var(--gutter); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holo__canvas, .holo-p, .holo__leader, .holo__label, .holo__more { transition: none; }
+}
+
+@media (min-width: 720px) and (max-width: 1180px) { .holo__more { left: auto; right: 0; text-align: right; } }
