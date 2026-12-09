@@ -2,6 +2,13 @@
 
 All notable changes to the portfolio. Newest first.
 
+## 1.2.0 — December 2026
+- Links: Telegram, Discord profile; community cards for GagneXx (Roblox), GagneXx and GeoTown (Discord).
+- Skill levels shown as a 4-stop track (Explored → Use regularly) with an animated fill and a scale legend.
+- Ambient background: slow projector-light aurora + drifting dust that parts around the pointer.
+- Smoother, more transparent glass buttons (eased pointer light, soft press), gliding nav pill, link cards.
+- Detail pass: status pills, section hairlines, row hovers.
+
 ## 1.1.0 — December 2026
 - New direction "Courtyard, projected": WebGL2 hologram of the LanternRow block in the hero
   (pointer tilt, windows light near the cursor, lit windows are links; SVG poster fallback).

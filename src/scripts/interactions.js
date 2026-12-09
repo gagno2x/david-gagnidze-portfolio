@@ -57,25 +57,65 @@ if (!reduce && 'IntersectionObserver' in window) {
   }
 }
 
-/* Light that follows the pointer on buttons + magnetic pull -------------------- */
-if (finePointer) {
-  for (const btn of $$('.button')) {
-    btn.addEventListener('pointermove', (e) => {
-      const r = btn.getBoundingClientRect();
-      const x = e.clientX - r.left, y = e.clientY - r.top;
-      btn.style.setProperty('--mx', `${x}px`);
-      btn.style.setProperty('--my', `${y}px`);
-      if (!reduce) btn.style.setProperty('--pull', `translate(${(x / r.width - 0.5) * 6}px, ${(y / r.height - 0.5) * 5}px)`);
-    });
-    btn.addEventListener('pointerleave', () => btn.style.setProperty('--pull', 'translate(0, 0)'));
+/* Light that follows the pointer — eased, so it glides instead of jumping ------------ */
+// Each element keeps a target (where the pointer is) and a current position that moves
+// a fraction of the way every frame. One shared rAF loop drives all of them.
+const glides = new Set();
+let glideRaf = 0;
+function glideLoop() {
+  glideRaf = 0;
+  for (const g of glides) {
+    g.x += (g.tx - g.x) * 0.14;
+    g.y += (g.ty - g.y) * 0.14;
+    g.el.style.setProperty('--mx', `${g.x.toFixed(1)}px`);
+    g.el.style.setProperty('--my', `${g.y.toFixed(1)}px`);
+    if (Math.abs(g.tx - g.x) < 0.3 && Math.abs(g.ty - g.y) < 0.3) glides.delete(g);
   }
+  if (glides.size) glideRaf = requestAnimationFrame(glideLoop);
+}
+function glide(el, pull = 0) {
+  const g = { el, x: 0, y: 0, tx: 0, ty: 0 };
+  el.addEventListener('pointerenter', (e) => {
+    const r = el.getBoundingClientRect();
+    g.x = g.tx = e.clientX - r.left; g.y = g.ty = e.clientY - r.top;
+  });
+  el.addEventListener('pointermove', (e) => {
+    const r = el.getBoundingClientRect();
+    g.tx = e.clientX - r.left; g.ty = e.clientY - r.top;
+    if (pull && !reduce) {
+      el.style.setProperty('--pull-x', `${((g.tx / r.width) - 0.5) * pull}px`);
+      el.style.setProperty('--pull-y', `${((g.ty / r.height) - 0.5) * pull * 0.6}px`);
+    }
+    glides.add(g);
+    if (!glideRaf) glideRaf = requestAnimationFrame(glideLoop);
+  });
+  el.addEventListener('pointerleave', () => {
+    el.style.setProperty('--pull-x', '0px');
+    el.style.setProperty('--pull-y', '0px');
+  });
+}
 
-  for (const el of $$('[data-light]')) {
-    el.addEventListener('pointermove', (e) => {
-      const r = el.getBoundingClientRect();
-      el.style.setProperty('--mx', `${e.clientX - r.left}px`);
-      el.style.setProperty('--my', `${e.clientY - r.top}px`);
-    });
+if (finePointer) {
+  for (const btn of $$('.button')) glide(btn, 6);
+  for (const el of $$('[data-light]')) glide(el);
+
+  /* Nav: a glass pill glides between links */
+  const list = document.querySelector('.site-nav__list');
+  if (list && matchMedia('(min-width: 860px)').matches) {
+    const pill = document.createElement('span');
+    pill.className = 'nav-pill';
+    pill.setAttribute('aria-hidden', 'true');
+    list.prepend(pill);
+    const moveTo = (a) => {
+      const lr = list.getBoundingClientRect(), r = a.getBoundingClientRect();
+      pill.style.width = `${r.width}px`;
+      pill.style.transform = `translateX(${r.left - lr.left}px)`;
+      list.classList.add('has-pill');
+    };
+    list.addEventListener('pointerover', (e) => { const a = e.target.closest('a'); if (a) moveTo(a); });
+    list.addEventListener('focusin', (e) => { const a = e.target.closest('a'); if (a) moveTo(a); });
+    list.addEventListener('pointerleave', () => list.classList.remove('has-pill'));
+    list.addEventListener('focusout', () => list.classList.remove('has-pill'));
   }
 
   /* 3D tilt cards ---------------------------------------------------------------- */

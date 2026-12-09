@@ -115,6 +115,16 @@ for (const btn of $$('[data-copy]')) {
   }
 }
 
+/* 3e. Ambient background (dust in the projector light) ------------------------------ */
+{
+  const dust = $('.ambient__dust');
+  const saveData = navigator.connection?.saveData;
+  if (dust && !saveData) {
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 300));
+    idle(() => import('./ambient.js').then(({ mountAmbient }) => mountAmbient(dust)).catch(() => {}));
+  }
+}
+
 /* 3d. Hologram ------------------------------------------------------------------------ */
 const holoRoots = $$('[data-hologram]');
 if (holoRoots.length) {

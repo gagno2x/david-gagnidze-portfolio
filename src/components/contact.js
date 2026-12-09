@@ -5,6 +5,7 @@
 //     offers the email app with the message already filled in.
 
 import { html, text } from '../lib/html.js';
+import { socialCards } from './links.js';
 
 const field = (name, f, { type = 'text', textarea = false, required = true, extra = {} } = {}) => {
   const id = `cf-${name}`;
@@ -34,6 +35,7 @@ export function contactBody(site) {
         <span class="copy__label" aria-live="polite"></span>
       </button>
     </div>` : ''}
+    ${socialCards(site, { className: 'contact__links' })}
   </div>
   <div class="contact__formwrap" data-reveal>
     <form class="contact-form" action="mailto:${p.email}" method="post" enctype="text/plain" novalidate

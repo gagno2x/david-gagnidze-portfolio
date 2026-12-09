@@ -20,7 +20,9 @@ and it will keep growing. Read this file before changing anything.
 ## Where things live
 | What | Where |
 |---|---|
-| Bio, hero text, email, social links, CV link | `content/profile.js` |
+| Bio, hero text, email, social links, communities, CV link | `content/profile.js` |
+| Link/community cards + line icons | `src/components/links.js` + `links.css` |
+| Ambient background (aurora + dust) | `src/scripts/ambient.js` + `ambient.css` |
 | Projects (one file each) + their order | `content/projects/*.js`, `content/projects/index.js` |
 | New project template | `content/projects/_template.js` |
 | Skills, experience, education, awards, courses, languages, interests | `content/record.js` |

@@ -38,10 +38,22 @@ export default {
   // The phone number is intentionally NOT stored here, so it can never be published by accident.
 
   // Links appear on the site only once href is a real URL (starts with https://).
+  // `kind` picks the small line icon; `handle` is the text shown under the name.
   socials: [
-    { label: 'GitHub', href: '' },   // e.g. https://github.com/your-name
-    { label: 'LinkedIn', href: '' }, // e.g. https://www.linkedin.com/in/your-name
+    { label: 'Telegram', kind: 'telegram', handle: '@GAGNO0', href: 'https://t.me/GAGNO0' },
+    { label: 'Discord', kind: 'discord', handle: 'Message me', href: 'https://discord.com/users/1400071846111740054' },
+    { label: 'GitHub', kind: 'github', handle: 'gagno2x', href: '' }, // e.g. https://github.com/gagno2x (empty until there are public projects)
+    { label: 'LinkedIn', kind: 'linkedin', handle: '', href: '' },
   ],
+
+  // Communities I run or am part of. Shown as cards in Experience and Contact.
+  // Member counts are left out on purpose: they change, and the links show the live number.
+  communities: [
+    { name: 'GagneXx', platform: 'Roblox community', kind: 'roblox', href: 'https://www.roblox.com/share/g/344430679', note: '[[TODO: your role in the Roblox community]]' },
+    { name: 'GagneXx', platform: 'Discord server', kind: 'discord', href: 'https://discord.gg/xHDt34dDv', note: '' },
+    { name: 'GeoTown', platform: 'Discord server, Minecraft', kind: 'discord', href: 'https://discord.gg/uqaBqMBUj', note: 'A Minecraft survival multiplayer community with 700+ members.' },
+  ],
+
 
   // Optional downloadable CV. Put the PDF in public/docs/ and set the path, e.g. '/docs/David-Gagnidze-CV.pdf'.
   cv: '',

@@ -44,6 +44,7 @@ export function layout(site, { title, description, path = '/', body, home = fals
   <script type="module" src="/assets/main.js"></script>
 </head>
 <body class="${home ? 'page-home' : 'page-inner'}">
+  <div class="ambient" aria-hidden="true"><div class="ambient__aurora"></div><canvas class="ambient__dust"></canvas></div>
   <a class="skip-link" href="#main">Skip to content</a>
   ${nav(site, { home })}
   ${home ? stairIndex(site) : ''}

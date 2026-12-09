@@ -2,6 +2,7 @@
 // Unknown periods are left out (never guessed).
 
 import { html, text, filled, complete } from '../lib/html.js';
+import { communityCards } from './links.js';
 
 export function experienceBody(site) {
   return html`<ol class="floors">
@@ -11,5 +12,6 @@ export function experienceBody(site) {
       <p class="floor__when data">${complete(e.dates) ? text(e.dates) : ''}</p>
       ${filled(e.body) ? html`<p class="floor__body">${text(e.body)}</p>` : ''}
     </li>`)}
-  </ol>`;
+  </ol>
+  ${site.profile.communities?.length ? html`<div class="communities" data-reveal><h3 class="communities__title">Communities</h3>${communityCards(site)}</div>` : ''}`;
 }

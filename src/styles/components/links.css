@@ -1,0 +1,174 @@
+/* Social + community link cards, skill level track, level scale */
+
+/* ── Link cards ─────────────────────────────────────────────────────────────── */
+.links { list-style: none; padding: 0; display: grid; gap: var(--s-3); }
+.links--communities { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.contact__links { margin-top: var(--s-6); grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); }
+
+.lcard {
+  --mx: 50%; --my: 50%;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  min-height: 64px;
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-3);
+  color: var(--c-text);
+  text-decoration: none;
+  background: linear-gradient(180deg, rgb(169 214 223 / 0.07), rgb(169 214 223 / 0.02));
+  box-shadow: inset 0 0 0 1px rgb(169 214 223 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  backdrop-filter: blur(12px) saturate(1.3);
+  -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  overflow: hidden;
+  transition:
+    box-shadow 600ms var(--ease-out),
+    transform 600ms var(--ease-out),
+    background-color 600ms var(--ease-out);
+}
+.lcard::before {
+  content: "";
+  position: absolute; inset: 0; z-index: -1;
+  background: radial-gradient(220px circle at var(--mx) var(--my), rgb(169 214 223 / 0.16), transparent 65%);
+  opacity: 0;
+  transition: opacity 600ms var(--ease-out);
+}
+.lcard:hover, .lcard:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: inset 0 0 0 1px rgb(169 214 223 / 0.38), inset 0 1px 0 rgb(255 255 255 / 0.12), 0 18px 40px -22px rgb(0 0 0 / 0.9);
+}
+.lcard:hover::before, .lcard:focus-visible::before { opacity: 1; }
+.lcard:active { transform: translateY(0) scale(0.985); transition-duration: 160ms; }
+
+.lcard__icon {
+  flex: none;
+  display: grid; place-items: center;
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  color: var(--c-holo);
+  background: radial-gradient(circle at 30% 25%, rgb(169 214 223 / 0.18), rgb(169 214 223 / 0.04));
+  box-shadow: inset 0 0 0 1px rgb(169 214 223 / 0.2);
+  transition: color 600ms var(--ease-out), transform 700ms var(--ease-out);
+}
+.lcard:hover .lcard__icon { color: var(--c-accent); transform: rotate(-6deg) scale(1.06); }
+.lcard__text { display: grid; gap: 1px; min-width: 0; flex: 1; }
+.lcard__name { font-weight: var(--fw-ui); letter-spacing: -0.005em; }
+.lcard__handle { color: var(--c-faint); font-size: var(--fs-meta); }
+.lcard__note { color: var(--c-muted); font-size: var(--fs-meta); margin-top: var(--s-1); }
+.lcard__arrow { flex: none; width: 16px; height: 16px; color: var(--c-faint); opacity: 0.6; transform: translate(-4px, 4px); transition: transform 600ms var(--ease-out), opacity 600ms var(--ease-out), color 600ms; }
+.lcard:hover .lcard__arrow { transform: none; opacity: 1; color: var(--c-accent); }
+
+.communities { margin-top: var(--s-7); }
+.communities__title { font-size: var(--fs-h4); margin-bottom: var(--s-4); }
+
+/* ── Skill level track ───────────────────────────────────────────────────────── */
+.lvl { display: inline-flex; align-items: center; gap: var(--s-3); font-size: var(--fs-meta); color: var(--c-muted); }
+.lvl__track {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 84px;
+  height: 12px;
+}
+.lvl__track::before {            /* the rail */
+  content: "";
+  position: absolute; left: 3px; right: 3px; top: 50%;
+  height: 1px;
+  background: rgb(169 214 223 / 0.22);
+}
+.lvl__fill {                      /* lit part of the rail, up to the current stop */
+  position: absolute; left: 3px; top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  width: calc((100% - 6px) * (var(--lvl) - 1) / 3);
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgb(169 214 223 / 0.5), var(--c-accent));
+  transform-origin: left center;
+}
+.lvl__track i {
+  position: relative;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--c-bg);
+  box-shadow: inset 0 0 0 1px rgb(169 214 223 / 0.35);
+}
+.lvl__track i.on { background: rgb(169 214 223 / 0.75); box-shadow: none; }
+.lvl__track i.now {
+  background: var(--c-accent);
+  box-shadow: 0 0 0 3px rgb(242 182 97 / 0.18), 0 0 12px rgb(242 182 97 / 0.6);
+}
+.lvl__text { white-space: nowrap; }
+.skill:hover .lvl__track i.now { box-shadow: 0 0 0 5px rgb(242 182 97 / 0.16), 0 0 16px rgb(242 182 97 / 0.7); }
+.lvl__track i.now { transition: box-shadow 600ms var(--ease-out); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .motion .skill-group[data-reveal] .lvl__fill { transform: scaleX(0); transition: transform 1100ms var(--ease-out) 250ms; }
+  .motion .skill-group[data-reveal].is-in .lvl__fill { transform: scaleX(1); }
+  .motion .skill-group[data-reveal] .lvl__track i { opacity: 0.3; transition: opacity 500ms var(--ease-out), box-shadow 600ms var(--ease-out); }
+  .motion .skill-group[data-reveal].is-in .lvl__track i { opacity: 1; }
+  .motion .skill-group[data-reveal].is-in .lvl__track i:nth-child(3) { transition-delay: 350ms; }
+  .motion .skill-group[data-reveal].is-in .lvl__track i:nth-child(4) { transition-delay: 550ms; }
+  .motion .skill-group[data-reveal].is-in .lvl__track i:nth-child(5) { transition-delay: 750ms; }
+}
+
+/* ── The scale legend ────────────────────────────────────────────────────────── */
+.scale { margin-bottom: var(--s-8); }
+.scale__title { color: var(--c-faint); font-size: var(--fs-meta); margin-bottom: var(--s-4); }
+.scale__stops {
+  position: relative;
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-5);
+}
+.scale__stops::before {
+  content: "";
+  position: absolute; left: 6px; right: 6px; top: 6px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgb(169 214 223 / 0.25), rgb(169 214 223 / 0.55) 55%, var(--c-accent));
+}
+.scale__stops li { position: relative; display: grid; gap: var(--s-1); padding-top: var(--s-5); }
+.scale__dot {
+  position: absolute; top: 0; left: 0;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--c-bg);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c-holo) calc(40% + var(--i) * 15%), var(--c-accent) calc(var(--i) * 20%));
+}
+.scale__stops li:last-child .scale__dot { background: var(--c-accent); box-shadow: 0 0 14px rgb(242 182 97 / 0.6); }
+.scale__name { font-weight: var(--fw-ui); }
+.scale__desc { color: var(--c-faint); font-size: var(--fs-meta); }
+@media (max-width: 700px) {
+  .scale__stops { grid-template-columns: 1fr 1fr; row-gap: var(--s-5); }
+  .scale__stops::before { display: none; }
+}
+
+/* ── Status pill (projects, case pages) ──────────────────────────────────────── */
+.tag--status {
+  gap: 0.5em;
+  padding: 0.3em 0.75em 0.3em 0.6em;
+  border: 0;
+  border-radius: 999px;
+  color: var(--c-text);
+  font-weight: var(--fw-ui);
+  background: linear-gradient(180deg, rgb(169 214 223 / 0.1), rgb(169 214 223 / 0.03));
+  box-shadow: inset 0 0 0 1px rgb(169 214 223 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+.tag--live { color: var(--c-accent); box-shadow: inset 0 0 0 1px rgb(242 182 97 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.08); background: linear-gradient(180deg, rgb(242 182 97 / 0.12), rgb(242 182 97 / 0.03)); }
+@media (prefers-reduced-motion: no-preference) {
+  .tag--live .glyph rect:first-child { animation: live-glow 2.8s var(--ease-in-out) infinite; }
+}
+@keyframes live-glow { 50% { opacity: 0.45; } }
+
+/* ── Small details ───────────────────────────────────────────────────────────── */
+.prow__cats { letter-spacing: 0.01em; }
+.section__slab { background: linear-gradient(90deg, rgb(169 214 223 / 0.35), var(--c-line) 30%, var(--c-line) 70%, transparent); }
+.hero__data li { position: relative; }
+.ledger__row, .skill, .floor { transition: background-color 700ms var(--ease-out, ease); }
+.skill:hover { background: linear-gradient(90deg, var(--c-holo-faint), transparent 80%); }
+.ledger__row:hover { background: linear-gradient(90deg, var(--c-holo-faint), transparent 80%); }
+.links--communities .lcard { height: 100%; align-items: flex-start; padding-block: var(--s-4); }
+.links--communities li { display: grid; }

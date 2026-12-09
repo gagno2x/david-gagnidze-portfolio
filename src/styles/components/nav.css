@@ -38,7 +38,7 @@
 
 .site-nav__list {
   display: flex;
-  gap: clamp(var(--s-4), 2vw, var(--s-6));
+  gap: clamp(var(--s-1), 0.6vw, var(--s-3));
   list-style: none;
   padding: 0;
 }
