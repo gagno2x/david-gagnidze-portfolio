@@ -54,11 +54,12 @@ export default {
   ],
 
   // Communities I run or am part of. Shown as cards in Experience and Contact.
+  // `kind` = platform (small corner badge), `badge` = the community's own mark on the tile (gagnex, geotown).
   // Member counts are left out on purpose: they change, and the links show the live number.
   communities: [
-    { name: 'GagneXx', platform: 'Roblox community', kind: 'roblox', href: 'https://www.roblox.com/share/g/344430679', note: '[[TODO: your role in the Roblox community]]' },
-    { name: 'GagneXx', platform: 'Discord server', kind: 'discord', href: 'https://discord.gg/xHDt34dDv', note: '' },
-    { name: 'GeoTown', platform: 'Discord server, Minecraft', kind: 'discord', href: 'https://discord.gg/uqaBqMBUj', note: 'A Minecraft survival multiplayer community with 700+ members.' },
+    { name: 'GagneXx', platform: 'Roblox community', kind: 'roblox', badge: 'gagnex', href: 'https://www.roblox.com/share/g/344430679', note: '[[TODO: your role in the Roblox community]]' },
+    { name: 'GagneXx', platform: 'Discord server', kind: 'discord', badge: 'gagnex', href: 'https://discord.gg/xHDt34dDv', note: '' },
+    { name: 'GeoTown', platform: 'Discord server, Minecraft', kind: 'discord', badge: 'geotown', href: 'https://discord.gg/uqaBqMBUj', note: 'A Minecraft survival multiplayer community with 700+ members.' },
   ],
 
 

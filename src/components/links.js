@@ -13,6 +13,23 @@ const ICONS = {
   arrow: '<path d="M7 17 17 7M9 7h8v8"/>',
 };
 
+// Filled glyphs for the 3D icon tiles (white on a brand-coloured tile; see sea.css).
+const GLYPHS = {
+  telegram: '<path d="M20.4 4.3 3.6 10.8c-1.1.4-1.1 1.1-.2 1.4l4.3 1.3 1.6 5c.2.6.4.8.8.8s.6-.2.9-.5l2.1-2 4.4 3.2c.8.4 1.4.2 1.6-.8l2.9-13.5c.3-1.2-.4-1.7-1.6-1.4Zm-2.9 3.2-7.4 6.7-.3 3-1.3-4.2 8.6-5.4c.4-.3.7-.2.4-.1Z"/>',
+  discord: '<path fill-rule="evenodd" d="M7.2 6.2c1.5-.7 3.1-1 4.8-1s3.3.3 4.8 1c1.8 2.7 2.8 5.6 2.7 9.4-1.4 1.1-3 1.9-4.6 2.4l-1-1.6c.6-.2 1.2-.5 1.7-.8l-.4-.3a11 11 0 0 1-6.4 0l-.4.3c.5.3 1.1.6 1.7.8l-1 1.6c-1.6-.5-3.2-1.3-4.6-2.4-.1-3.8.9-6.7 2.7-9.4ZM9.4 11.1a1.5 1.6 0 1 0 0 3.2 1.5 1.6 0 0 0 0-3.2Zm5.2 0a1.5 1.6 0 1 0 0 3.2 1.5 1.6 0 0 0 0-3.2Z"/>',
+  roblox: '<path fill-rule="evenodd" d="M6.52 2.1 21.9 6.52 17.48 21.9 2.1 17.48ZM10.42 9.16 14.84 10.42 13.58 14.84 9.16 13.58Z"/>',
+  github: '<path d="M12 2.8a9.4 9.4 0 0 0-3 18.3c.5.1.6-.2.6-.5v-1.7c-2.6.6-3.2-1.2-3.2-1.2-.4-1.1-1-1.4-1-1.4-.9-.6 0-.6 0-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.1-.2-4.3-1-4.3-4.6 0-1 .4-1.9 1-2.5-.1-.3-.4-1.2.1-2.5 0 0 .8-.3 2.6 1a9 9 0 0 1 4.7 0c1.8-1.2 2.6-1 2.6-1 .5 1.3.2 2.2.1 2.5.6.7 1 1.5 1 2.5 0 3.6-2.2 4.4-4.3 4.6.3.3.6.9.6 1.7v2.6c0 .3.2.6.7.5A9.4 9.4 0 0 0 12 2.8Z"/>',
+  linkedin: '<path d="M6.9 9.4H4.1V19h2.8V9.4ZM5.5 5a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2ZM19.9 13.7c0-2.8-1.5-4.5-3.8-4.5a3.3 3.3 0 0 0-3 1.6V9.4h-2.7V19h2.8v-5c0-1.4.7-2.3 1.8-2.3s1.7.8 1.7 2.3v5h2.8v-5.3Z"/>',
+  // a grass block (GeoTown is a Minecraft community) — drawn in its own colours
+  geotown: '<path d="M12 3.2 20.2 7.6 12 12 3.8 7.6Z" fill="#7CC64B"/><path d="M3.8 7.6 12 12v9L3.8 16.6Z" fill="#8A5A2E"/><path d="M12 12 20.2 7.6v9L12 21Z" fill="#6B4322"/><path d="M3.8 7.6 12 12v2.4L3.8 10Z" fill="#5FA83A"/><path d="M12 12 20.2 7.6V10L12 14.4Z" fill="#4E8F2E"/><path d="M6 13.2h1.4v1.4H6ZM8.6 16h1.2v1.2H8.6ZM14.6 15.4h1.3v1.3h-1.3ZM17.2 12.6h1.2v1.2h-1.2ZM9.8 6.6h1.3v1.3H9.8ZM13.6 7.6h1.2v1.2h-1.2Z" fill="#000" fill-opacity=".14"/><path d="M12 3.2 20.2 7.6 12 12 3.8 7.6Z" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".6"/>',
+  // GagneXx monogram
+  gagnex: '<text x="12" y="16.2" text-anchor="middle" font-size="11.5" font-weight="800" font-family="Schibsted Grotesk, system-ui, sans-serif" letter-spacing="-0.6">GX</text>',
+};
+const glyph = (kind, cls = '') => raw(`<svg class="glyph3d ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor">${GLYPHS[kind] || ''}</svg>`);
+/** A 3D icon tile: brand-tinted, its own drifting sea, the glyph lifted above it, and an optional
+ *  small platform badge in the corner (e.g. a community's own mark + Discord). */
+export const tile = (kind, badge = '') => raw(`<span class="lcard__icon tile3d tile3d--${kind}" aria-hidden="true"><span class="tile3d__sea"></span>${glyph(kind)}${badge && GLYPHS[badge] ? `<span class="tile3d__badge tile3d--${badge}">${glyph(badge)}</span>` : ''}</span>`);
+
 export const icon = (kind, cls = '') =>
   raw(`<svg class="ico ${cls}" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ICONS[kind] || ICONS.arrow}</svg>`);
 
@@ -24,7 +41,7 @@ export function socialCards(site, { className = '' } = {}) {
   if (!items.length) return '';
   return html`<ul class="links ${className}">
     ${items.map((l) => html`<li><a class="lcard" href="${l.href}" rel="noopener" target="_blank" data-light>
-      <span class="lcard__icon">${icon(l.kind)}</span>
+      ${GLYPHS[l.kind] ? tile(l.kind) : html`<span class="lcard__icon">${icon(l.kind)}</span>`}
       <span class="lcard__text"><span class="lcard__name">${l.label}</span>${l.handle ? html`<span class="lcard__handle">${l.handle}</span>` : ''}</span>
       ${icon('arrow', 'lcard__arrow')}
     </a></li>`)}
@@ -37,7 +54,7 @@ export function communityCards(site, { className = '' } = {}) {
   if (!items.length) return '';
   return html`<ul class="links links--communities ${className}">
     ${items.map((c) => html`<li><a class="lcard lcard--community" href="${c.href}" rel="noopener" target="_blank" data-light>
-      <span class="lcard__icon">${icon(c.kind)}</span>
+      ${tile(c.badge || c.kind, c.badge ? c.kind : '')}
       <span class="lcard__text"><span class="lcard__name">${c.name}</span><span class="lcard__handle">${c.platform}</span>
       ${filled(c.note) ? html`<span class="lcard__note">${clean(c.note)}</span>` : ''}</span>
       ${icon('arrow', 'lcard__arrow')}

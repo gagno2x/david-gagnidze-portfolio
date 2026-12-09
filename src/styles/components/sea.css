@@ -27,36 +27,66 @@
 /* the model's poster/canvas sit above the sea */
 .pmodel > .pm-p, .pmodel > .pmodel__canvas { z-index: 1; }
 
-/* 3D icon tiles (link cards, communities): a small bevelled tile with its own drifting sea
-   inside; on hover the tile turns towards you and the glyph lifts off the surface. */
+/* 3D icon tiles (link + community cards): a glossy bevelled tile in the platform's colour,
+   its own small sea drifting inside, the white glyph lifted above it, and an optional corner badge.
+   On hover the tile turns towards you and the glyph rises off the surface. */
 .lcard { perspective: 600px; }
-.lcard__icon {
-  position: relative; overflow: hidden; isolation: isolate;
-  transform-style: preserve-3d;
-  background:
-    linear-gradient(160deg, color-mix(in srgb, var(--c-holo) 26%, transparent), color-mix(in srgb, var(--c-holo) 6%, transparent) 60%),
-    var(--c-surface);
+.tile3d {
+  --tile: var(--c-holo); --tile-2: color-mix(in srgb, var(--tile) 70%, black);
+  position: relative; overflow: visible; isolation: isolate;
+  width: 52px; height: 52px; border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--tile) 82%, white) 0%, var(--tile) 45%, var(--tile-2) 100%);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.18),
-    inset 0 -2px 0 rgb(0 0 0 / 0.25),
-    inset 0 0 0 1px color-mix(in srgb, var(--c-holo) 26%, transparent),
-    0 6px 14px -6px rgb(0 0 0 / 0.55);
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 -3px 0 rgb(0 0 0 / 0.22),
+    inset 0 0 0 1px rgb(255 255 255 / 0.12),
+    0 2px 0 var(--tile-2),
+    0 10px 18px -8px color-mix(in srgb, var(--tile) 70%, transparent);
+  transform-style: preserve-3d;
+  transition: transform 700ms var(--ease-out), box-shadow 700ms var(--ease-out);
 }
-:root[data-theme="light"] .lcard__icon { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -2px 0 rgb(0 0 0 / 0.08), inset 0 0 0 1px color-mix(in srgb, var(--c-holo) 30%, transparent), 0 6px 14px -8px rgb(40 30 10 / 0.35); }
-.lcard__icon::before {
-  content: ""; position: absolute; left: -60%; right: -60%; bottom: -8%; height: 55%; z-index: -1;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--c-holo) 60%, var(--c-accent)), transparent);
-  opacity: 0.35;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20' preserveAspectRatio='none'%3E%3Cpath d='M0 6 C7 0 13 0 20 6 S33 12 40 6 V20 H0Z'/%3E%3C/svg%3E") repeat-x 0 0 / 22px 100%;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20' preserveAspectRatio='none'%3E%3Cpath d='M0 6 C7 0 13 0 20 6 S33 12 40 6 V20 H0Z'/%3E%3C/svg%3E") repeat-x 0 0 / 22px 100%;
+.tile3d::after { /* gloss */
+  content: ""; position: absolute; inset: 1px 1px 50% 1px; border-radius: 13px 13px 40% 40% / 13px 13px 16px 16px;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0)); pointer-events: none; z-index: 1;
 }
-.lcard__icon svg { transform: translateZ(0); filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.35)); transition: transform 700ms var(--ease-out), filter 700ms var(--ease-out); }
+.tile3d__sea { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; z-index: 0; }
+.tile3d__sea::before, .tile3d__sea::after {
+  content: ""; position: absolute; left: -60%; right: -60%; bottom: -10%; height: 52%;
+  background: rgb(255 255 255 / 0.16);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20' preserveAspectRatio='none'%3E%3Cpath d='M0 6 C7 0 13 0 20 6 S33 12 40 6 V20 H0Z'/%3E%3C/svg%3E") repeat-x 0 0 / 24px 100%;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20' preserveAspectRatio='none'%3E%3Cpath d='M0 6 C7 0 13 0 20 6 S33 12 40 6 V20 H0Z'/%3E%3C/svg%3E") repeat-x 0 0 / 24px 100%;
+}
+.tile3d__sea::after { height: 36%; bottom: -12%; background: rgb(0 0 0 / 0.14); -webkit-mask-size: 17px 100%; mask-size: 17px 100%; }
+.tile3d > .glyph3d { position: relative; z-index: 2; width: 28px; height: 28px; filter: drop-shadow(0 1.5px 0 rgb(0 0 0 / 0.28)) drop-shadow(0 3px 4px rgb(0 0 0 / 0.25)); transition: transform 700ms var(--ease-out), filter 700ms var(--ease-out); }
+.tile3d__badge {
+  position: absolute; right: -5px; bottom: -5px; z-index: 3;
+  width: 23px; height: 23px; border-radius: 8px; display: grid; place-items: center;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--tile) 80%, white), var(--tile-2));
+  box-shadow: 0 0 0 2px var(--c-surface), 0 4px 8px -3px rgb(0 0 0 / 0.5);
+  transform: translateZ(8px);
+}
+.tile3d__badge .glyph3d { width: 15px; height: 15px; }
+/* platform / community colours */
+.tile3d--telegram { --tile: var(--brand-telegram); }
+.tile3d--discord  { --tile: var(--brand-discord); }
+.tile3d--roblox   { --tile: var(--brand-roblox); }
+.tile3d--github   { --tile: var(--brand-github); }
+.tile3d--linkedin { --tile: var(--brand-linkedin); }
+.tile3d--gagnex   { --tile: var(--c-accent); color: var(--c-accent-ink); }
+.tile3d--geotown  { --tile: var(--brand-geotown); }
+.tile3d--geotown > .glyph3d { width: 38px; height: 38px; }
+.tile3d--gagnex > .glyph3d { width: 34px; height: 34px; }
 @media (hover: hover) {
-  .lcard:hover .lcard__icon { transform: rotateX(14deg) rotateY(-16deg) translateZ(6px); }
-  .lcard:hover .lcard__icon svg { transform: translateZ(10px) translateY(-1px); filter: drop-shadow(0 4px 3px rgb(0 0 0 / 0.4)); }
+  .lcard:hover .tile3d { transform: rotateX(16deg) rotateY(-18deg) translateZ(6px); }
+  .lcard:hover .tile3d > .glyph3d { transform: translateZ(14px) translateY(-1.5px) scale(1.06); filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.25)) drop-shadow(0 7px 6px rgb(0 0 0 / 0.35)); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .lcard__icon::before { animation: icon-sea 4s linear infinite; }
+  .tile3d__sea::before { animation: icon-sea 4.5s linear infinite; }
+  .tile3d__sea::after { animation: icon-sea-b 6.5s linear infinite reverse; }
 }
-@keyframes icon-sea { to { -webkit-mask-position: 22px 0; mask-position: 22px 0; } }
+@keyframes icon-sea { to { -webkit-mask-position: 24px 0; mask-position: 24px 0; } }
+@keyframes icon-sea-b { to { -webkit-mask-position: 17px 0; mask-position: 17px 0; } }
 .pmedia:not(:has(.pmedia__img)) .pmedia__cap { display: none; }
+.lcard:hover .tile3d { color: #fff; }
+.lcard:hover .tile3d--gagnex, .tile3d__badge.tile3d--gagnex { color: var(--c-accent-ink); }

@@ -42,6 +42,12 @@
   --holo-window-film-a: #F4A988; /* lit-window shimmer: peach */
   --holo-window-film-b: #E8BFA6; /* lit-window shimmer: pale rose-gold */
   --holo-window-off: #1E2839;
+  --brand-telegram:  #2AABEE;  /* platform colours for the 3D icon tiles */
+  --brand-discord:   #5865F2;
+  --brand-roblox:    #3A3F47;
+  --brand-github:    #2B3137;
+  --brand-linkedin:  #0A66C2;
+  --brand-geotown:   #3E6B8C;  /* night sky behind the grass block */
   --holo-snow:       #DCE7F2;  /* snow on the hero miniature */
   --holo-solid:      1;        /* strength of the frosted faces / snow */
 
