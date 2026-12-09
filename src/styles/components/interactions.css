@@ -72,10 +72,8 @@
 .button--glass,
 .button--quiet {
   padding-inline: var(--s-6);
-  background-color: var(--c-holo-faint);
+  background-color: color-mix(in srgb, var(--c-surface) 72%, transparent);
   background-image: linear-gradient(180deg, var(--c-holo-soft), transparent);
-  backdrop-filter: blur(16px) saturate(1.4);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
   color: var(--c-text);
   text-decoration: none;
   font-weight: var(--fw-ui);
@@ -132,7 +130,6 @@
 .motion [data-reveal] {
   opacity: 0;
   transform: translateY(26px) scale(0.985);
-  filter: blur(6px);
   transition:
     opacity 800ms var(--ease-out),
     transform 900ms var(--ease-out),

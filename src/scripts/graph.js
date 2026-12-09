@@ -960,7 +960,7 @@ export function mountGraph(el) {
     const r = canvas.getBoundingClientRect();
     if (!r.width || !r.height) return;
     W = r.width; H = r.height;
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+    dpr = Math.min(window.innerWidth < 900 ? 1.5 : 1.75, window.devicePixelRatio || 1);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     if (autoFit) fit(true);
     draw(); placeCard(true); wake();

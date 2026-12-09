@@ -2,6 +2,9 @@
 
 All notable changes to the portfolio. Newest first.
 
+## 1.4.1 — December 2026
+- Performance: glass blur kept only on the nav (blur over an animated background was re-rendered every frame); background dust at 30 fps, lower canvas resolution on phones, no background rebuild when the phone's address bar hides while scrolling; lighter scroll reveals. About 2× smoother scrolling on a slow phone.
+
 ## 1.4.0 — December 2026
 - Name corrected to Davit everywhere (EN and RU).
 - Achievements in About became traits — "Original thinker", "Competitive", "Played abroad", "Maths enjoyer" — 3D cards that turn over to show the real fact behind each one. Only concrete facts stay in the fact list.

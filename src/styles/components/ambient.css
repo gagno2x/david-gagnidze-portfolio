@@ -15,10 +15,9 @@
     radial-gradient(38% 30% at 72% 22%, color-mix(in srgb, var(--c-holo) 7.5%, transparent), transparent 70%),
     radial-gradient(30% 24% at 20% 70%, rgb(150 140 210 / 0.045), transparent 70%),
     radial-gradient(26% 20% at 60% 85%, color-mix(in srgb, var(--c-accent) 3.5%, transparent), transparent 70%);
-  filter: blur(20px);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .ambient__aurora { animation: aurora 38s var(--ease-in-out) infinite alternate; }
+@media (prefers-reduced-motion: no-preference) and (min-width: 900px) and (hover: hover) {
+  .ambient__aurora { will-change: transform; animation: aurora 38s var(--ease-in-out) infinite alternate; }
 }
 @keyframes aurora {
   0%   { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }

@@ -459,7 +459,7 @@ export function mountModel(root, def) {
 
   function resize() {
     const r = root.getBoundingClientRect();
-    dpr = Math.min(devicePixelRatio || 1, innerWidth < 900 ? 1.5 : 1.75);
+    dpr = Math.min(devicePixelRatio || 1, innerWidth < 900 ? 1.25 : 1.5);
     W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
     if (canvas) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
     kick();

@@ -43,9 +43,13 @@ export function mountAmbient(canvas) {
   document.addEventListener('themechange', () => { readColors(); contourKey = ''; buildContours(); draw(0); });
 
   const resize = () => {
-    dpr = Math.min(devicePixelRatio || 1, 1.5);
-    w = innerWidth; h = innerHeight;
+    const touch = matchMedia('(hover: none)').matches;
+    dpr = Math.min(devicePixelRatio || 1, touch || innerWidth < 900 ? 1 : 1.25);
+    // phones: the address bar showing/hiding changes the height while scrolling — ignore small changes
+    if (w && innerWidth === w && Math.abs(innerHeight - h) < 160) return;
+    w = innerWidth; h = touch ? Math.max(innerHeight, screen.height || 0) : innerHeight;
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    canvas.style.height = h + 'px'; // on phones h is the tallest viewport, so the canvas never needs resizing mid-scroll
     buildContours();
     draw(0);
   };
@@ -170,14 +174,16 @@ export function mountAmbient(canvas) {
   }
 
   function frame(now) {
-    const dt = Math.min(now - last, 50); last = now;
+    if (now - last < 32) { raf = requestAnimationFrame(frame); return; } // ~30 fps is plenty for drifting dust
+    const dt = Math.min(now - last, 66); last = now;
     draw(dt);
     raf = requestAnimationFrame(frame);
   }
   const start = () => { if (!reduce && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
   const stop = () => { cancelAnimationFrame(raf); raf = 0; };
 
-  addEventListener('resize', resize);
+  let resizeT = 0;
+  addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(resize, 150); });
   if (reduce) addEventListener('scroll', () => requestAnimationFrame(() => draw(0)), { passive: true });
   addEventListener('pointermove', (e) => { pointer = { x: e.clientX, y: e.clientY }; }, { passive: true });
   document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));

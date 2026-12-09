@@ -32,7 +32,6 @@
   border-radius: var(--r-2);
   border: 1px solid var(--c-line-strong);
   background: linear-gradient(180deg, var(--c-holo-soft), transparent);
-  backdrop-filter: blur(10px);
   color: var(--c-holo);
   font: inherit; font-size: var(--fs-meta); font-weight: var(--fw-ui);
   cursor: pointer;

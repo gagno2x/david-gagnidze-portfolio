@@ -42,7 +42,6 @@
   position: absolute; left: var(--s-3); bottom: var(--s-3); z-index: 3;
   padding: 0.2em 0.6em; border-radius: var(--r-1);
   background: color-mix(in srgb, var(--c-bg) 80%, transparent); color: var(--c-muted); font-size: var(--fs-meta);
-  backdrop-filter: blur(8px);
 }
 .pmedia__empty {
   position: absolute; inset: 0;
