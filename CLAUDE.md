@@ -1,0 +1,52 @@
+# Working on this repository (instructions for Claude and other AI assistants)
+
+This is David Gagnidze's personal portfolio. It is a long-term project: v1.0 was the first release,
+and it will keep growing. Read this file before changing anything.
+
+## Ground rules
+1. **Change only what was asked.** Do not redesign, reword or reorganise unrelated sections.
+2. **Never delete content** (projects, awards, text) unless David explicitly asks.
+3. **Preserve the visual identity** ("Courtyard at Dusk", lit-window motif) unless a redesign is requested.
+   If a requested change would affect other parts of the site, explain why before making it.
+4. **Never invent facts** — dates, results, skills, responsibilities, stats. Missing facts are written
+   as `[[TODO: ...]]` in content files; they show on the site as a highlighted "To add:" mark.
+5. **Do not publish the phone number.** It is deliberately not stored anywhere in the repo.
+6. **No secrets in the repo.** The contact form key lives only in Vercel environment variables.
+7. **No new dependencies** without a clear reason. The build is plain Node (≥18) with zero packages.
+8. After any change: `npm run check` (must pass), then look at the rendered pages at desktop and
+   mobile widths before calling it done. Add a line to `CHANGELOG.md`.
+
+## Where things live
+| What | Where |
+|---|---|
+| Bio, hero text, email, social links, CV link | `content/profile.js` |
+| Projects (one file each) + their order | `content/projects/*.js`, `content/projects/index.js` |
+| New project template | `content/projects/_template.js` |
+| Skills, experience, education, awards, courses, languages, interests | `content/record.js` |
+| Nav items, section headings/intros, contact-form copy, footer, 404 text, site URL | `content/site.js` |
+| Colours, fonts, sizes, spacing, radii, motion | `src/styles/tokens.css` (single source of truth) |
+| Fonts | `public/fonts/` + `src/styles/fonts.css` |
+| Page background | `body` in `src/styles/base.css` (uses tokens) |
+| Components (HTML templates) | `src/components/*.js` |
+| Component styles | `src/styles/components/*.css` |
+| Pages | `src/pages/home.js` (section order), `project.js` (case studies), `not-found.js` |
+| Browser JS (menu, form, current section) | `src/scripts/main.js` |
+| Contact-form backend | `api/contact.js` (Vercel function, Resend) |
+| Images | `public/images/projects/<slug>/`, `public/images/achievements/`, `public/images/certificates/` |
+| Documents (CV PDF) | `public/docs/` |
+
+## Conventions
+- Templates use the `html` tagged template from `src/lib/html.js` (auto-escapes). Content strings go
+  through `text()` which supports `**bold**`, `*italic*`, `[link](url)` and `[[TODO: ...]]`.
+- CSS: always use tokens (`var(--c-…)`, `var(--s-…)`, `var(--fs-…)`); no raw hex outside tokens.css
+  except the few lamp-light tints already in facade/controls.
+- New home-page section = a component in `src/components/`, a CSS file in `src/styles/components/`
+  (auto-included alphabetically), one line in `src/pages/home.js`, one nav item in `content/site.js`.
+- New standalone page = a renderer in `src/pages/`, registered in `build.js` (pages list + sitemap).
+- Images: WebP/AVIF or optimised JPEG, ≤ 1600px wide, ≤ 300 KB; always give meaningful `alt`.
+- Accessibility: visible focus, labels on inputs, tap targets ≥ 44px, `prefers-reduced-motion` respected.
+
+## Commands
+- `npm run dev` — local preview at http://localhost:3000 with auto-rebuild
+- `npm run build` — build into `dist/`
+- `npm run check` — build + check links, headings, alt text; lists remaining TODOs

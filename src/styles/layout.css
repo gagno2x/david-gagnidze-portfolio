@@ -1,0 +1,46 @@
+/* Layout: page container and the "rail + content" section grid.
+   Desktop: section head sits in a sticky left rail (cols 1–4), content in cols 5–12.
+   Below 960px the rail becomes an ordinary heading above the content. */
+
+.container {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+main { display: block; }
+
+.section {
+  padding-block: var(--section-gap) 0;
+}
+.section:last-of-type { padding-bottom: var(--s-8); }
+.section__rule { margin-bottom: var(--section-gap); margin-top: calc(var(--section-gap) * -0.5); }
+
+.section__grid {
+  display: grid;
+  gap: var(--s-6);
+}
+
+@media (min-width: 960px) {
+  .section__grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--s-6);
+  }
+  .section__rail { grid-column: 1 / span 4; }
+  .section__body { grid-column: 5 / -1; min-width: 0; }
+  .section__rail-inner {
+    position: sticky;
+    top: calc(var(--nav-h) + var(--s-6));
+  }
+}
+
+.section__intro {
+  margin-top: var(--s-4);
+  color: var(--c-muted);
+  max-width: 34ch;
+  font-size: var(--fs-small);
+}
+
+.prose { max-width: var(--measure); }
+.prose p { color: var(--c-text); }

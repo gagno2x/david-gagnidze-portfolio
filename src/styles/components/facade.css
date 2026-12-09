@@ -1,0 +1,75 @@
+/* The façade illustration (hero + 404). Colours come from tokens. */
+
+.facade { width: 100%; height: auto; overflow: visible; }
+
+.facade__body { fill: var(--c-building); stroke: var(--c-window-edge); stroke-width: 1; }
+.facade__roof rect { fill: var(--c-surface-2); stroke: var(--c-window-edge); }
+.facade__roof path,
+.facade__lamp path { fill: none; stroke: var(--c-line-strong); stroke-width: 1.5; stroke-linecap: round; }
+.facade__seams line { stroke: var(--c-line); stroke-width: 1; }
+.facade__ground { stroke: var(--c-line-strong); stroke-width: 1; }
+
+.facade__win { fill: var(--c-window); stroke: var(--c-window-edge); stroke-width: 1; }
+.facade__mullion { stroke: var(--c-building); stroke-width: 1.5; }
+.facade__win--ambient { fill: #8A6A44; stroke: #9C7A50; opacity: 0.55; }
+.facade__win--lit,
+.facade__win--link { fill: var(--c-accent); stroke: #F7C985; }
+.facade__mullion--lit { stroke: #B9843E; }
+.facade__win--missing { fill: #0D131D; stroke: var(--c-accent); stroke-dasharray: 3 3; }
+.facade--dark .facade__win--lit { fill: #C9944F; stroke: #D9A866; }
+
+.facade__balcony rect { fill: var(--c-building); stroke: var(--c-line-strong); stroke-width: 1; }
+.facade__balcony line { stroke: var(--c-line); stroke-width: 1; }
+.facade__entrance rect { fill: #0D131D; stroke: var(--c-window-edge); }
+.facade__entrance path { stroke: var(--c-line-strong); stroke-width: 2; }
+.facade__lamp-head { fill: var(--c-accent); }
+
+/* Link windows + annotation labels */
+.facade__hit { fill: transparent; }
+.facade__leader { stroke: var(--c-accent); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.55; }
+.facade__label {
+  fill: var(--c-text);
+  font-family: var(--font-text);
+  font-size: 17px;
+  letter-spacing: 0.01em;
+}
+.facade__link { cursor: pointer; outline: none; }
+.facade__link .facade__win--link { transition: fill var(--dur-2) var(--ease-std); }
+.facade__link .facade__leader { transition: opacity var(--dur-2) var(--ease-std); }
+.facade__link:hover .facade__win--link,
+.facade__link:focus-visible .facade__win--link { fill: #FFD08A; }
+.facade__link:hover .facade__leader,
+.facade__link:focus-visible .facade__leader { opacity: 1; stroke-dasharray: none; }
+.facade__link:hover .facade__label,
+.facade__link:focus-visible .facade__label { fill: var(--c-accent); text-decoration: underline; }
+.facade__link:focus-visible .facade__hit { stroke: var(--c-focus); stroke-width: 2; rx: 4; }
+
+/* Lights switch on at load (CSS only; skipped with reduced motion) */
+@media (prefers-reduced-motion: no-preference) {
+  .facade--hero .facade__link .facade__win--link,
+  .facade--hero .facade__link .facade__mullion--lit {
+    animation: window-on var(--dur-lights) var(--ease-std) both;
+    animation-delay: calc(400ms + var(--i, 0) * 260ms);
+  }
+  .facade--hero .facade__link { --i: 0; }
+  .facade--hero .facade__link:nth-of-type(2) { --i: 1; }
+  .facade--hero .facade__link:nth-of-type(3) { --i: 2; }
+  .facade--hero .facade__link .facade__leader,
+  .facade--hero .facade__link .facade__label {
+    animation: fade-in var(--dur-3) var(--ease-std) both;
+    animation-delay: calc(700ms + var(--i, 0) * 260ms);
+  }
+  .facade--dark .facade__win--missing { animation: fade-in 900ms var(--ease-std) 400ms both; }
+}
+@keyframes window-on {
+  0% { fill: var(--c-window); stroke: var(--c-window-edge); }
+  35% { fill: #6E5638; }
+  50% { fill: #4A3E2E; }
+  100% { }
+}
+@keyframes fade-in { from { opacity: 0; } }
+
+/* Small screens: labels are larger relative to the drawing */
+@media (max-width: 520px) {
+  .facade__label { font-size: 21px; }
+}

@@ -1,0 +1,78 @@
+/* ─────────────────────────────────────────────────────────────
+   DESIGN TOKENS — the single place to change the look of the site.
+   Direction: "Courtyard at Dusk" — a Tbilisi courtyard at blue hour,
+   windows switching on one by one. Lit window = the signature motif.
+   Contrast ratios are measured against --c-bg / --c-surface.
+   ───────────────────────────────────────────────────────────── */
+
+:root {
+  color-scheme: dark;
+
+  /* Colour */
+  --c-bg:          #121925;  /* dusk slate */
+  --c-bg-top:      #18233A;  /* top of the dusk gradient (first ~40vh only) */
+  --c-surface:     #1A2331;
+  --c-surface-2:   #222D3E;
+  --c-text:        #ECE6DA;  /* 14.2:1 bg · 12.7:1 surface */
+  --c-muted:       #A7B0BD;  /*  8.1:1 bg ·  7.2:1 surface */
+  --c-faint:       #8C96A5;  /*  5.9:1 bg — meta and captions only */
+  --c-accent:      #F0B45E;  /* sodium lamp, 9.6:1 bg — links, lit windows, focus */
+  --c-accent-soft: rgb(240 180 94 / 0.14);
+  --c-accent-ink:  #121925;  /* text on accent fill */
+  --c-line:        #34415A;  /* decorative hairlines */
+  --c-line-strong: #64738F;  /* input borders, frames (≥3:1) */
+  --c-window:      #2C384B;  /* unlit window */
+  --c-window-edge: #3A475D;
+  --c-building:    #1C2536;  /* façade fill */
+  --c-error:       #F08C7A;
+  --c-success:     #8FCB9B;
+  --c-todo:        #E8C9A0;  /* "content still needed" marks */
+  --c-focus:       var(--c-accent);
+
+  /* Type */
+  --font-display: "Newsreader", ui-serif, Georgia, "Times New Roman", serif;
+  --font-text:    "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --fs-meta:  clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+  --fs-small: clamp(0.9375rem, 0.92rem + 0.1vw, 1rem);
+  --fs-body:  clamp(1.0625rem, 1.03rem + 0.15vw, 1.125rem);
+  --fs-h4:    clamp(1.25rem, 1.18rem + 0.3vw, 1.4375rem);
+  --fs-h3:    clamp(1.5rem, 1.38rem + 0.55vw, 1.875rem);
+  --fs-h2:    clamp(2rem, 1.7rem + 1.3vw, 2.75rem);
+  --fs-h1:    clamp(2.75rem, 1.9rem + 3.6vw, 4.75rem);
+
+  --lh-body: 1.65;
+  --lh-head: 1.12;
+  --lh-tight: 1.02;
+  --tracking-display: -0.018em;
+  --measure: 64ch;
+
+  /* Space (4px base) */
+  --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem; --s-5: 1.5rem;
+  --s-6: 2rem; --s-7: 3rem; --s-8: 4rem; --s-9: 6rem; --s-10: 8rem;
+  --section-gap: clamp(var(--s-8), 6vw + 1rem, var(--s-10));
+  --container: 74rem;
+  --gutter: clamp(1.25rem, 4vw, 2.5rem);
+  --nav-h: 3.75rem;
+
+  /* Shape */
+  --r-1: 4px;   /* windows, screenshots, tags */
+  --r-2: 8px;   /* inputs, buttons */
+  --r-3: 14px;  /* cards, sheets */
+  --border: 1px solid var(--c-line);
+  --border-strong: 1px solid var(--c-line-strong);
+  --shadow-1: 0 1px 2px rgb(5 8 14 / 0.35);
+  --shadow-2: 0 18px 40px -16px rgb(5 8 14 / 0.6);
+
+  /* Motion */
+  --dur-1: 120ms;
+  --dur-2: 220ms;
+  --dur-3: 420ms;
+  --dur-lights: 700ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-std: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-1: 0ms; --dur-2: 0ms; --dur-3: 0ms; --dur-lights: 0ms; }
+}

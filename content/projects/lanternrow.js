@@ -1,0 +1,53 @@
+export default {
+  slug: 'lanternrow',
+  title: 'LanternRow',
+  categories: ['3D environment design', 'Game development'],
+  status: 'in-progress',
+  date: '[[TODO: start month and year]]',
+  platforms: [],
+  featured: false,
+
+  summary:
+    'A winter hangout map for Roblox, set in an old 1990s courtyard, with models and snow built in Blender.',
+
+  overview: [
+    "LanternRow is a hangout game: players meet in a snowy courtyard between old apartment blocks and get their own apartments in the main buildings. The look is the 1990s: rusted metal and worn surfaces. It's still in development. I'm building the environment, and another person is working on the roads.",
+  ],
+
+  role:
+    "I'm building the map's environment: the 90s-style models in Blender and the snow. Another person is handling the roads. [[TODO: confirm. Are you also scripting the apartment system? Who owns the project?]]",
+
+  tools: ['Blender', 'Roblox Studio'],
+
+  decisions: [
+    {
+      title: 'Snow as real 3D relief, not a texture',
+      body: 'Flat snow textures look like a picture on the ground. I model the snow as meshes in Blender so it has actual height: rough in some places, flatter in others, and dirtier where people walk.',
+    },
+    {
+      title: 'Worn, detailed models instead of clean single-colour ones',
+      body: 'The 90s setting only works if objects look used, so models get rust and wear rather than flat colours.',
+    },
+    {
+      title: 'Snow on props placed unevenly',
+      body: 'Not every object gets a snow cap. Leaving some bare makes the scene feel less copy-pasted.',
+    },
+    {
+      title: 'Keep changes easy to undo',
+      body: 'The map is still changing, so I build in pieces I can swap or remove later.',
+    },
+  ],
+
+  challenges:
+    'Getting snow to look natural was harder than expected. Snow built from separate pieces leaves gaps at fences and road edges and jumps in height between pieces, so I moved towards building it in Blender as one continuous surface with smooth transitions. [[TODO: confirm, and add anything about performance or importing meshes into Studio]]',
+
+  learned: [
+    'How to model for a game engine rather than for a still render. [[TODO: confirm, e.g. polygon limits, importing meshes into Studio]]',
+    'That atmosphere comes from small details: rust, dirty snow, uneven edges.',
+  ],
+
+  links: [],
+
+  cover: { src: '', alt: 'The LanternRow courtyard in winter', caption: 'Courtyard, work in progress' },
+  gallery: [],
+};

@@ -1,0 +1,91 @@
+/* Buttons, tags, level labels, glyphs, arrows */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 48px;
+  padding: 0 var(--s-5);
+  border-radius: var(--r-2);
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--dur-2) var(--ease-std), color var(--dur-2) var(--ease-std),
+    border-color var(--dur-2) var(--ease-std), transform var(--dur-2) var(--ease-out);
+}
+.button--primary { background: var(--c-accent); color: var(--c-accent-ink); }
+.button--primary:hover { background: #F5C27A; }
+.button--primary:active { transform: translateY(1px); }
+.button--quiet {
+  padding-inline: var(--s-1);
+  color: var(--c-text);
+  text-decoration: underline;
+  text-decoration-color: var(--c-line-strong);
+  text-underline-offset: 0.3em;
+  font-weight: 500;
+}
+.button--quiet:hover { text-decoration-color: var(--c-accent); color: var(--c-accent); }
+.button[disabled] { opacity: 0.6; cursor: progress; }
+
+.arrow { display: inline-block; margin-left: 0.35em; transition: transform var(--dur-2) var(--ease-out); }
+a:hover > .arrow { transform: translateX(3px); }
+a:hover > .arrow--back { transform: translateX(-3px); }
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.18em 0.6em;
+  border: var(--border);
+  border-radius: var(--r-1);
+  color: var(--c-muted);
+  font-size: var(--fs-meta);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.tag--status { color: var(--c-text); border-color: var(--c-line-strong); }
+.tag--live { color: var(--c-accent); border-color: rgb(240 180 94 / 0.45); }
+
+/* Window glyph */
+.glyph { flex: none; overflow: visible; }
+.glyph rect { fill: var(--c-window); stroke: var(--c-line-strong); stroke-width: 1; }
+.glyph line { stroke: var(--c-building); stroke-width: 1; }
+.glyph--lit rect { fill: var(--c-accent); stroke: #F7C985; }
+.glyph--lit line { stroke: #B9843E; }
+.glyph--half .glyph__fill { fill: var(--c-accent); stroke: none; opacity: 0.85; }
+
+/* Honest skill levels */
+.level {
+  display: inline-block;
+  font-size: var(--fs-meta);
+  color: var(--c-muted);
+  white-space: nowrap;
+}
+.level::before {
+  content: "";
+  display: inline-block;
+  width: 9px; height: 12px;
+  margin-right: 0.45em;
+  border: 1px solid var(--c-line-strong);
+  border-radius: 1px;
+  vertical-align: -0.05em;
+  background: var(--c-window);
+}
+.level--use-regularly { color: var(--c-text); }
+.level--use-regularly::before { background: var(--c-accent); border-color: #F7C985; }
+.level--basic-knowledge::before { background: linear-gradient(to top, var(--c-accent) 50%, var(--c-window) 50%); }
+.level--currently-learning::before { background: linear-gradient(to top, var(--c-accent) 25%, var(--c-window) 25%); }
+
+/* Divider */
+.divider { display: flex; align-items: center; gap: var(--s-3); }
+.divider__line { flex: 1; height: 1px; background: var(--c-line); }
+.divider__windows { display: flex; gap: 6px; }
+
+/* Comfortable tap targets for small text links */
+.project-card__more a, .case__links a, .skills__legend summary, .site-nav__mark {
+  display: inline-flex; align-items: center; min-height: 44px;
+}
+.site-footer__links a { min-height: 44px; display: inline-flex; align-items: center; }

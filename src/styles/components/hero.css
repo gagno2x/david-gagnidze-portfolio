@@ -1,0 +1,72 @@
+/* Home hero */
+
+.hero {
+  position: relative;
+  padding-block: clamp(var(--s-7), 7vw, var(--s-9)) 0;
+}
+
+.hero__grid {
+  display: grid;
+  gap: var(--s-7);
+  align-items: end;
+}
+@media (min-width: 960px) {
+  .hero__grid { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--s-6); }
+  .hero__text { grid-column: 1 / span 6; grid-row: 1; padding-bottom: var(--s-8); }
+  .hero__art { grid-column: 7 / -1; grid-row: 1; align-self: end; }
+}
+
+.hero__who {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  color: var(--c-muted);
+  font-size: var(--fs-small);
+}
+.hero__sep {
+  width: 18px; height: 1px;
+  background: var(--c-line-strong);
+}
+
+.hero__title {
+  margin-top: var(--s-5);
+  max-width: 12ch;
+  font-weight: 500;
+}
+
+.hero__intro {
+  margin-top: var(--s-5);
+  max-width: 46ch;
+  font-size: clamp(1.125rem, 1.05rem + 0.3vw, 1.25rem);
+  line-height: 1.6;
+  color: var(--c-text);
+}
+
+.hero__school {
+  margin-top: var(--s-3);
+  color: var(--c-faint);
+  font-size: var(--fs-small);
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-5);
+  margin-top: var(--s-6);
+}
+
+.hero__art {
+  position: relative;
+  max-width: 38rem;
+  margin-inline: auto 0;
+  width: 100%;
+}
+
+@media (max-width: 959px) {
+  .hero__art { max-width: 26rem; margin-inline: 0 auto; }
+}
+@media (max-width: 520px) {
+  .hero__art { max-width: none; margin-inline: calc(var(--gutter) * -0.25) 0; }
+}
