@@ -60,6 +60,21 @@ if (!reduce && 'IntersectionObserver' in window) {
     }
   };
   addEventListener('scroll', pending, { passive: true });
+  // Safety net: anything already on screen or scrolled past (a jump from the menu, a fast fling,
+  // returning with Back) is shown at once, so a section never stays as an empty gap.
+  let sweepRaf = 0;
+  const sweep = () => {
+    sweepRaf = 0;
+    for (const el of document.querySelectorAll('[data-reveal]:not(.is-in)')) {
+      const r = (el.matches(WIPE) ? el.parentElement : el).getBoundingClientRect();
+      if (r.top < innerHeight * 0.95) el.classList.add('is-in');
+    }
+  };
+  const queueSweep = () => { if (!sweepRaf) sweepRaf = requestAnimationFrame(sweep); };
+  addEventListener('scroll', queueSweep, { passive: true });
+  addEventListener('hashchange', () => setTimeout(sweep, 60));
+  addEventListener('pageshow', () => setTimeout(sweep, 60));
+  setTimeout(sweep, 400);
   // Stagger children inside the same parent.
   const groups = new Map();
   for (const el of $$('[data-reveal]')) {

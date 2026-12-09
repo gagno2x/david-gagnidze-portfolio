@@ -20,7 +20,7 @@ const DIST = {
   'centre-project': 170, 'centre-course': 170, 'group-project': 175, 'group-course': 130,
 };
 // When labels show at rest: lower = earlier (by zoom).
-const LABEL_AT = { centre: 0, group: 0, project: 0, course: 0.4, skill: 0.5, interest: 0.3, part: 0.25 };
+const LABEL_AT = { centre: 0, group: 0, project: 0, course: 0.25, skill: 0, interest: 0.3, part: 0.25 };
 // Kind order for edge-type keys ("group-skill", not "skill-group").
 const ORDER = { centre: 0, group: 1, skill: 2, part: 3, interest: 4, project: 5, course: 6 };
 
@@ -630,6 +630,7 @@ export function mountGraph(el) {
     ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.lineCap = 'round'; ctx.stroke();
   }
 
+  let bg = null, bgEdges = [];
   function draw() {
     if (!W || !H) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -659,9 +660,35 @@ export function mountGraph(el) {
       const step = 32 * k;
       if (step > 12) {
         const ox = ((W / 2 + view.x) % step + step) % step, oy = ((H / 2 + view.y) % step + step) % step;
-        ctx.fillStyle = rgba(light ? C.text : C.holo, light ? 0.07 : 0.06);
+        ctx.fillStyle = rgba(light ? C.text : C.holo, light ? 0.09 : 0.08);
         for (let gx = ox; gx < W; gx += step) for (let gy = oy; gy < H; gy += step) ctx.fillRect(gx - 0.6, gy - 0.6, 1.2, 1.2);
       }
+    }
+
+    // Obsidian-style backdrop: a soft glow under the graph, wide faint rings around the centre and a
+    // distant constellation of tiny unlabelled dots, so the space around the graph never feels empty.
+    if (nodes[0]) {
+      const [cx0, cy0] = pos.get(nodes[0]);
+      const glowR = Math.max(W, H) * 0.55;
+      const g = ctx.createRadialGradient(cx0, cy0, 0, cx0, cy0, glowR);
+      g.addColorStop(0, rgba(C.holo, light ? 0.07 : 0.09)); g.addColorStop(0.5, rgba(C.accent, light ? 0.025 : 0.03)); g.addColorStop(1, rgba(C.holo, 0));
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      ctx.lineWidth = 1; ctx.setLineDash([1.5, 7]);
+      for (const rr of [150, 270, 400]) {
+        ctx.strokeStyle = rgba(C.holo, light ? 0.11 : 0.08);
+        ctx.beginPath(); ctx.arc(cx0, cy0, rr * k, 0, TAU); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      if (!bg) {
+        let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+        bg = Array.from({ length: 46 }, () => { const a = rnd() * TAU, r = 120 + rnd() * 520; return { x: Math.cos(a) * r, y: Math.sin(a) * r * 0.75, s: 0.6 + rnd() * 1.4, p: rnd() * TAU }; });
+        bgEdges = []; bg.forEach((b, i) => { const j = bg.findIndex((c, jj) => jj !== i && Math.hypot(c.x - b.x, c.y - b.y) < 95); if (j > i) bgEdges.push([i, j]); });
+      }
+      const bp = bg.map((b) => [cx0 + (b.x + (drift ? Math.sin(time * 0.0002 + b.p) * 3 : 0)) * k, cy0 + b.y * k]);
+      ctx.strokeStyle = rgba(C.holo, light ? 0.1 : 0.08);
+      ctx.beginPath(); for (const [i, j] of bgEdges) { ctx.moveTo(bp[i][0], bp[i][1]); ctx.lineTo(bp[j][0], bp[j][1]); } ctx.stroke();
+      ctx.fillStyle = rgba(C.holo, light ? 0.22 : 0.2);
+      bg.forEach((b, i) => { ctx.beginPath(); ctx.arc(bp[i][0], bp[i][1], b.s * Math.min(1.4, Math.sqrt(k)), 0, TAU); ctx.fill(); });
     }
 
     // Orbit rings around the centre: quiet, like a projection's registration marks.
@@ -881,7 +908,7 @@ export function mountGraph(el) {
 
   /* ── Label culling: never let two labels overlap ─────────── */
   // Greedy by importance (active node and its neighbours first), like a map hiding minor place names.
-  const PRIORITY = { project: 0, centre: 1, group: 2, skill: 3, part: 4, course: 5, interest: 6 };
+  const PRIORITY = { centre: 0, group: 1, project: 2, skill: 3, part: 4, course: 5, interest: 6 };
   const ranked = [...nodes].sort((a, b) => PRIORITY[a.kind] - PRIORITY[b.kind] || (b.tier || 0) - (a.tier || 0));
   function labelBox(n) {
     const { size, weight } = labelStyle(n);
@@ -905,14 +932,14 @@ export function mountGraph(el) {
       const b = labelBox(n);
       // Clashes with an already placed label, or sits on top of another dot.
       const clash = placed.some((p) => b[0] < p[2] && b[2] > p[0] && b[1] < p[3] && b[3] > p[1]) ||
-        (PRIORITY[n.kind] > 2 && dots.some((d, i) => dotNodes[i] !== n && Math.abs(d[4] - clamp(d[4], b[0], b[2])) < d[6] && Math.abs(d[5] - clamp(d[5], b[1], b[3])) < d[6]));
+        (PRIORITY[n.kind] > 3 && dots.some((d, i) => dotNodes[i] !== n && Math.abs(d[4] - clamp(d[4], b[0], b[2])) < d[6] && Math.abs(d[5] - clamp(d[5], b[1], b[3])) < d[6]));
       if (clash && n !== f) hidden.add(n); else placed.push(b);
     }
     return hidden;
   }
 
   /* ── Loop ────────────────────────────────────────────────── */
-  let raf = 0, visible = true, last = performance.now();
+  let raf = 0, idleT = 0, visible = true, last = performance.now();
   function update(dt) {
     const f = focusNode();
     // ~300 ms fade (exponential, frame-rate independent); instant with reduced motion.
@@ -967,10 +994,12 @@ export function mountGraph(el) {
     draw();
     placeCard(false);
     // Keep going while something moves; idle drift keeps a calm loop when motion is allowed.
-    if (visible && (busy || !reduce.matches)) raf = requestAnimationFrame(frame);
+    if (visible && busy) raf = requestAnimationFrame(frame);
+    else if (visible && !reduce.matches) { idleT = setTimeout(() => { idleT = 0; if (!raf && visible) raf = requestAnimationFrame(frame); }, 66); } // idle drift at ~15 fps: calm and cheap
   }
   function wake() {
     if (!visible) { draw(); return; }
+    if (idleT) { clearTimeout(idleT); idleT = 0; }
     if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
   }
 
@@ -1069,9 +1098,9 @@ export function mountGraph(el) {
       el.classList.add('is-expanded');
       el.setAttribute('role', 'dialog');
       el.setAttribute('aria-modal', 'true');
-      requestAnimationFrame(() => { scrim?.classList.add('is-in'); el.classList.add('is-in'); });
+      requestAnimationFrame(() => { scrim?.classList.add('is-in'); el.classList.add('is-open'); }); // not 'is-in': that is the scroll-reveal class
     } else {
-      el.classList.remove('is-expanded', 'is-in');
+      el.classList.remove('is-expanded', 'is-open'); el.classList.add('is-in'); // stay revealed
       el.removeAttribute('role'); el.removeAttribute('aria-modal');
       holder?.replaceWith(el); holder = null;
       scrim?.remove(); scrim = null;

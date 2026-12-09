@@ -60,7 +60,7 @@ export default {
   // Member counts are left out on purpose: they change, and the links show the live number.
   communities: [
     { name: 'GagneXx', platform: 'Roblox community', kind: 'roblox', badge: 'gagnex', image: '/images/communities/gagnexx.jpg', href: 'https://www.roblox.com/share/g/344430679', note: 'My group: I own and run it (on Roblox I am gagno0).' },
-    { name: 'GagneXx', platform: 'Discord server', kind: 'discord', badge: 'gagnex', image: '/images/communities/gagnexx.jpg', href: 'https://discord.gg/xHDt34dDv', note: '' },
+    { name: 'GagneXx', platform: 'Discord server', kind: 'discord', badge: 'gagnex', image: '/images/communities/gagnexx-discord.jpg', href: 'https://discord.gg/xHDt34dDv', note: '' },
     { name: 'GeoTown', platform: 'Discord server, Minecraft', kind: 'discord', badge: 'geotown', image: '/images/communities/geotown.jpg', href: 'https://discord.gg/uqaBqMBUj', note: 'A Minecraft survival multiplayer community with 700+ members.' },
   ],
 

@@ -345,7 +345,7 @@
   scale: 0.985;
   transition: opacity var(--dur-3) var(--ease-std), scale var(--dur-3) var(--ease-out);
 }
-.kgraph.is-expanded.is-in { opacity: 1; scale: 1; }
+.kgraph.is-expanded.is-open { opacity: 1; scale: 1; }
 .kgraph.is-expanded .kgraph__body {
   flex: 1;
   min-height: 0;

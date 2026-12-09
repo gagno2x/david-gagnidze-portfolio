@@ -2,6 +2,11 @@
 
 All notable changes to the portfolio. Newest first.
 
+## 1.7.1 — December 2026
+- Fixed: the skills graph vanished after closing full screen (the full-screen animation removed the scroll-reveal class). Reveals now have a safety net, so no section stays an empty gap after a menu jump or a fast scroll.
+- Skills graph: all tool and project names always shown; Obsidian-style backdrop (soft glow, faint rings, a distant constellation); idle animation at ~15 fps instead of 60 (less lag).
+- GAGNEX cover: the real game artwork. GagneXx Discord card uses the Discord server's own avatar.
+
 ## 1.7.0 — December 2026
 - Hero: back to a clean building — no snow, firs or island. Minimal frosted faces with fine architectural detail: cornices, panel joints, window sills, balconies with balusters, drainpipe, entrance canopy and steps, lift room, vents and an antenna on the roof, a simple pavement outline. Hovering a section's window lights up that whole floor.
 - Projects: removed the wrong GAGNEX thumbnail and the LanternRow illustration; the 3D models show until real screenshots arrive.

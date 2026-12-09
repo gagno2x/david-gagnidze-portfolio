@@ -53,7 +53,7 @@ export default {
   // Screenshots: put files in public/images/projects/gagnex-avatar-shop/ and list them here.
   // Leave src empty to show a placeholder frame.
   // Put the real screenshot in public/images/projects/gagnex-avatar-shop/ and set src (until then the 3D model shows).
-  cover: { src: '', alt: 'GAGNEX | AVATAR SHOP in Roblox', caption: '' },
+  cover: { src: '/images/projects/gagnex-avatar-shop/cover.jpg', alt: 'GAGNEX | AVATAR SHOP: the R Catalog logo above two Roblox avatars in red and blue hoodies', caption: '' },
   gallery: [
     // { src: '/images/projects/gagnex-avatar-shop/catalog.webp', alt: 'Catalog screen on a phone', caption: 'Catalog on mobile' },
   ],
