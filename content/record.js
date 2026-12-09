@@ -15,16 +15,16 @@ export const skills = [
   {
     group: 'Building',
     items: [
-      { name: 'Roblox Studio', level: 'Use regularly', note: 'GAGNEX, LanternRow, and other experiences' },
+      { name: 'Roblox Studio', level: 'Use regularly', note: 'GAGNEX, LanternRow, and other experiences', parts: ['Building worlds', 'Game UI', 'Luau scripting'] },
       { name: 'Lua / Luau', level: 'Basic knowledge', note: 'Scripting in Roblox' },
-      { name: 'Python', level: 'Basic knowledge', note: 'Stepik “Python Generation”, completed with distinction' },
+      { name: 'Python', level: 'Basic knowledge', note: 'Stepik “Python Generation”, completed with distinction', parts: ['OOP', 'Functions', 'Data structures'] },
       { name: 'Web development, FastAPI', short: 'FastAPI', level: 'Basic knowledge', note: 'Web basics' },
     ],
   },
   {
     group: 'Designing',
     items: [
-      { name: 'Blender', level: 'Use regularly', note: 'Models and snow for LanternRow' },
+      { name: 'Blender', level: 'Use regularly', note: 'Models and snow for LanternRow', parts: ['Modelling', 'Rust and wear', 'Snow as relief'] },
       { name: 'UI / GUI / UX', level: 'Basic knowledge', note: '[[TODO: confirm: did you design the GAGNEX shop interface?]]' },
       { name: 'Figma', level: 'Basic knowledge', note: '' },
     ],
@@ -71,6 +71,7 @@ export const education = [
   },
 ];
 
+// Kept as data; on the site they appear as short personal traits in About (see profile.js → traits).
 // Put certificate scans or photos in public/images/achievements/ and set `image`.
 export const awards = [
   { title: 'Second place, Georgian National Championship', year: '2025', note: '', image: '' },
@@ -90,6 +91,6 @@ export const languages = [
 ];
 
 export const interests = [
-  'Software development', 'Game development', '3D modelling', 'UI/UX design',
+  'Maths', 'Software development', 'Game development', '3D modelling', 'UI/UX design',
   'Technology', 'Volleyball', 'Online communities',
 ];

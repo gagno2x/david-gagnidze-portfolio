@@ -5,8 +5,8 @@
 // ─────────────────────────────────────────────────────────────
 
 export default {
-  name: 'David Gagnidze',
-  shortName: 'David',
+  name: 'Davit Gagnidze',
+  shortName: 'Davit',
   location: 'Tbilisi, Georgia',
   timeZone: 'Asia/Tbilisi', // used for the small local-time line in the footer
   school: 'Grade 12, St. George International School',
@@ -18,12 +18,20 @@ export default {
     // "Rust, snow and Y2K outfits."
     // "Right now I'm modelling snow."
     intro:
-      "I'm David Gagnidze, a Grade 12 student in Tbilisi. This is where I keep the things I make and what I'm learning along the way.",
+      "I'm Davit Gagnidze, a Grade 12 student in Tbilisi. This is where I keep the things I make and what I'm learning along the way.",
     // One-line status. Keep it true; change it when the work changes.
     currently: '', // e.g. 'Currently: modelling snow for LanternRow' — leave empty to hide
     primary: { label: 'See my projects', href: '#projects' },
     secondary: { label: 'Write to me', href: '#contact' },
   },
+
+  // Short traits shown in About instead of a list of awards. Keep each one true; `from` says why.
+  traits: [
+    { label: 'Original thinker', from: 'School essay award, “Original Thinker”' },
+    { label: 'Competitive', from: 'Second place, Georgian National Championship, 2025' },
+    { label: 'Played abroad', from: 'Poland Volleyball Championship, “Kinder Joy”' },
+    { label: 'Maths enjoyer', from: '' },
+  ],
 
   // The large quote at the top of About.
   aboutPull: 'I started building in Roblox Studio. It taught me three things at once.',
@@ -55,6 +63,6 @@ export default {
   ],
 
 
-  // Optional downloadable CV. Put the PDF in public/docs/ and set the path, e.g. '/docs/David-Gagnidze-CV.pdf'.
+  // Optional downloadable CV. Put the PDF in public/docs/ and set the path, e.g. '/docs/Davit-Gagnidze-CV.pdf'.
   cv: '',
 };

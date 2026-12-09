@@ -1,11 +1,11 @@
 # Working on this repository (instructions for Claude and other AI assistants)
 
-This is David Gagnidze's personal portfolio. It is a long-term project: v1.0 was the first release,
+This is Davit Gagnidze's personal portfolio. It is a long-term project: v1.0 was the first release,
 and it will keep growing. Read this file before changing anything.
 
 ## Ground rules
 1. **Change only what was asked.** Do not redesign, reword or reorganise unrelated sections.
-2. **Never delete content** (projects, awards, text) unless David explicitly asks.
+2. **Never delete content** (projects, awards, text) unless Davit explicitly asks.
 3. **Preserve the visual identity** ("Courtyard, projected": hologram of the LanternRow block, cool projection +
    warm amber windows, Schibsted Grotesk / Newsreader Italic / Geist Mono) unless a redesign is requested.
    If a requested change would affect other parts of the site, explain why before making it.

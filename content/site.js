@@ -11,7 +11,7 @@ export default {
   meta: {
     // Change this to your real address once it's live (e.g. your custom domain).
     url: 'https://davidgagnidze.vercel.app',
-    title: 'David Gagnidze, student developer in Tbilisi',
+    title: 'Davit Gagnidze, student developer in Tbilisi',
     description:
       'Grade 12 student in Tbilisi. I build Roblox experiences and model 3D environments in Blender. Projects, volleyball, and a way to get in touch.',
     ogImage: '/og-image.png',
@@ -123,7 +123,7 @@ export default {
       intro:
         "A question, feedback, or an idea to build together. Skip the lone “hi”. Put what you need in the first message and I'll reply when I see it.",
       noHello:
-        '“Hi David, how did you make the snow in LanternRow?” gets a faster, better reply than “Hi, are you there?”',
+        '“Hi Davit, how did you make the snow in LanternRow?” gets a faster, better reply than “Hi, are you there?”',
     },
   },
 
@@ -135,7 +135,7 @@ export default {
       subject: { label: "What's it about?", placeholder: 'e.g. Question about the avatar shop', hint: 'A few words is enough.' },
       message: {
         label: 'Message',
-        placeholder: "e.g. Hi David, I'm working on a Roblox map too and wanted to ask how you…",
+        placeholder: "e.g. Hi Davit, I'm working on a Roblox map too and wanted to ask how you…",
         hint: "Tell me what you're reaching out about: a project, a question, feedback, or a possible collaboration.",
         minLength: 20,
         maxLength: 5000,

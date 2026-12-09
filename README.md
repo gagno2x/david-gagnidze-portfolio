@@ -1,6 +1,6 @@
-# David Gagnidze — Portfolio
+# Davit Gagnidze — Portfolio
 
-Personal portfolio of David Gagnidze, a Grade 12 student in Tbilisi, Georgia.
+Personal portfolio of Davit Gagnidze, a Grade 12 student in Tbilisi, Georgia.
 Static site, built with plain Node.js (no frameworks, no packages to install), deployed on Vercel.
 
 - **Version:** see `CHANGELOG.md`
@@ -79,4 +79,4 @@ Spam protection: a hidden honeypot field, a minimum fill time, and a per-IP rate
 
 ## Licence
 
-Code: © David Gagnidze. Fonts: SIL Open Font License (see `public/fonts/`).
+Code: © Davit Gagnidze. Fonts: SIL Open Font License (see `public/fonts/`).
