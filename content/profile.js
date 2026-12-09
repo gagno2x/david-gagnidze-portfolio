@@ -49,6 +49,7 @@ export default {
   socials: [
     { label: 'Telegram', kind: 'telegram', handle: '@GAGNO0', href: 'https://t.me/GAGNO0' },
     { label: 'Discord', kind: 'discord', handle: 'Message me', href: 'https://discord.com/users/1400071846111740054' },
+    { label: 'Roblox', kind: 'roblox', handle: 'gagno0', href: 'https://www.roblox.com/share?code=a54e0b3970089a4d9da7e2498249c71e&type=Profile&source=ProfileShare' },
     { label: 'GitHub', kind: 'github', handle: 'gagno2x', href: '' }, // e.g. https://github.com/gagno2x (empty until there are public projects)
     { label: 'LinkedIn', kind: 'linkedin', handle: '', href: '' },
   ],
