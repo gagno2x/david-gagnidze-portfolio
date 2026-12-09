@@ -28,7 +28,7 @@ const GLYPHS = {
 const glyph = (kind, cls = '') => raw(`<svg class="glyph3d ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor">${GLYPHS[kind] || ''}</svg>`);
 /** A 3D icon tile: brand-tinted, its own drifting sea, the glyph lifted above it, and an optional
  *  small platform badge in the corner (e.g. a community's own mark + Discord). */
-export const tile = (kind, badge = '') => raw(`<span class="lcard__icon tile3d tile3d--${kind}" aria-hidden="true"><span class="tile3d__sea"></span>${glyph(kind)}${badge && GLYPHS[badge] ? `<span class="tile3d__badge tile3d--${badge}">${glyph(badge)}</span>` : ''}</span>`);
+export const tile = (kind, badge = '', image = '') => raw(`<span class="lcard__icon tile3d tile3d--${kind}${image ? ' tile3d--image' : ''}" aria-hidden="true"><span class="tile3d__sea">${image ? `<img class="tile3d__img" src="${image}" alt="" loading="lazy" decoding="async" width="52" height="52">` : ''}</span>${image ? '' : glyph(kind)}${badge && GLYPHS[badge] ? `<span class="tile3d__badge tile3d--${badge}">${glyph(badge)}</span>` : ''}</span>`);
 
 export const icon = (kind, cls = '') =>
   raw(`<svg class="ico ${cls}" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ICONS[kind] || ICONS.arrow}</svg>`);
@@ -54,7 +54,7 @@ export function communityCards(site, { className = '' } = {}) {
   if (!items.length) return '';
   return html`<ul class="links links--communities ${className}">
     ${items.map((c) => html`<li><a class="lcard lcard--community" href="${c.href}" rel="noopener" target="_blank" data-light>
-      ${tile(c.badge || c.kind, c.badge ? c.kind : '')}
+      ${tile(c.badge || c.kind, c.badge ? c.kind : '', c.image ? `${site.base || ''}${c.image}`.replace(/^\/ru(?=\/images)/, '') : '')}
       <span class="lcard__text"><span class="lcard__name">${c.name}</span><span class="lcard__handle">${c.platform}</span>
       ${filled(c.note) ? html`<span class="lcard__note">${clean(c.note)}</span>` : ''}</span>
       ${icon('arrow', 'lcard__arrow')}

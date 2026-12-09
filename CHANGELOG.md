@@ -4,7 +4,7 @@ All notable changes to the portfolio. Newest first.
 
 ## 1.6.0 — December 2026
 - Hero: the house is now a small frosted-glass miniature on a snowy island — snow on the roof, firs, falling snow, the lamp lighting the snow — instead of a wireframe with a calibration plate and projector cone. Same site-map windows and labels.
-- Icons: Telegram, Discord, Roblox, GagneXx and GeoTown are glossy 3D app-style tiles with their own drifting sea; communities show their own mark (GX monogram, a grass block for GeoTown) with a small platform badge.
+- Icons: Telegram, Discord and Roblox are glossy 3D app-style tiles; GagneXx and GeoTown show their real server avatars on the same tiles with their own drifting sea; communities show their own mark (GX monogram, a grass block for GeoTown) with a small platform badge.
 
 ## 1.5.0 — December 2026
 - Skills graph: clearer lines and labels, level arcs, a tilted 3D plate with floating panels, and a full-screen mode (Esc to close).

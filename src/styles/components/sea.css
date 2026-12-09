@@ -90,3 +90,8 @@
 .pmedia:not(:has(.pmedia__img)) .pmedia__cap { display: none; }
 .lcard:hover .tile3d { color: #fff; }
 .lcard:hover .tile3d--gagnex, .tile3d__badge.tile3d--gagnex { color: var(--c-accent-ink); }
+
+/* tiles with a real avatar: the picture fills the tile, gloss and depth stay */
+.tile3d--image { background: var(--c-surface); }
+.tile3d__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.tile3d--image .tile3d__sea::before, .tile3d--image .tile3d__sea::after { z-index: 1; opacity: 0.6; }
