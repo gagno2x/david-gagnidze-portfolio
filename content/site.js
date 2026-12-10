@@ -14,7 +14,7 @@ export default {
     title: 'Davit Gagnidze, student developer in Tbilisi',
     description:
       'Grade 12 student in Tbilisi. I build Roblox experiences and model 3D environments in Blender. Projects, volleyball, and a way to get in touch.',
-    ogImage: '/og-image.png',
+    ogImage: '/og-davit-v2.png', // new file name = apps that cached the old preview fetch this one
     lang: 'en',
     lastUpdated: 'December 2026',
   },
@@ -76,6 +76,7 @@ export default {
     factCourses: 'Courses',
     courseDone: 'Completed',
     courseActive: 'In progress',
+    courseCode: 'python.learn(level="advanced")',  // typed on the current course card (code, same in every language)
     langMeter: 'of 5',
     factInterests: 'Interests',
     downloadCv: 'Download my CV (PDF)',

@@ -7,7 +7,7 @@ and it will keep growing. Read this file before changing anything.
 1. **Change only what was asked.** Do not redesign, reword or reorganise unrelated sections.
 2. **Never delete content** (projects, awards, text) unless Davit explicitly asks.
 3. **Preserve the visual identity** (v2 "Midnight glass": midnight charcoal, silver type, cyan/blue/iridescent light,
-   the glass tree in the hero, Schibsted Grotesk / Newsreader Italic / Geist Mono; see notes/design-system-v2.md)
+   the glass tree in the hero, Geist / Literata Italic / Geist Mono; see notes/design-system-v2.md)
    unless a redesign is requested.
    If a requested change would affect other parts of the site, explain why before making it.
 4. **Never invent facts** — dates, results, skills, responsibilities, stats. Missing facts are written
@@ -48,7 +48,7 @@ and it will keep growing. Read this file before changing anything.
 | About traits (flip cards) | `traits` in `content/profile.js`, `src/components/about.js` |
 | Experience panels (court / community) | `src/components/experience.js`, `worlds.css` |
 | Hover wave on buttons / sea behind models and icons | `src/styles/components/wave.css` (layer added in `interactions.js`), `sea.css` |
-| Link-preview image + tab icons | `public/og-image.png`, `favicon.png`, `apple-touch-icon.png` (made from `assets-src/avatar.jpg`, which is not published) |
+| Link-preview image + tab icons | `public/og-davit-v2.png` (rename when changing it, so cached previews refresh), `favicon.png`, `apple-touch-icon.png` (made from `assets-src/avatar.jpg`, which is not published) |
 | Images | `public/images/projects/<slug>/`, `public/images/achievements/`, `public/images/certificates/` |
 | Documents (CV PDF) | `public/docs/` |
 

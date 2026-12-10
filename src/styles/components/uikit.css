@@ -1,0 +1,141 @@
+/* UI kit v2.3 — "lit glass" controls, after Davit's reference.
+   Every control is a piece of glass: a soft tinted fill that is lighter at the top, a thin bright
+   rim, and two light streaks along its edges (a short one on top, a longer one underneath, as if
+   lit from above and reflecting off the surface below). Round icon buttons are glass discs,
+   switches have a glass knob, fields are glass troughs whose underline lights up on focus.
+   Loaded after the component styles (alphabetical), so it restyles without touching markup. */
+
+:root {
+  --glass-fill-a: rgb(150 170 255 / 0.22);   /* top of the glass */
+  --glass-fill-b: rgb(70 90 190 / 0.12);     /* bottom of the glass */
+  --glass-rim: rgb(205 218 255 / 0.32);
+  --glass-rim-hi: rgb(235 242 255 / 0.65);
+  --streak: rgb(235 244 255 / 0.95);
+  --streak-glow: rgb(150 185 255 / 0.55);
+  --glass-shadow: 0 14px 34px -18px rgb(10 20 60 / 0.9);
+}
+:root[data-theme="light"] {
+  --glass-fill-a: rgb(255 255 255 / 0.85);
+  --glass-fill-b: rgb(220 230 248 / 0.7);
+  --glass-rim: rgb(60 86 140 / 0.22);
+  --glass-rim-hi: rgb(255 255 255 / 1);
+  --streak: rgb(70 120 220 / 0.75);
+  --streak-glow: rgb(70 120 220 / 0.25);
+  --glass-shadow: 0 12px 28px -16px rgb(30 50 100 / 0.35);
+}
+
+/* the shared glass body ---------------------------------------------------------- */
+.button, .tool, .copy, .seg, .kgraph__reset, .kgraph__enter, .kgraph__zoom button, .kgraph__search, .kgraph__filter, .site-nav__toggle {
+  --g-a: var(--glass-fill-a); --g-b: var(--glass-fill-b);
+  position: relative;
+  isolation: isolate;
+  color: var(--c-text);
+  background: linear-gradient(180deg, var(--g-a), var(--g-b));
+  border: 1px solid var(--glass-rim);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-hi),
+    inset 0 -8px 16px -10px rgb(120 150 255 / 0.25),
+    var(--glass-shadow);
+}
+/* the two light streaks (top: short and soft; bottom: longer and brighter) */
+.button, .tool, .copy, .seg, .kgraph__reset, .kgraph__enter, .kgraph__search, .site-nav__toggle {
+  background:
+    linear-gradient(90deg, transparent, var(--streak), transparent) 50% 0 / 46% 1px no-repeat,
+    linear-gradient(90deg, transparent, var(--streak), transparent) 50% 100% / 72% 1px no-repeat,
+    radial-gradient(60% 6px at 50% 100%, var(--streak-glow), transparent) 50% 100% / 100% 10px no-repeat,
+    linear-gradient(180deg, var(--g-a), var(--g-b));
+}
+
+/* buttons: pills ------------------------------------------------------------------- */
+.button { border-radius: 999px; min-height: 50px; padding-inline: calc(var(--s-5) + var(--s-2)); }
+.button--glass, .button--quiet { --g-a: rgb(150 170 255 / 0.16); --g-b: rgb(60 75 160 / 0.08); }
+/* primary keeps its cyan light, but as lit glass, not paint */
+.button--primary {
+  --g-a: color-mix(in srgb, var(--c-accent) 46%, rgb(150 170 255 / 0.3));
+  --g-b: color-mix(in srgb, var(--c-blue) 30%, transparent);
+  color: var(--c-text);
+  border-color: color-mix(in srgb, var(--c-accent) 55%, white 10%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -10px 18px -10px color-mix(in srgb, var(--c-accent) 55%, transparent),
+    0 0 24px -6px color-mix(in srgb, var(--c-accent) 45%, transparent),
+    var(--glass-shadow);
+}
+:root[data-theme="light"] .button--primary {
+  --g-a: color-mix(in srgb, var(--c-accent) 85%, white);
+  --g-b: var(--c-accent);
+  color: #fff;
+  border-color: color-mix(in srgb, var(--c-accent) 70%, black 10%);
+  --streak: rgb(255 255 255 / 0.95);
+}
+@media (hover: hover) {
+  .button:hover { --streak: #fff; border-color: var(--glass-rim-hi); }
+  .button--primary:hover { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), inset 0 -10px 18px -8px color-mix(in srgb, var(--c-accent) 70%, transparent), 0 0 34px -4px color-mix(in srgb, var(--c-accent) 60%, transparent), var(--glass-shadow); }
+}
+.button:active { transform: translateY(1px) scale(0.985); box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.35), inset 0 1px 0 var(--glass-rim-hi); }
+/* the arrow / icon inside a button sits in its own little glass bead, like the reference */
+.button__icon, .button .arrow {
+  display: inline-grid; place-items: center;
+  width: 26px; height: 26px; margin-right: calc(var(--s-2) * -1); margin-left: var(--s-1);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.08) 60%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35), 0 2px 6px rgb(0 0 0 / 0.25);
+}
+:root[data-theme="light"] .button:not(.button--primary) .button__icon, :root[data-theme="light"] .button:not(.button--primary) .arrow {
+  background: radial-gradient(circle at 35% 30%, #fff, rgb(210 222 245) 70%); box-shadow: inset 0 0 0 1px rgb(60 86 140 / 0.2);
+}
+
+/* round icon buttons: glass discs -------------------------------------------------- */
+.tool--theme, .copy, .kgraph__reset, .kgraph__zoom button {
+  border-radius: 50%;
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-hi),
+    inset 0 0 0 3px rgb(255 255 255 / 0.04),
+    inset 0 -6px 12px -6px rgb(120 150 255 / 0.35),
+    var(--glass-shadow);
+}
+.tool--theme { width: 40px; height: 40px; display: inline-grid; place-items: center; padding: 0; }
+/* language: a two-position glass switch with a knob behind the current language */
+.tool--lang { border-radius: 999px; padding: 4px; gap: 0; min-height: 40px; }
+.tool--lang .tool__cur {
+  display: inline-grid; place-items: center; min-width: 32px; height: 30px; padding: 0 0.5em; border-radius: 999px;
+  background: radial-gradient(circle at 40% 30%, rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.08) 70%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4), 0 2px 6px rgb(0 0 0 / 0.3);
+  font-weight: var(--fw-head);
+}
+.tool--lang .tool__sep { display: none; }
+.tool--lang .tool__alt { padding: 0 0.7em; color: var(--c-muted); }
+:root[data-theme="light"] .tool--lang .tool__cur { background: radial-gradient(circle at 40% 30%, #fff, rgb(214 225 245)); box-shadow: inset 0 0 0 1px rgb(60 86 140 / 0.22), 0 2px 5px rgb(30 50 100 / 0.15); }
+
+/* reply-via switch (email / Telegram): a glass track with a glass knob ----------------- */
+.seg { border-radius: 999px; padding: 4px; }
+.seg__thumb {
+  border-radius: 999px !important;
+  background: radial-gradient(120% 140% at 40% 20%, rgb(255 255 255 / 0.4), rgb(160 185 255 / 0.18) 60%) !important;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.45), inset 0 -4px 8px -4px rgb(140 170 255 / 0.5), 0 3px 10px -2px rgb(0 0 0 / 0.4) !important;
+}
+
+/* fields: glass troughs whose bottom streak lights up when focused -------------------- */
+.crow__input, .composer__text, .kgraph__q { background: transparent; }
+.kgraph__search { border-radius: 999px; }
+.composer__body, .crow:not(.crow--static) {
+  border-radius: var(--r-3);
+}
+.crow:not(.crow--static)::after, .composer__body::after {
+  height: 1px !important;
+  background: linear-gradient(90deg, transparent, var(--streak), transparent) !important;
+  box-shadow: 0 0 10px 1px var(--streak-glow);
+}
+
+/* small chips/filters: slimmer glass pills ------------------------------------------- */
+.kgraph__filter { border-radius: 999px; }
+.kgraph__filter[aria-pressed="true"] { --g-a: color-mix(in srgb, var(--c-accent) 34%, transparent); --g-b: color-mix(in srgb, var(--c-blue) 18%, transparent); border-color: color-mix(in srgb, var(--c-accent) 55%, transparent); }
+
+/* mobile menu button: a glass pill */
+.site-nav__toggle { border-radius: 999px; }
+
+@media (prefers-contrast: more) {
+  .button, .tool, .copy, .seg { background: var(--c-surface-2); border-color: var(--c-text); }
+}
+/* the knob is glass now, so the chosen option reads in normal text colour on both themes */
+.seg__input:checked + .seg__opt { color: var(--c-text); font-weight: var(--fw-head); }

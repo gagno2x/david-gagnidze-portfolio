@@ -271,3 +271,21 @@ if (holoRoots.length) {
   const contactForm = $('[data-contact-form]');
   if (contactForm) import('./contact.js').then(({ mountContact }) => mountContact(contactForm)).catch((err) => console.error(err));
 }
+
+/* Current course: type its line of Python once the card is on screen ------------------------ */
+{
+  const typed = document.querySelectorAll('.course__typed[data-typed]');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  typed.forEach((el) => {
+    const text = el.dataset.typed;
+    if (reduce || !('IntersectionObserver' in window)) { el.textContent = text; return; }
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      let i = 0;
+      const step = () => { el.textContent = text.slice(0, ++i); if (i < text.length) setTimeout(step, 38 + Math.random() * 60); };
+      setTimeout(step, 400);
+    }, { threshold: 0.6 });
+    io.observe(el);
+  });
+}

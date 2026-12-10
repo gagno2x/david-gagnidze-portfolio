@@ -2,6 +2,11 @@
 
 All notable changes to the portfolio. Newest first.
 
+## 2.3.0 — December 2026
+- Controls restyled as "lit glass" after Davit's reference (uikit.css): glass pills with a bright rim and light streaks along the edges, glass-bead icons inside buttons, round glass icon buttons, the language toggle and reply-via switch as glass tracks with a glass knob, fields whose underline lights up on focus. Both themes.
+- The course in progress: a tiny Python prompt types `python.learn(level="advanced")`, the caret blinks, light runs through a segmented track — "learning now" without a made-up percentage; finished → current courses read as a path.
+- Link preview image moved to a new address (og-davit-v2.png) so Telegram/Discord stop showing the cached old picture.
+
 ## 2.2.0 — December 2026
 - Hero tree rebuilt as one 3D glass plant after Davit's reference (calmer than the reference): a trunk of five braided glass strands that peel off as the five section limbs, each tapering into a glass bud with its icon faintly inside and its own leafy crown — the sections are the tree's own branches, nothing hung on. Roots grip a dark faceted rock island over rippled reflective water with horizon mist; cool key and rim light, glass reflections, faint light shafts, a dim orbit ring, floating specks. Hover lights a limb from trunk to bud. 32-bit indices; lighter version on phones (simpler mesh and glass, fewer leaves, no reflection/shafts/ring). Poster fallback matches; fixed fallback links stacking at the top.
 

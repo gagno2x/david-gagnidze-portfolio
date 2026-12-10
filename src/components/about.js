@@ -29,11 +29,15 @@ export function aboutBody(site) {
       <span class="lang__meter" role="img" aria-label="${`${l.meter || 0} ${u.langMeter}`}">${[1, 2, 3, 4, 5].map((n) => html`<i class="${n <= (l.meter || 0) ? 'is-on' : ''}" style="${`--n:${n}`}"></i>`)}</span>
       <span class="lang__level">${l.level}</span>
     </li>`)}</ul>`],
-    site.courses.length && [u.factCourses, html`<ul class="courses">${site.courses.map((c) => html`<li class="course${c.status === 'active' ? ' course--active' : ''}">
+    site.courses.length && [u.factCourses, html`<ul class="courses courses--path">${site.courses.map((c) => html`<li class="course${c.status === 'active' ? ' course--active' : ''}">
       ${ring(c)}
       <span class="course__body">
         <span class="course__title">${c.link ? html`<a href="${c.link}" rel="noopener">${c.title}</a>` : c.title}</span>
         <span class="course__meta">${c.provider} · ${c.status === 'done' ? `${u.courseDone}, ${c.result.toLowerCase()}` : u.courseActive}</span>
+        ${c.status === 'active' ? html`<span class="course__now" aria-hidden="true">
+          <span class="course__code"><span class="course__prompt">&gt;&gt;&gt;</span> <span class="course__typed" data-typed="${u.courseCode}"></span><span class="course__caret"></span></span>
+          <span class="course__track-bar">${Array.from({ length: 18 }, (_, k) => html`<i style="${`--k:${k}`}"></i>`)}</span>
+        </span>` : ''}
       </span>
     </li>`)}</ul>`],
     site.interests.length && [u.factInterests, html`<ul class="chips">${site.interests.map((it, i) => html`<li class="${note && note.index === i ? 'chip chip--lead' : 'chip'}">${it}${note && note.index === i && filled(note.text) ? html`<span class="chip__note">${note.text}</span>` : ''}</li>`)}</ul>`],
