@@ -2,6 +2,9 @@
 
 All notable changes to the portfolio. Newest first.
 
+## 2.6.0 — December 2026
+- Cursor is now its own shape: a small glass shard arrow (white-to-cyan glass with an iridescent cyan→violet edge and a highlight; ink glass in the light theme), tip exactly at the hotspot. Over links and buttons it tilts and a cyan halo blooms around the tip; pressing dips the arrow and tightens the halo, releasing sends a ripple; draggable areas show a dashed halo; text fields keep the I-beam.
+
 ## 2.5.0 — December 2026
 - Fixed doubled buttons in the nav: an old hover pill was still drawn alongside the new highlight; removed. Round controls and the language knob now have a single rim (no ring inside a ring).
 - New custom cursor: a precise dot at the pointer and a thin ring that follows smoothly (frame-rate independent); over links and buttons the ring opens and lights cyan, pressing tightens it and releasing sends a small ripple; draggable areas stretch the ring; text fields keep the native I-beam. Desktop only.

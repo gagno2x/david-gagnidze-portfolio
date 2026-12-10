@@ -1,4 +1,4 @@
-/* Custom cursor v2.5 (cursor.js): a precise dot + a thin following ring, with press and ripple.
+/* Custom cursor v2.6 (cursor.js): a glass shard arrow at the pointer + a halo that follows, with press and ripple.
    Desktop only (fine pointer, hover, motion allowed). The native arrow is hidden only once the custom
    cursor has appeared (html.has-cur); text fields always keep the native I-beam. */
 html.has-cur, html.has-cur * { cursor: none !important; }
@@ -8,32 +8,37 @@ html.has-cur :is(input:not([type="checkbox"]):not([type="radio"]):not([type="ran
 .cur.is-on { opacity: 1; }
 .cur__dot, .cur__ring, .cur__ripple { position: fixed; left: 0; top: 0; pointer-events: none; will-change: transform; }
 
-/* the dot: the exact hotspot */
-.cur__dot::before {
-  content: ""; position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
-  background: var(--c-text);
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--c-bg) 70%, transparent);
-  transition: transform 220ms var(--ease-silk), background-color 220ms;
+/* the pointer: a glass shard arrow, tip exactly at the hotspot */
+.cur__arrow {
+  position: absolute; left: -1.5px; top: -1.5px; overflow: visible;
+  width: 22px; height: 24px; max-width: none;   /* the global svg max-width: 100% would collapse it inside a zero-size box */
+  transform-origin: 1.5px 1.5px;
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.55)) drop-shadow(0 0 6px rgb(143 216 242 / 0.35));
+  transition: transform 260ms var(--ease-silk), filter 260ms;
 }
-/* the ring: follows softly */
+:root[data-theme="light"] .cur__shape { fill: #0E1622; }
+:root[data-theme="light"] .cur__arrow { filter: drop-shadow(0 1px 2px rgb(20 40 80 / 0.35)); }
+
+/* a soft halo ring around the tip — only shows over things you can use */
 .cur__ring::before {
-  content: ""; position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 999px;
-  border: 1.25px solid color-mix(in srgb, var(--c-text) 55%, transparent);
-  transition: transform 320ms var(--ease-silk), border-color 220ms, background-color 220ms, border-radius 320ms var(--ease-silk);
+  content: ""; position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 999px;
+  border: 1.25px solid var(--c-accent);
+  background: color-mix(in srgb, var(--c-accent) 9%, transparent);
+  transform: scale(0.3); opacity: 0;
+  transition: transform 320ms var(--ease-silk), opacity 220ms, border-radius 320ms var(--ease-silk);
 }
 
-/* over links & buttons: the ring opens and lights, the dot steps back */
-.cur[data-state="hit"] .cur__ring::before { transform: scale(1.45); border-color: var(--c-accent); background: color-mix(in srgb, var(--c-accent) 10%, transparent); }
-.cur[data-state="hit"] .cur__dot::before { transform: scale(0.5); background: var(--c-accent); }
-/* over draggable things: the ring stretches sideways */
-.cur[data-state="drag"] .cur__ring::before { transform: scale(1.5, 1); border-style: dashed; border-color: var(--c-accent); }
-/* over text fields: get out of the way */
-.cur[data-state="text"] .cur__ring::before, .cur[data-state="text"] .cur__dot::before { transform: scale(0); }
+/* over links & buttons: the arrow tilts and the halo blooms around its tip */
+.cur[data-state="hit"] .cur__arrow { transform: rotate(-12deg) scale(0.92); filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.5)) drop-shadow(0 0 9px rgb(143 216 242 / 0.7)); }
+.cur[data-state="hit"] .cur__ring::before { transform: scale(1); opacity: 1; }
+/* over draggable things: the halo stretches sideways and dashes */
+.cur[data-state="drag"] .cur__ring::before { transform: scale(1.4, 0.9); opacity: 0.9; border-style: dashed; background: transparent; }
+/* over text fields: step aside for the I-beam */
+.cur[data-state="text"] .cur__arrow, .cur[data-state="text"] .cur__ring::before { transform: scale(0); opacity: 0; }
 
-/* press: tighten */
-.cur.is-down .cur__ring::before { transform: scale(0.7); transition-duration: 120ms; border-color: var(--c-accent); }
-.cur.is-down .cur__dot::before { transform: scale(1.4); transition-duration: 120ms; }
-.cur.is-down[data-state="hit"] .cur__ring::before { transform: scale(1.15); }
+/* press: the arrow dips, the halo tightens */
+.cur.is-down .cur__arrow { transform: scale(0.82) rotate(-6deg); transition-duration: 110ms; }
+.cur.is-down .cur__ring::before { transform: scale(0.65); opacity: 1; transition-duration: 110ms; }
 
 /* release: a ripple from the click point */
 .cur__ripple::before {
