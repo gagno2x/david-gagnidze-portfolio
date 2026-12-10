@@ -165,6 +165,17 @@ export function mountGraph(el) {
       const used = new Set(tools.flatMap((t) => (t?.usedIn || [])));
       if (n.kind !== 'interest') for (const x of [...set]) if (x.kind === 'project' && !used.has(x.id) && !n.base.has(x)) set.delete(x);
     }
+    // …and the other way: a project lights up only the tools that were really used in it (an area such as
+    // Game scripting also belongs to Programming, but that does not make Python a GAGNEX tool).
+    if (n.kind === 'project') {
+      const real = new Set(n.tools || []);
+      const keepSkill = (m) => m && real.has(m.id);
+      for (const x of [...set]) {
+        if (x.kind === 'skill' && !keepSkill(x)) set.delete(x);
+        else if (x.kind === 'part' && !keepSkill(x.up)) set.delete(x);
+        else if (x.kind === 'course' && ![...x.base].some((m) => m.kind === 'skill' && keepSkill(m))) set.delete(x);
+      }
+    }
     chainCache.set(n, set);
     return set;
   }
@@ -222,11 +233,20 @@ export function mountGraph(el) {
           a.vx -= dx * push; a.vy -= dy * push;
           b.vx += dx * push; b.vy += dy * push;
         }
+        // Labels are wide and short: if two labels would overlap, ease the nodes apart, mostly sideways.
+        if (a.lw && b.lw && a.lab > 0.3 && b.lab > 0.3) {
+          const ox = (a.lw + b.lw) / 2 + 8 - Math.abs(dx), oy = 26 - Math.abs(dy);
+          if (ox > 0 && oy > 0) {
+            const sx = Math.sign(dx) || 1, sy = Math.sign(dy) || 1;
+            if (ox / (a.lw + b.lw) < oy / 26) { a.vx -= sx * ox * 0.06; b.vx += sx * ox * 0.06; }
+            else { a.vy -= sy * oy * 0.08; b.vy += sy * oy * 0.08; }
+          }
+        }
       }
     }
     // Gentle centring (stronger on the centre node so the graph stays put)
     // Pull harder vertically on wide stages, so the layout spreads to the card's shape.
-    const aspect = W && H ? clamp(W / H, 0.7, 2.2) : 1;
+    const aspect = W && H ? clamp(W / H, 0.45, 2.2) : 1; // tall phone stages pull the graph into a column
     for (const n of act) {
       const k = (n.kind === 'centre' ? 0.12 : 0.03) * alpha;
       n.vx -= (n.x * k) / Math.pow(aspect, 1.5); n.vy -= n.y * k * Math.pow(aspect, 0.75);
@@ -252,16 +272,32 @@ export function mountGraph(el) {
   const toScreen = (n) => [W / 2 + view.x + n.x * view.k, H / 2 + view.y + n.y * view.k];
   const toWorld = (sx, sy) => [(sx - W / 2 - view.x) / view.k, (sy - H / 2 - view.y) / view.k];
 
-  function fit(instant) {
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const n of nodes) {
-      if (!n.on) continue;
-      x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x); y1 = Math.max(y1, n.y);
+  // Zoom and centre that fit these nodes — labels included — into availW × availH screen px.
+  // Labels keep their pixel size while dots move with the zoom, so solve it in a few steps.
+  function frameOf(list, availW, availH, kMin, kMax) {
+    let y0 = Infinity, y1 = -Infinity, x0 = Infinity, x1 = -Infinity;
+    for (const n of list) { y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); }
+    let k = clamp(Math.min(availW / ((x1 - x0) || 1), availH / ((y1 - y0) || 1)), kMin, kMax);
+    let lo = 0, hi = 0;
+    for (let it = 0; it < 4; it++) {
+      lo = Infinity; hi = -Infinity;
+      for (const n of list) { const h = (n.lw || 40) / 2; lo = Math.min(lo, n.x * k - h); hi = Math.max(hi, n.x * k + h); }
+      const kw = k * (availW / ((hi - lo) || 1));
+      const next = clamp(Math.min(kw, availH / ((y1 - y0) || 1)), kMin, kMax);
+      if (Math.abs(next - k) < 1e-3) break;
+      k = next;
     }
-    // Room for labels on the sides and the hint line at the bottom.
-    const padX = W < 520 ? 44 : 90, padT = 40, padB = W < 700 ? 40 : 64;
-    const k = clamp(Math.min((W - padX * 2) / (x1 - x0 || 1), (H - padT - padB) / (y1 - y0 || 1)), 0.45, 1.6);
-    goal.k = k; goal.x = -((x0 + x1) / 2) * k; goal.y = -((y0 + y1) / 2) * k + (padT - padB) / 2;
+    lo = Infinity; hi = -Infinity;
+    for (const n of list) { const h = (n.lw || 40) / 2; lo = Math.min(lo, n.x * k - h); hi = Math.max(hi, n.x * k + h); }
+    return { k, cx: (lo + hi) / 2, cy: ((y0 + y1) / 2) * k };
+  }
+  function fit(instant) {
+    const on = nodes.filter((n) => n.on);
+    if (!on.length) return;
+    // Room at the top for the first label line, at the bottom for the hint.
+    const m = W < 520 ? 12 : 24, padT = 34, padB = 64;
+    const f = frameOf(on, W - m * 2, H - padT - padB - 18, W < 520 ? 0.28 : 0.4, 1.6);
+    goal.k = f.k; goal.x = -f.cx; goal.y = -f.cy + (padT - padB) / 2 - 6;
     if (instant) Object.assign(view, goal);
   }
 
@@ -270,6 +306,14 @@ export function mountGraph(el) {
   let light = false;
   let font = 'system-ui, sans-serif';
   let mono = 'ui-monospace, monospace';
+  // Label widths (screen px at zoom 1) — used to keep labels from colliding and inside the frame.
+  function measureLabels() {
+    for (const n of nodes) {
+      const { size, weight } = labelStyle(n);
+      ctx.font = `${weight} ${size}px ${font}`;
+      n.lw = Math.ceil(ctx.measureText(n.label || '').width) + 6;
+    }
+  }
   function readColours() {
     const cs = getComputedStyle(el);
     const get = (name, fb) => parseColour(ctx, cs.getPropertyValue(name).trim(), fb);
@@ -282,6 +326,7 @@ export function mountGraph(el) {
     light = luminance(C.bg) > 0.5;
     font = cs.getPropertyValue('--font-sans').trim() || font;
     mono = cs.getPropertyValue('--font-data').trim() || mono;
+    measureLabels();
     // Skill tint by tier: faint → ice. Light theme leans on text colour for contrast.
     C.tiers = [null, mix(C.faint, C.holo, 0.25), mix(C.faint, C.holo, 0.55), mix(C.faint, C.holo, 0.8), C.holo];
     if (light) C.tiers = C.tiers.map((c) => c && mix(c, C.text, 0.35));
@@ -505,16 +550,15 @@ export function mountGraph(el) {
   function focusOn(n) {
     // Frame the whole traced path in the part of the stage the panel leaves free.
     const ch = [...(chainOf(n) || [n])].filter((m) => m.on);
-    let x0 = n.x, x1 = n.x, y0 = n.y, y1 = n.y;
-    for (const m of ch) { x0 = Math.min(x0, m.x); x1 = Math.max(x1, m.x); y0 = Math.min(y0, m.y); y1 = Math.max(y1, m.y); }
+    if (!ch.includes(n)) ch.push(n);
     const docked = W < 600 && carded;
     const side = W >= 600 && carded ? cardSize[0] + 32 : 0;
-    const freeW = W - side - 80, freeH = (docked ? H - Math.min(H * 0.58, cardSize[1]) - 16 : H) - (W < 760 ? 70 : 120);
-    const k = clamp(Math.min(freeW / ((x1 - x0) || 1), freeH / ((y1 - y0) || 1)), 0.55, W < 600 ? 1.15 : 1.3);
-    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    // on phones the top 56px hold the Reset / full-screen buttons, so keep the path below them
+    const freeW = W - side - 40, freeH = (docked ? H - Math.min(H * 0.58, cardSize[1]) - 16 - 48 : H) - (W < 760 ? 80 : 120);
+    const f = frameOf(ch, freeW, freeH, W < 600 ? 0.26 : 0.5, W < 600 ? 1.15 : 1.3);
     const shiftX = side ? (card?.dataset.side === 'left' ? side / 2 : -side / 2) : 0;
-    const shiftY = docked ? -(H - freeH - 70) / 2 + 10 : -10;
-    goal.k = k; goal.x = -cx * k + shiftX; goal.y = -cy * k + shiftY;
+    const shiftY = docked ? -(H - freeH - 70) / 2 + 38 : -10;
+    goal.k = f.k; goal.x = -f.cx + shiftX; goal.y = -f.cy + shiftY;
     autoFit = false; showReset();
     if (reduce.matches) Object.assign(view, goal);
     wake();

@@ -125,3 +125,14 @@
   .tl__details, .tl__inner > *, .tl__marker, .tl__card, .tl__chev, .tl__chev::before, .tl__chev::after { transition: none; }
   .tl--js .tl__draw { transform: scaleY(1); }
 }
+
+/* phones: a slimmer spine gutter and tighter card padding so titles do not wrap word by word */
+@media (max-width: 520px) {
+  .tl { --spine-x: 15px; }
+  .tl__item { padding-left: calc(var(--spine-x) * 2 + var(--s-3)); }
+  .tl__marker { transform: scale(0.82); }
+  .tl__item.is-reached .tl__marker { transform: scale(0.86); }
+  .tl__toggle { padding: var(--s-4) calc(var(--s-4) + 36px) var(--s-4) var(--s-4); }
+  .tl__chev { right: var(--s-4); }
+  .tl__inner > * { margin-inline: var(--s-4); }
+}

@@ -2,6 +2,15 @@
 
 All notable changes to the portfolio. Newest first.
 
+## 2.0.0 — December 2026 — "Midnight glass" redesign
+- New identity: midnight charcoal, silver-white type, cyan/blue light with an iridescent edge; materials used on purpose (glass, polished metal, soft light, stone). Light theme: morning silver. Design notes: notes/design-system-v2.md.
+- Hero: a sculptural WebGL glass tree replaces the building — glass trunk with a metal core, fine branches, iridescent buds, pulses running to the hovered branch. Five branches are the five sections, each with its own node; hover/focus lights the branch, click goes there. Cursor-led light, drag to turn, the tree leans back and fades as you scroll. Static poster fallback; paused once scrolled away; lighter on phones.
+- Editorial hero typography with a staggered entrance; refined nav with numbered phone menu.
+- Skills: a knowledge network — areas between tools and projects (e.g. Python → Programming → Backend), search, filters, zoom, chains that follow only real data, info panel, phone bottom sheet.
+- Projects as product presentations with a gallery on case pages; About as an editorial page; Experience as an interactive timeline.
+- Interaction layer: metal/light primary buttons with cursor highlight and magnetic pull, loading/disabled states, a restrained custom cursor (desktop only), section-aware ambient light, tooltips, copy confirmation, two small easter eggs. Contact form with clear validation and honest sending.
+- Performance: no blur layers on phones, per-frame work trimmed, idle rates lowered.
+
 ## 1.8.0 — December 2026
 - Sharper detail: the skills graph lies flat at rest (it tilts only while the pointer is over it), and course tiles and corner badges lift in 3D only on hover, so their text is never blurred by a 3D layer. Fact labels use the same mono label style as the contact form; the in-progress course shows a pulsing dot instead of "…".
 - Hover is different per kind of control: primary buttons rise with a left→right wave and the arrow slides on; glass buttons lean right with a wave rising from below; link cards slide left with a diagonal sweep; the copy button tips; the sun turns; the language pill dips; graph buttons sweep from the opposite corner. Chips lift, course cards turn the opposite way from the traits, language rows and roles slide right, a role's dot lights amber.

@@ -17,7 +17,7 @@
   background:
     radial-gradient(40% 50% at 18% 40%, color-mix(in srgb, var(--tint-a) 13%, transparent), transparent 70%),
     radial-gradient(40% 50% at 70% 65%, color-mix(in srgb, var(--tint-b) 11%, transparent), transparent 70%);
-  filter: blur(10px); pointer-events: none;
+  pointer-events: none;   /* no blur filter: the gradients are already soft, and a blurred layer repaints on scroll */
 }
 :root[data-theme="light"] .pshow::before { opacity: 0.7; }
 @media (min-width: 960px) {
@@ -160,6 +160,9 @@
 
 @media (max-width: 959px) {
   .pshow__panel { margin-top: calc(var(--s-6) * -1); }
+  /* the model needs height to read on a phone; the hint moves up so the overlapping panel never hides it */
+  .pshow--model .pshow__media { aspect-ratio: 4 / 3.4; }
+  .pshow--model .pshow__hint { top: var(--s-3); bottom: auto; left: auto; right: var(--s-3); white-space: nowrap; font-size: 0.78rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pshow .pmedia__img { transform: none !important; }

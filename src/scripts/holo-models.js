@@ -187,7 +187,7 @@ function courtyard() {
     snow.push(Math.cos(a) * r, rnd() * 2.6, Math.sin(a) * r, 1);
   }
   return finish(S, {
-    pose: { yaw: -6, pitch: -17, fov: 26, dist: 9.5, targetY: 0.8 },
+    pose: { yaw: -6, pitch: -17, fov: 26, dist: 10.6, targetY: 0.95 }, // pulled back so the plinth ring sits inside the frame
     beam: [2.34, 2.9, 2.5], sway: 13, snow, snowTop: 2.6,
   });
 }

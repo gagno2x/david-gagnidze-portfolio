@@ -72,7 +72,9 @@ export function geometry() {
 
   // trunk
   const tPts = curve(trunk.p0, trunk.p1, trunk.p2, trunk.p3, 20);
-  tubes.push({ pts: tPts, r0: 0.2, r1: 0.1, kind: 0, branch: 5, g0: 0, len: pathLen(tPts) });
+  tubes.push({ pts: tPts, r0: 0.3, r1: 0.13, kind: 0, branch: 5, g0: 0, len: pathLen(tPts) });
+  // polished metal core inside the glass trunk, seen through it
+  tubes.push({ pts: tPts.map((p) => [p[0] + 0.02, p[1], p[2] - 0.02]), r0: 0.045, r1: 0.022, kind: 1, branch: 5, g0: 0, len: pathLen(tPts) });
 
   // roots: short metal roots fanning over the floor
   for (let i = 0; i < 7; i++) {
@@ -86,10 +88,10 @@ export function geometry() {
 
   const tips = [], twigs = [];
   const branchOut = (pts, r, branch, g0, depth) => {
-    // 2 side twigs per limb (1 per twig), metal, curling upward
-    const count = depth === 0 ? 3 : 1;
+    // side twigs: 5 per limb, 2 per twig, 1 per twiglet — metal, curling upward
+    const count = depth === 0 ? 5 : depth === 1 ? 2 : 1;
     for (let k = 0; k < count; k++) {
-      const t = depth === 0 ? 0.32 + k * 0.2 + R() * 0.06 : 0.55 + R() * 0.2;
+      const t = depth === 0 ? 0.24 + k * 0.14 + R() * 0.05 : depth === 1 ? 0.35 + k * 0.3 + R() * 0.1 : 0.6 + R() * 0.2;
       const i = Math.round(t * (pts.length - 1));
       const base = pts[i];
       const tan = norm(sub(pts[Math.min(pts.length - 1, i + 1)], pts[Math.max(0, i - 1)]));
@@ -97,15 +99,18 @@ export function geometry() {
       if (!isFinite(side[0]) || len(side) < 0.1) side = [1, 0, 0];
       const s = (k + depth) % 2 ? 1 : -1;
       const dir = norm(add(add(mulS(side, s * (0.8 + R() * 0.4)), mulS(tan, 0.7)), [0, 0.55 + R() * 0.3, (R() - 0.5) * 0.8]));
-      const L = depth === 0 ? 0.55 + R() * 0.45 : 0.3 + R() * 0.2;
+      const L = depth === 0 ? 0.5 + R() * 0.45 : depth === 1 ? 0.28 + R() * 0.2 : 0.16 + R() * 0.1;
       const p3 = add(base, mulS(dir, L));
       const p1 = add(base, mulS(add(tan, dir), L * 0.25));
       const p2 = add(p3, mulS([0, -0.25, 0], L));
-      const tw = curve(base, p1, p2, p3, depth === 0 ? 10 : 6);
+      const tw = curve(base, p1, p2, p3, depth === 0 ? 10 : depth === 1 ? 6 : 4);
       const gBase = g0 + pathLen(pts.slice(0, i + 1));
-      tubes.push({ pts: tw, r0: r * (depth === 0 ? 0.42 : 0.6), r1: 0.006, kind: 1, branch, g0: gBase, len: pathLen(tw) });
-      twigs.push({ pos: p3, gAbs: gBase + pathLen(tw), branch });
-      if (depth === 0 && R() > 0.35) branchOut(tw, r * 0.42, branch, gBase, 1);
+      tubes.push({ pts: tw, r0: r * (depth === 0 ? 0.42 : 0.6), r1: 0.005, kind: 1, branch, g0: gBase, len: pathLen(tw) });
+      // a crystalline bud at the tip, a tiny light half-way
+      twigs.push({ pos: p3, gAbs: gBase + pathLen(tw), branch, bud: 1, dir });
+      if (depth === 0) twigs.push({ pos: tw[Math.round(tw.length * 0.55)], gAbs: gBase + pathLen(tw) * 0.55, branch, bud: 0 });
+      if (depth === 0 && R() > 0.15) branchOut(tw, r * 0.42, branch, gBase, 1);
+      else if (depth === 1 && R() > 0.45) branchOut(tw, r * 0.6, branch, gBase, 2);
     }
   };
 
@@ -117,21 +122,23 @@ export function geometry() {
     const p1 = add(start, add(mulS(out, 0.55), [0, 0.35, 0]));
     const p2 = add(tip, add(mulS(out, -0.35), [0, -0.75, 0]));
     const pts = curve(start, p1, p2, tip, 22);
-    tubes.push({ pts, r0: b === 4 ? 0.095 : 0.085, r1: 0.024, kind: 0, branch: b, g0: gStart, len: pathLen(pts) });
+    tubes.push({ pts, r0: b === 4 ? 0.12 : 0.11, r1: 0.03, kind: 0, branch: b, g0: gStart, len: pathLen(pts) });
+    tubes.push({ pts, r0: 0.02, r1: 0.007, kind: 1, branch: b, g0: gStart, len: pathLen(pts) }); // metal core
     tips.push({ id: SECTIONS[b], pos: tip, gAbs: gStart + pathLen(pts), branch: b });
     branchOut(pts, 0.085, b, gStart, 0);
   });
 
   // a few unlabelled limbs for a fuller crown (glass, no node)
-  [[1.95, [1.25, 4.5, -1.0]], [2.25, [-1.4, 4.35, -0.8]], [1.6, [1.5, 3.2, -1.2]], [2.1, [-1.1, 3.5, 1.1]]].forEach(([at, tip], k) => {
+  [[1.95, [1.25, 4.5, -1.0]], [2.25, [-1.4, 4.35, -0.8]], [1.6, [1.5, 3.2, -1.2]], [2.1, [-1.1, 3.5, 1.1]],
+   [2.35, [0.9, 4.85, 0.9]], [1.85, [-0.6, 4.1, -1.35]], [2.45, [-1.15, 4.8, 0.4]], [1.35, [0.4, 2.9, 1.4]]].forEach(([at, tip], k) => {
     const start = trunkAt(at);
     const gStart = pathLen(tPts.slice(0, Math.round((at / 2.6) * 20) + 1));
     const out = norm([tip[0] - start[0], 0, tip[2] - start[2]]);
     const pts = curve(start, add(start, add(mulS(out, 0.75), [0, 0.15, 0])), add(tip, add(mulS(out, -0.15), [0, -0.7, 0])), tip, 14);
-    const b = [0, 1, 3, 2][k];
-    tubes.push({ pts, r0: 0.05, r1: 0.02, kind: 0, branch: b, g0: gStart, len: pathLen(pts) });
-    twigs.push({ pos: tip, gAbs: gStart + pathLen(pts), branch: b });
-    branchOut(pts, 0.05, b, gStart, 1);
+    const b = [0, 1, 3, 2, 4, 1, 4, 3][k];
+    tubes.push({ pts, r0: 0.065, r1: 0.02, kind: 0, branch: b, g0: gStart, len: pathLen(pts) });
+    twigs.push({ pos: tip, gAbs: gStart + pathLen(pts), branch: b, bud: 1, dir: out });
+    branchOut(pts, 0.06, b, gStart, k < 4 ? 0 : 1);
   });
 
   // normalise growth to 0..1 by the longest path
@@ -174,6 +181,7 @@ export function geometry() {
   glass.forEach(build); ranges.glass = [0, index.length];
   metal.forEach(build); ranges.metal = [ranges.glass[1], index.length - ranges.glass[1]];
 
+  if (verts.length / 10 > 65535) throw new Error('tree mesh too large for 16-bit indices');
   GEO = { tubes, tips, twigs, mesh: { verts: new Float32Array(verts), index: new Uint16Array(index), ...ranges } };
   return GEO;
 }
@@ -236,14 +244,19 @@ void main(){
     // glass: iridescent rim, faint body, reflected studio, sharp highlight
     vec3 tf = film(fres * 1.25 + v_w.y * 0.06);
     vec3 body = u_isLight > 0.5 ? mix(u_steel, vec3(1.0), 0.35) : vec3(0.55, 0.75, 0.95) * 0.06;
-    col = body + env(R) * 0.22 + tf * fres * (u_isLight > 0.5 ? 0.9 : 1.25) + vec3(spec);
-    a = (u_isLight > 0.5 ? 0.12 : 0.1) + (u_isLight > 0.5 ? 0.75 : 0.6) * fres + spec * 0.85;
+    vec3 T = refract(-V, N, 0.66);                             // what the glass bends from behind
+    vec3 refr = env(T) * (u_isLight > 0.5 ? 0.18 : 0.3) * (1.0 - fres);
+    float thick = smoothstep(0.03, 0.3, v_meta.z);             // thicker glass shows more of it
+    float band = pow(1.0 - abs(ndv - 0.45) * 2.2, 6.0) * thick; // an inner caustic line
+    col = body + refr * (0.5 + thick) + env(R) * 0.22 + tf * fres * (u_isLight > 0.5 ? 0.9 : 1.35) + vec3(spec) + u_c1 * band * 0.25;
+    a = (u_isLight > 0.5 ? 0.12 : 0.09) + 0.08 * thick + (u_isLight > 0.5 ? 0.75 : 0.66) * fres + spec * 0.85 + band * 0.12;
   } else {
     // metal: polished silver, the same studio in its reflection
-    vec3 tint = u_isLight > 0.5 ? vec3(0.42, 0.48, 0.58) : vec3(0.78, 0.84, 0.92);
+    vec3 tint = u_isLight > 0.5 ? vec3(0.62, 0.68, 0.78) : vec3(0.82, 0.88, 0.96);
     float diff = max(dot(N, L), 0.0) * 0.5 + 0.5;
     col = tint * env(R) * (0.75 + 0.5 * diff) + vec3(spec) * 1.2 + u_c3 * fres * 0.35;
-    a = 0.92;
+    if (u_isLight > 0.5) col = mix(col, u_steel, 0.25) + vec3(0.12);
+    a = u_isLight > 0.5 ? 0.85 : 0.92;
   }
   // light travelling up the limbs
   float on = step(abs(br - u_hl), 0.1) + step(4.5, br);           // the hovered limb (and the trunk)
@@ -286,6 +299,27 @@ void main(){
   float r = length(p);
   float a, core;
   vec3 c;
+  if (v_shape > 6.5) {            // crown light: a wide, very soft glow inside the canopy
+    float g = exp(-r * r * 3.2) * (u_isLight > 0.5 ? 0.07 : 0.11) * v_on;
+    if (u_mirror > 0.5) g = 0.0;
+    vec3 cc = mix(u_c1, u_c2, 0.35);
+    o = vec4(cc * g, g); return;
+  }
+  if (v_shape > 5.5) {            // crystalline bud: a small faceted leaf of glass catching the film colours
+    vec2 q = rot(v_seed * 6.2831 + v_br) * p * 1.15;
+    float d = abs(q.x) * 2.3 + abs(q.y) - 0.92;          // slim rhombus
+    float body = 1.0 - smoothstep(-0.05, 0.03, d);
+    float edge = (1.0 - smoothstep(0.0, 0.07, abs(d + 0.04))) * body;
+    float facet = q.x > 0.0 ? 1.0 : 0.55;                 // two facets, lit differently
+    float spark = pow(max(0.0, sin(u_time * (0.6 + v_seed) + v_seed * 31.0)), 18.0) * u_twinkle;
+    c = film(v_seed * 0.9 + q.y * 0.25 + u_time * 0.03);
+    vec3 col = c * (0.35 + 0.45 * facet) + vec3(edge * 0.8 + spark * body * 0.9);
+    a = body * (0.42 + 0.26 * facet) + edge * 0.6 + spark * body * 0.5;
+    a += exp(-r * r * 6.0) * 0.12;                          // faint glow
+    a *= v_on; if (u_mirror > 0.5) a *= 0.12;
+    if (u_isLight > 0.5) { col = mix(c * 0.8, mix(c, vec3(1.0), 0.25), facet) + vec3(edge * 0.15); a = body * (0.38 + 0.2 * facet) + edge * 0.25; a *= v_on; }
+    o = vec4(col * a, clamp(a, 0.0, 1.0)); return;
+  }
   if (v_shape > 4.5) {            // twig light
     float tw = 0.6 + 0.4 * sin(u_time * (1.2 + v_seed) + v_seed * 40.0) * u_twinkle;
     a = (1.0 - smoothstep(0.0, 1.0, r)) * 0.9 * tw; c = mix(u_c1, u_c3, v_seed);
@@ -396,7 +430,7 @@ export function mountHologram(root) {
   // tube a_meta = (g, branch, r, kind)
   const nodes = [];
   G.tips.forEach((t) => nodes.push(...t.pos, t.branch, t.g, t.branch, t.branch === 4 ? 0.62 : 0.55));
-  G.twigs.forEach((t) => nodes.push(...t.pos, 5, t.g, t.branch, 0.045));
+  G.twigs.forEach((t) => nodes.push(...t.pos, t.bud ? 6 : 5, t.g, t.branch, t.bud ? 0.21 : 0.05));
   const nodeVao = vao(() => { buf(new Float32Array(nodes)); attr(P.node, 'a_pos', 3, 7, 0); attr(P.node, 'a_info', 4, 7, 3); });
   const nodeCount = nodes.length / 7;
   const dust = []; const Rr = rng(7);
@@ -419,10 +453,12 @@ export function mountHologram(root) {
   // state
   const orbit = createOrbit(stage, { yawLimit: 40, pitchLimit: 8, classTarget: root, onInput: () => kick(), reduce });
   const st = { grow: reduce() ? 1.2 : 0, t0: performance.now(), hl: -1, hlK: 0, hlTarget: 0, hlStart: 0, light: [0.45, 0.7, 0.55], lightT: [0.45, 0.7, 0.55], scroll: 0 };
+  const coarse = matchMedia('(pointer: coarse)').matches;
   let W = 0, H = 0, dpr = 1, visible = true, raf = 0, last = 0, lastDraw = 0, live = false;
   const resize = () => {
     const r = canvas.getBoundingClientRect();
-    dpr = Math.min(devicePixelRatio || 1, innerWidth < 900 ? 1.25 : 1.5);
+    // phones: 1x is plenty for a soft glass object and halves the fragment work
+    dpr = Math.min(devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches || innerWidth < 900 ? 1 : 1.5);
     W = Math.max(1, Math.round(r.width * dpr)); H = Math.max(1, Math.round(r.height * dpr));
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
     kick();
@@ -481,13 +517,15 @@ export function mountHologram(root) {
   };
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; user.near = visible; if (visible) kick(); }, { rootMargin: '100px' }).observe(root);
+  // stop once most of the tree has scrolled away (it is faded out by then anyway)
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting && e.intersectionRatio > 0.25; user.near = visible; if (visible) kick(); }, { threshold: [0, 0.25, 0.5] }).observe(root);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
 
   const placeLinks = (mvp) => {
     if (innerWidth < 720) return; // phones: links are a list under the tree
     const cw = W / dpr, ch = H / dpr;
-    screenTips = G.tips.map((t) => { const p = project(mvp, t.pos); return [p[0] * cw, p[1] * ch]; });
+    // only the labelled tips need screen positions (not all ~230 buds)
+    screenTips = G.tips.slice(0, links.length).map((t) => { const p = project(mvp, t.pos); return [p[0] * cw, p[1] * ch]; });
     links.forEach((l, i) => {
       const p = screenTips[i]; if (!p) return;
       l.style.transform = `translate3d(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px, 0)`;
@@ -509,8 +547,8 @@ export function mountHologram(root) {
     const moving = orbit.step(dt);
     const busy = st.grow < 1.2 || moving || orbit.dragging || Math.abs(st.hlK - st.hlTarget) > 0.01 || st.hlTarget > 0
       || Math.abs(st.light[0] - st.lightT[0]) + Math.abs(st.light[1] - st.lightT[1]) > 0.01;
-    // 30 fps when idle
-    if (!busy && animating && now - lastDraw < 32) { raf = requestAnimationFrame(frame); return; }
+    // idle: 30 fps on desktop, 20 on phones
+    if (!busy && animating && now - lastDraw < (coarse ? 48 : 32)) { raf = requestAnimationFrame(frame); return; }
     lastDraw = now;
     draw(now);
     if (!live) { live = true; root.classList.add('is-live'); }
@@ -546,7 +584,8 @@ export function mountHologram(root) {
       gl.uniform1f(u.u_sway, reduce() ? 0 : 1); gl.uniform1f(u.u_pulses, reduce() ? 0 : 1);
       gl.uniform1f(u.u_hl, st.hl); gl.uniform1f(u.u_hlK, st.hlK); gl.uniform1f(u.u_hlT, hlT);
       gl.bindVertexArray(tubeVao);
-      gl.uniform1f(u.u_kind, 1); gl.drawElements(gl.TRIANGLES, G.mesh.metal[1], gl.UNSIGNED_SHORT, G.mesh.metal[0] * 2);
+      // the reflection only needs the glass limbs; the fine metal twigs would cost a lot for almost nothing
+      if (!mirror) { gl.uniform1f(u.u_kind, 1); gl.drawElements(gl.TRIANGLES, G.mesh.metal[1], gl.UNSIGNED_SHORT, G.mesh.metal[0] * 2); }
       gl.uniform1f(u.u_kind, 0); gl.drawElements(gl.TRIANGLES, G.mesh.glass[1], gl.UNSIGNED_SHORT, G.mesh.glass[0] * 2);
     };
     const nodesDraw = (mirror) => {
@@ -557,7 +596,7 @@ export function mountHologram(root) {
       gl.uniform3fv(u.u_nodeCol, C.nodes);
       gl.bindVertexArray(nodeVao); gl.drawArrays(gl.POINTS, 0, nodeCount);
     };
-    tubes(1); nodesDraw(1);
+    tubes(1);
     tubes(0);
     if (!reduce()) { u = common(P.dust); gl.uniform1f(u.u_px, H); gl.bindVertexArray(dustVao); gl.drawArrays(gl.POINTS, 0, dust.length / 4); }
     nodesDraw(0);

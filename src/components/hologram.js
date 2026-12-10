@@ -66,7 +66,14 @@ export function hologramPoster({ variant = 'hero', title } = {}) {
     return `<path class="tp__core" d="M${pts.map((p) => `${r1(p[0] * VB)} ${r1(p[1] * VB)}`).join('L')}"/>`;
   }).join('');
   const metal = g.tubes.filter((t) => t.kind === 1).map((t) => tube(t, 'tp__metal')).join('');
-  const twigs = g.twigs.map((t) => { const p = P(t.pos); return `<circle class="tp__twig" cx="${r1(p[0] * VB)}" cy="${r1(p[1] * VB)}" r="2.6"/>`; }).join('');
+  // buds as tiny slim rhombi (crystals), mid-twig lights as dots
+  const twigs = g.twigs.map((t, i) => {
+    const p = P(t.pos), x = p[0] * VB, y = p[1] * VB;
+    if (!t.bud) return `<circle class="tp__twig" cx="${r1(x)}" cy="${r1(y)}" r="1.8"/>`;
+    const a = ((i * 2.399) % (Math.PI * 2)), c = Math.cos(a), sn = Math.sin(a), L = 6, Wd = 2.4;
+    const pts = [[0, -L], [Wd, 0], [0, L], [-Wd, 0]].map(([u, v]) => `${r1(x + u * c - v * sn)} ${r1(y + u * sn + v * c)}`).join(' ');
+    return `<polygon class="tp__bud" points="${pts}"/>`;
+  }).join('');
   const missing = variant === 'dark' ? 4 : -1;
   const nodes = g.tips.map((t, i) => {
     const p = P(t.pos); const x = p[0] * VB, y = p[1] * VB;

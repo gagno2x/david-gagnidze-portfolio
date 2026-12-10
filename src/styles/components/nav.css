@@ -143,7 +143,16 @@
     letter-spacing: -0.03em;
     color: var(--c-text);
   }
-  .js .site-nav__list a::before { display: none; }
+  .js .site-nav__list { counter-reset: navi; }
+  .js .site-nav__list li { counter-increment: navi; }
+  .js .site-nav__list a::before {   /* phone sheet: a small index number before each section */
+    content: counter(navi, decimal-leading-zero); position: static; display: inline-block; translate: none; transform: none; opacity: 1;
+    width: 2.6em; height: auto; background: none; flex: none;
+    font-family: var(--font-data); font-size: var(--fs-data); font-weight: 400; letter-spacing: 0.04em; color: var(--c-faint);
+  }
+  .js .site-nav__list a[aria-current="true"]::before { color: var(--c-accent); }
+  .js .site-nav__list a { transition: color var(--dur-2), transform 500ms var(--ease-silk); }
+  .js .site-nav__list a:active { transform: translateX(6px); }
   .js .site-nav__list a::after { left: auto; right: 4px; bottom: auto; top: 50%; translate: 0 -50%; width: 8px; height: 8px; }
 
   /* Without JS the links simply scroll horizontally */
@@ -187,4 +196,9 @@
   .tool { min-width: 40px; height: 34px; padding-inline: var(--s-2); }
   .tool--theme { width: 34px; }
   .site-nav__toggle { padding-inline: var(--s-2); }
+}
+
+/* phones: an opaque bar instead of a live blur — blurring the page under a fixed bar on every scroll frame is the most expensive paint on mobile */
+@media (pointer: coarse), (max-width: 720px) {
+  .site-nav, .site-nav.is-scrolled { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--c-bg) 94%, transparent); }
 }

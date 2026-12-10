@@ -6,8 +6,9 @@ and it will keep growing. Read this file before changing anything.
 ## Ground rules
 1. **Change only what was asked.** Do not redesign, reword or reorganise unrelated sections.
 2. **Never delete content** (projects, awards, text) unless Davit explicitly asks.
-3. **Preserve the visual identity** ("Courtyard, projected": hologram of the LanternRow block, cool projection +
-   warm amber windows, Schibsted Grotesk / Newsreader Italic / Geist Mono) unless a redesign is requested.
+3. **Preserve the visual identity** (v2 "Midnight glass": midnight charcoal, silver type, cyan/blue/iridescent light,
+   the glass tree in the hero, Schibsted Grotesk / Newsreader Italic / Geist Mono; see notes/design-system-v2.md)
+   unless a redesign is requested.
    If a requested change would affect other parts of the site, explain why before making it.
 4. **Never invent facts** — dates, results, skills, responsibilities, stats. Missing facts are written
    as `[[TODO: ...]]` in content files; they show on the site as a highlighted "To add:" mark.
@@ -35,7 +36,8 @@ and it will keep growing. Read this file before changing anything.
 | Pages | `src/pages/home.js` (section order), `project.js` (case studies), `not-found.js` |
 | Browser JS (menu, form, current section, clock, copy) | `src/scripts/main.js` |
 | Motion layer (reveals, glass buttons, tilt, page light) | `src/scripts/interactions.js` + `src/styles/components/interactions.css` |
-| Hero hologram (WebGL2) + poster fallback | `src/scripts/hologram.js`, `src/components/hologram.js`, `src/styles/components/hologram.css` |
+| Hero glass tree (WebGL2) + poster fallback | `src/scripts/hologram.js`, `src/components/hologram.js`, `src/styles/components/hologram.css` |
+| Custom cursor, easter eggs, project gallery | `src/scripts/cursor.js` + `cursor.css`, `src/scripts/eggs.js`, `src/scripts/showcase.js` |
 | Skills graph (Obsidian-style, built from content) | `src/components/graph.js`, `src/scripts/graph.js`, `graph.css` |
 | Translations (Russian) | `content/locales/ru.js` (only translated strings; English is the fallback) |
 | Interface text (buttons, labels) | `ui` in `content/site.js` |

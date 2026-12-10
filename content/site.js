@@ -263,12 +263,12 @@ export default {
   },
 
   footer: {
-    note: 'You made it to the ground floor.',
+    note: 'You made it down to the roots.',
   },
 
   notFound: {
-    heading: 'This window’s dark.',
-    body: "Nobody lives at this address. The link may be old or mistyped. The rest of the building is lit.",
+    heading: 'Nothing grows here.',
+    body: "There’s no page at this address. The link may be old or mistyped. The rest of the tree is right where it was.",
   },
 
   profile,

@@ -17,6 +17,14 @@
   opacity: calc(1 - var(--tree-s) * 0.85);
   transform-origin: 50% 85%;
 }
+/* the crown's soft inner light — a cheap CSS glow behind the canvas instead of a big GPU sprite */
+.holo__stage::before {
+  content: ""; position: absolute; left: 22%; right: 22%; top: 8%; height: 52%; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--film-1) 11%, transparent), color-mix(in srgb, var(--film-2) 4%, transparent) 60%, transparent);
+  opacity: 0; transition: opacity 1600ms var(--ease-out) 600ms;
+}
+:root[data-theme="light"] .holo__stage::before { background: radial-gradient(closest-side, color-mix(in srgb, var(--film-1) 8%, transparent), transparent); }
+.holo.is-live .holo__stage::before { opacity: 1; }
 .holo-p { display: block; width: 100%; height: auto; overflow: visible; }
 .holo__stage > .holo-p,
 .holo__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -36,6 +44,7 @@
 .tp__core { stroke: var(--film-3); stroke-width: 1.2; stroke-opacity: 0.55; vector-effect: non-scaling-stroke; }
 .tp__metal { stroke: var(--c-silver); stroke-opacity: 0.7; }
 .tp__twig { fill: var(--film-1); fill-opacity: 0.8; }
+.tp__bud { fill: color-mix(in srgb, var(--film-2) 45%, var(--film-1)); fill-opacity: 0.55; stroke: var(--film-3); stroke-opacity: 0.6; stroke-width: 0.6; }
 .tp__floor0 { stop-color: var(--film-1); stop-opacity: 0.1; }
 .tp__floor1 { stop-color: var(--film-1); stop-opacity: 0; }
 .tp__halo { fill: var(--film-1); fill-opacity: 0.12; }

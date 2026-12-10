@@ -220,6 +220,9 @@ export function mountContact(form) {
       nudged.add(key);
       const li = $(`[data-check-item="${key}"]`, panel);
       li.classList.remove('is-nudged'); void li.offsetWidth; li.classList.add('is-nudged');
+      // "About" is optional: a real question in the message already covers it. So while the message
+      // itself is still missing, only the message is marked; the optional field never turns red.
+      if (key === 'about' && !result.ask && !form.elements[name].value.trim()) continue;
       fieldError(name, $('[data-tip]', li).textContent);
     }
     statusEl.textContent = t.check.nudge;

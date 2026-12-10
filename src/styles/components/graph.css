@@ -518,9 +518,11 @@
 
 @media (max-width: 759px) {
   .kgraph__bar { padding: var(--s-3); gap: var(--s-2); }
-  .kgraph__search { flex: 1 1 100%; max-width: none; }
+  /* phones: search + zoom share the first row, the filter chips get a whole scrollable row */
+  .kgraph__search { flex: 1 1 0; min-width: 0; max-width: none; order: 0; }
+  .kgraph__zoom { order: 1; margin-left: 0; }
   .kgraph__q { min-height: 44px; }
-  .kgraph__filters { flex: 1 1 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: 2px; -webkit-mask: linear-gradient(90deg, #000 85%, transparent); mask: linear-gradient(90deg, #000 85%, transparent); }
+  .kgraph__filters { order: 2; flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: 2px; -webkit-mask: linear-gradient(90deg, #000 85%, transparent); mask: linear-gradient(90deg, #000 85%, transparent); }
   .kgraph__filters::-webkit-scrollbar { display: none; }
   .kgraph__filter { min-height: 40px; flex: none; }
   .kgraph__zoom button { width: 44px; height: 40px; }
@@ -530,6 +532,7 @@
 
 /* The hint sits a little in from the corner marks; on phones it steps aside while the sheet is open. */
 .kgraph__hint { left: calc(var(--s-4) + 10px); }
+@media (min-width: 760px) { .kgraph:has(.kgraph__reset:not([hidden])) .kgraph__hint { right: 9.5rem; } } /* never runs under the Reset button */
 @media (max-width: 759px) {
   .kgraph__hint { transition: opacity var(--dur-2); }
   .kgraph:has(.kgraph__card.is-open[data-docked="1"]) .kgraph__hint { opacity: 0; }
