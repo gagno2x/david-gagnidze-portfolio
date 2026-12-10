@@ -2,6 +2,9 @@
 
 All notable changes to the portfolio. Newest first.
 
+## 2.8.0 — December 2026
+- Courses are now a learning path. Each finished course lands as a glass seal: it stamps down, its ring draws, a tick is written, and its result runs round the rim (slowly turning), then the line grows on to the next step. The current course (OOP) is a small object being built (three orbits round an "OOP" core) with a typed line of Python and a live build line. Both Python courses are now marked "with distinction" (bio and Python skill note updated). Old course styles moved out of sections.css into courses.css.
+
 ## 2.7.0 — December 2026
 - Courses: the advanced «Python Generation» course is now completed (100%); a new active course, OOP, shows the typed `class Davit(Student): ...` line. Bio and the Python skill note mention both. The OOP course's exact name and platform are still to add.
 - Projects: a new "Websites" glass folder at the end of the section with five public sites from GitHub (Algorithm Atlas, Clark, Sonya, KaZzak, danilxaker). It opens with the flap tipping forward and the site cards flying out of it; closing sends them back in. Escape closes it; reduced motion skips the flight; without JS the cards are simply shown. Data in `content/websites.js`, screenshots in `public/images/websites/`.

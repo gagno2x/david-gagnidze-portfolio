@@ -20,18 +20,60 @@ export function aboutBody(site) {
   const paras = site.profile.about.filter(filled);
   const edu = site.education[0];
   const traits = (site.profile.traits || []).filter((t) => filled(t.label));
-  const ring = (c) => {
-    // progress ring: a full circle for finished courses, a slowly turning arc for current ones
-    const R = 22, L = 2 * Math.PI * R, pct = c.status === 'done' ? Math.max(0, Math.min(100, c.progress ?? 100)) : 0;
-    return html`<span class="course__ring${c.status === 'active' ? ' course__ring--active' : ''}" aria-hidden="true">
-      <svg viewBox="0 0 56 56"><circle class="course__track" cx="28" cy="28" r="${R}"></circle>
-        ${c.status === 'done'
-          ? html`<circle class="course__arc" cx="28" cy="28" r="${R}" style="${`--len:${L.toFixed(1)};--off:${(L * (1 - pct / 100)).toFixed(1)}`}"></circle>`
-          : html`<circle class="course__spin" cx="28" cy="28" r="${R}" style="${`--len:${L.toFixed(1)}`}"></circle>`}
+  // Courses as a path (v2.8). A finished course gets a seal: a glass disc whose ring draws itself,
+  // a tick, and its result written round the rim, which slowly turns. The current course gets a
+  // small "object" being built: three orbits around a core with the course's short name, plus a
+  // prompt that types a line of Python and a live build line. All motion: courses.css + main.js.
+  const seal = (c, ci) => {
+    const pct = Math.max(0, Math.min(100, c.progress ?? 100));
+    const base = `${(c.result || u.courseDone).toUpperCase()} ✦ ${pct}% ✦ `;
+    const rim = base.length < 16 ? base.repeat(2) : base;
+    const id = `seal-${site.lang}-${ci}`;
+    return html`<span class="cstep__node cseal" aria-hidden="true">
+      <svg viewBox="0 0 64 64">
+        <defs><path id="${id}" d="M32 32 m-23 0 a23 23 0 1 1 46 0 a23 23 0 1 1 -46 0"></path></defs>
+        <circle class="cseal__disc" cx="32" cy="32" r="30"></circle>
+        <circle class="cseal__ring" cx="32" cy="32" r="30" pathLength="100"></circle>
+        <g class="cseal__rim"><text><textPath href="${`#${id}`}" textLength="143" lengthAdjust="spacing">${rim}</textPath></text></g>
+        <circle class="cseal__core" cx="32" cy="32" r="14"></circle>
+        <path class="cseal__tick" d="M25.5 32.5 l4.5 4.6 l8.8 -10" pathLength="100"></path>
       </svg>
-      ${c.status === 'done' ? html`<span class="course__pct">${pct}%</span>` : html`<span class="course__live"></span>`}
     </span>`;
   };
+  const orbit = (c) => html`<span class="cstep__node corbit" aria-hidden="true">
+      <svg viewBox="0 0 64 64">
+        <circle class="corbit__halo" cx="32" cy="32" r="30" pathLength="100"></circle>
+        ${[0, 60, 120].map((deg, k) => html`<g transform="${`rotate(${deg} 32 32)`}"><g transform="translate(32 32) scale(1 0.38)">
+          <circle class="corbit__path" r="25"></circle>
+          <g class="${`corbit__spin corbit__spin--${k}`}"><circle class="corbit__e" cx="25" cy="0" r="3.6"></circle></g>
+        </g></g>`)}
+        <circle class="corbit__core" cx="32" cy="32" r="11"></circle>
+      </svg>
+      <span class="corbit__label">${c.short || ''}</span>
+    </span>`;
+  const done = site.courses.filter((c) => c.status === 'done').length;
+  const courseList = html`<ol class="cpath" data-cpath style="${`--n:${site.courses.length}`}">${site.courses.map((c, ci) => {
+    const active = c.status === 'active';
+    const num = String(ci + 1).padStart(2, '0');
+    const title = c.link ? html`<a href="${c.link}" rel="noopener">${c.title}</a>` : c.title;
+    return html`<li class="${`cstep cstep--${active ? 'active' : 'done'}`}" style="${`--ci:${ci}`}">
+      ${active ? orbit(c) : seal(c, ci)}
+      <div class="cstep__card">
+        <span class="cstep__top"><span class="cstep__num">${num}</span>${c.provider ? html`<span class="cstep__by">${c.provider}</span>` : ''}${active ? html`<span class="cstep__now">${u.courseNow}</span>` : ''}</span>
+        <span class="cstep__title">${title}</span>
+        <span class="cstep__badges">
+          ${active
+            ? html`<span class="cbadge cbadge--live"><i aria-hidden="true"></i>${u.courseActive}</span>`
+            : html`<span class="cbadge cbadge--done"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3l2.3 2.3 4.7-5"></path></svg>${u.courseDone}</span>${c.result ? html`<span class="cbadge cbadge--star"><span aria-hidden="true">✦</span>${c.result}</span>` : ''}`}
+        </span>
+        ${active ? html`<span class="cterm" aria-hidden="true">
+          <span class="cterm__line"><span class="cterm__prompt">&gt;&gt;&gt;</span> <span class="course__typed" data-typed="${u.courseCode}" data-after="${`${380 + done * 650 + 900}`}"></span><span class="cterm__caret"></span></span>
+          <span class="cterm__build"><span class="cterm__label">${u.courseBuild}</span><span class="cterm__track"><i></i></span></span>
+        </span>` : ''}
+        <span class="cstep__shine" aria-hidden="true"></span>
+      </div>
+    </li>`;
+  })}</ol>`;
   const note = site.interestNote;
   const facts = [
     edu && [u.factSchool, html`${edu.school}<span class="facts__sub">${edu.note}</span>`],
@@ -40,17 +82,7 @@ export function aboutBody(site) {
       <span class="lang__meter" role="img" aria-label="${`${l.meter || 0} ${u.langMeter}`}">${[1, 2, 3, 4, 5].map((n) => html`<i class="${n <= (l.meter || 0) ? 'is-on' : ''}" style="${`--n:${n}`}"></i>`)}</span>
       <span class="lang__level">${l.level}</span>
     </li>`)}</ul>`],
-    site.courses.length && [u.factCourses, html`<ul class="courses courses--path">${site.courses.map((c) => html`<li class="course${c.status === 'active' ? ' course--active' : ''}">
-      ${ring(c)}
-      <span class="course__body">
-        <span class="course__title">${c.link ? html`<a href="${c.link}" rel="noopener">${c.title}</a>` : c.title}</span>
-        <span class="course__meta">${[c.provider, c.status === 'done' ? [u.courseDone, c.result && c.result.toLowerCase()].filter(Boolean).join(', ') : u.courseActive].filter(Boolean).join(' · ')}</span>
-        ${c.status === 'active' ? html`<span class="course__now" aria-hidden="true">
-          <span class="course__code"><span class="course__prompt">&gt;&gt;&gt;</span> <span class="course__typed" data-typed="${u.courseCode}"></span><span class="course__caret"></span></span>
-          <span class="course__track-bar">${Array.from({ length: 18 }, (_, k) => html`<i style="${`--k:${k}`}"></i>`)}</span>
-        </span>` : ''}
-      </span>
-    </li>`)}</ul>`],
+    site.courses.length && [u.factCourses, courseList],
     site.interests.length && [u.factInterests, html`<ul class="chips">${site.interests.map((it, i) => html`<li class="${note && note.index === i ? 'chip chip--lead' : 'chip'}">${it}${note && note.index === i && filled(note.text) ? html`<span class="chip__note">${note.text}</span>` : ''}</li>`)}</ul>`],
   ].filter(Boolean);
   const factCls = ['school', 'langs', 'courses', 'interests'];

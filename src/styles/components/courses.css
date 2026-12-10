@@ -1,0 +1,170 @@
+/* Courses as a learning path (v2.8) — markup: src/components/about.js, start: main.js (.is-run).
+   Finished course: a glass seal stamps down onto the path, its ring draws itself, a tick is written
+   and its result runs round the rim (which slowly turns). The line then grows down to the next step.
+   Current course: a small "object" being built — three orbits round a core with the course's short
+   name — a prompt that types a line of Python, and a live build line. No invented percentages. */
+
+.cpath { --node: 64px; position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-5); width: 100%; }
+.cstep {
+  --t: calc(var(--ci) * 650ms + 380ms); /* the moment this step's seal lands */
+  position: relative; display: grid; grid-template-columns: var(--node) minmax(0, 1fr); gap: var(--s-4); align-items: start;
+}
+
+/* the path: from this node down to the next one */
+.cstep:not(:last-child)::after {
+  content: ""; position: absolute; left: calc(var(--node) / 2 - 1px); top: calc(var(--node) + 4px); bottom: calc(-1 * var(--s-5) - 4px); width: 2px; border-radius: 2px;
+  background: linear-gradient(180deg, var(--c-accent), color-mix(in srgb, var(--c-accent) 45%, var(--c-blue)));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--c-accent) 45%, transparent);
+  transform-origin: top;
+}
+/* the stretch from the last finished course to the current one: light still flowing along it */
+.cstep--done:has(+ .cstep--active)::after {
+  background: repeating-linear-gradient(180deg, var(--c-accent) 0 5px, transparent 5px 10px);
+  background-size: 2px 20px; box-shadow: none;
+}
+
+/* ── Nodes ─────────────────────────────────────────────────────────────────── */
+.cstep__node { position: relative; width: var(--node); height: var(--node); display: grid; place-items: center; }
+.cstep__node svg { width: 100%; height: 100%; overflow: visible; }
+
+/* the seal */
+.cseal__disc { fill: color-mix(in srgb, var(--c-accent) 9%, var(--c-surface)); }
+.cseal__ring { fill: none; stroke: var(--c-accent); stroke-width: 1.6; stroke-dasharray: 100; stroke-dashoffset: 0; transform-box: fill-box; transform-origin: center; transform: rotate(-90deg); filter: drop-shadow(0 0 3px var(--c-accent-glow)); }
+.cseal__rim { transform-box: view-box; transform-origin: 32px 32px; }
+.cseal__rim text { font-family: var(--font-data); font-size: 5.3px; font-weight: 500; letter-spacing: 0.4px; fill: color-mix(in srgb, var(--c-text) 72%, var(--c-accent)); }
+.cseal__core { fill: color-mix(in srgb, var(--c-accent) 20%, transparent); stroke: color-mix(in srgb, var(--c-accent) 70%, transparent); stroke-width: 1; }
+.cseal__tick { fill: none; stroke: var(--c-text); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 0; }
+.cseal::after { /* the ring of light the stamp sends out */
+  content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: 0;
+  box-shadow: 0 0 0 2px var(--c-accent), 0 0 18px var(--c-accent-glow);
+}
+
+/* the object being built */
+.corbit__halo { fill: color-mix(in srgb, var(--c-blue) 7%, transparent); stroke: color-mix(in srgb, var(--c-blue) 55%, transparent); stroke-width: 1; stroke-dasharray: 1.4 3.2; transform-box: view-box; transform-origin: 32px 32px; }
+.corbit__path { fill: none; stroke: color-mix(in srgb, var(--c-holo) 30%, transparent); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.corbit__e { fill: var(--c-accent); }
+.corbit__spin--1 .corbit__e { fill: var(--c-blue); }
+.corbit__spin--2 .corbit__e { fill: var(--c-holo); }
+.corbit__core { fill: color-mix(in srgb, var(--c-blue) 22%, var(--c-surface)); stroke: var(--c-blue); stroke-width: 1.2; transform-box: fill-box; transform-origin: center; }
+.corbit__label {
+  position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+  font-family: var(--font-data); font-size: 9px; font-weight: 600; letter-spacing: 0.02em; color: var(--c-text);
+}
+
+/* ── Cards ─────────────────────────────────────────────────────────────────── */
+.cstep__card {
+  position: relative; overflow: hidden; display: grid; gap: 0.35em; min-height: var(--node);
+  padding: var(--s-3) var(--s-4); border-radius: var(--r-3);
+  background: var(--mat-glass); box-shadow: var(--mat-glass-edge);
+  transition: transform 600ms var(--ease-silk), box-shadow 600ms var(--ease-silk);
+}
+.cstep--active .cstep__card {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--c-blue) 10%, transparent), transparent 60%), var(--mat-glass);
+  box-shadow: var(--mat-glass-edge), inset 0 0 0 1px color-mix(in srgb, var(--c-blue) 35%, transparent), 0 10px 30px -18px color-mix(in srgb, var(--c-blue) 70%, transparent);
+}
+.cstep__top { display: flex; align-items: center; gap: var(--s-2); font-family: var(--font-data); font-size: var(--fs-data); letter-spacing: var(--tr-label); }
+.cstep__num { color: var(--c-faint); }
+.cstep__by { color: var(--c-muted); }
+.cstep__now {
+  margin-left: auto; padding: 0.1em 0.6em; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--c-blue); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-blue) 45%, transparent);
+}
+.cstep__title { font-weight: var(--fw-ui); color: var(--c-text); line-height: 1.3; text-wrap: balance; }
+.cstep__badges { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: 0.15em; }
+.cbadge { display: inline-flex; align-items: center; gap: 0.4em; padding: 0.2em 0.7em; border-radius: 999px; font-size: var(--fs-meta); font-weight: var(--fw-ui); white-space: nowrap; }
+.cbadge--done { color: var(--c-muted); box-shadow: inset 0 0 0 1px var(--c-line-strong); }
+.cbadge--done svg { width: 0.85em; height: 0.85em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cbadge--star {
+  color: var(--c-text);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--c-accent) 24%, transparent), color-mix(in srgb, var(--c-blue) 16%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-accent) 45%, transparent), 0 0 14px -4px var(--c-accent-glow);
+}
+.cbadge--star span { color: var(--c-accent); }
+.cbadge--live { color: var(--c-blue); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-blue) 40%, transparent); }
+.cbadge--live i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent); }
+
+/* the current course's terminal */
+.cterm {
+  display: grid; gap: var(--s-2); margin-top: var(--s-2); padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-2); background: color-mix(in srgb, var(--c-bg) 55%, transparent); box-shadow: inset 0 0 0 1px var(--c-line);
+  font-family: var(--font-data); font-size: var(--fs-data); letter-spacing: var(--tr-label);
+}
+.cterm__line { white-space: nowrap; overflow: hidden; color: var(--c-muted); }
+.cterm__prompt { color: var(--c-accent); }
+.course__typed { color: var(--c-text); }
+.cterm__caret { display: inline-block; width: 0.55em; height: 1.1em; margin-left: 2px; vertical-align: -0.2em; background: var(--c-accent); }
+.cterm__build { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--s-3); color: var(--c-faint); }
+.cterm__track { position: relative; height: 2px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--c-blue) 18%, transparent); }
+.cterm__track i { position: absolute; top: 0; bottom: 0; left: 0; width: 34%; border-radius: inherit; background: linear-gradient(90deg, transparent, var(--c-blue), var(--c-accent)); transform: translateX(-100%); }
+
+/* light sweeps: one when the step arrives (::before), one on hover (.cstep__shine) */
+.cstep__card::before, .cstep__shine {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, color-mix(in srgb, var(--glass-hi) 70%, transparent) 50%, transparent 70%);
+  transform: translateX(-120%);
+}
+@media (hover: hover) {
+  .cstep:hover .cstep__card { transform: translateX(4px); }
+  .cstep__shine { transition: transform 1100ms var(--ease-silk); }
+  .cstep:hover .cstep__shine { transform: translateX(120%); }
+  .cstep__node { transition: transform 700ms var(--spring, var(--ease-silk)); }
+  .cstep:hover .cstep__node { transform: scale(1.08) rotate(-6deg); }
+}
+
+/* ── The run: hidden until the list is on screen, then each step lands in turn ──── */
+.motion .cpath .cstep__node svg, .motion .cpath .corbit__label, .motion .cpath .cstep__card { opacity: 0; }
+.motion .cpath .cstep:not(:last-child)::after { transform: scaleY(0); }
+.motion .cpath .cseal__ring { stroke-dashoffset: 100; }
+.motion .cpath .cseal__tick { stroke-dashoffset: 100; }
+
+.motion .cpath.is-run .cseal svg { opacity: 1; animation: cseal-stamp 820ms cubic-bezier(.2, .9, .25, 1.15) var(--t) both; }
+.motion .cpath.is-run .cseal__ring { stroke-dashoffset: 0; animation: cdraw 1000ms var(--ease-out) calc(var(--t) + 120ms) both; }
+.motion .cpath.is-run .cseal__tick { stroke-dashoffset: 0; animation: cdraw 520ms var(--ease-out) calc(var(--t) + 480ms) both; }
+.motion .cpath.is-run .cseal::after { animation: cseal-shock 900ms var(--ease-out) calc(var(--t) + 420ms) both; }
+.motion .cpath.is-run .corbit svg, .motion .cpath.is-run .corbit__label { opacity: 1; animation: corbit-in 1100ms var(--ease-silk) var(--t) both; }
+.motion .cpath.is-run .cstep__card { opacity: 1; animation: ccard-in 900ms var(--ease-silk) calc(var(--t) + 140ms) both; }
+.motion .cpath.is-run .cstep__card::before { animation: csweep 1200ms var(--ease-silk) calc(var(--t) + 520ms) both; }
+.motion .cpath.is-run .cstep:not(:last-child)::after { transform: none; animation: cgrow 560ms var(--ease-in-out) calc(var(--t) + 380ms) both; }
+
+/* the loops that keep it alive */
+@media (prefers-reduced-motion: no-preference) {
+  .cseal__rim { animation: cturn 30s linear infinite; }
+  .corbit__halo { animation: cturn 22s linear infinite reverse; }
+  .corbit__spin { animation: cturn 3.4s linear infinite; }
+  .corbit__spin--1 { animation-duration: 5.2s; animation-direction: reverse; }
+  .corbit__spin--2 { animation-duration: 7s; }
+  .corbit__core { animation: cpulse 2.4s var(--ease-in-out) infinite alternate; }
+  .cbadge--live i { animation: live-dot 2.4s var(--ease-in-out) infinite; }
+  .cterm__caret { animation: ccaret 1.05s steps(1) infinite; }
+  .cterm__track i { animation: cbuild 2.4s var(--ease-in-out) infinite; }
+  .cstep--done:has(+ .cstep--active)::after { animation: cflow 900ms linear infinite; }
+  .motion .cpath.is-run .cstep--done:has(+ .cstep--active)::after { animation: cgrow 560ms var(--ease-in-out) calc(var(--t) + 380ms) both, cflow 900ms linear calc(var(--t) + 940ms) infinite; }
+}
+
+@keyframes cseal-stamp {
+  0% { opacity: 0; transform: scale(1.9) rotate(-28deg); filter: blur(3px); }
+  55% { opacity: 1; transform: scale(0.9) rotate(4deg); filter: blur(0); }
+  78% { transform: scale(1.04) rotate(-1deg); }
+  100% { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes cseal-shock { 0% { opacity: 0; transform: scale(1); } 2% { opacity: 0.85; transform: scale(1); } 100% { opacity: 0; transform: scale(1.75); } }
+@keyframes cdraw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes corbit-in { 0% { opacity: 0; transform: scale(0.4) rotate(90deg); } 100% { opacity: 1; transform: none; } }
+@keyframes ccard-in { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+@keyframes csweep { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
+@keyframes cgrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes cturn { to { transform: rotate(360deg); } }
+@keyframes cpulse { to { transform: scale(1.14); } }
+@keyframes ccaret { 50% { opacity: 0; } }
+@keyframes cbuild { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+@keyframes cflow { to { background-position: 0 20px; } }
+
+@media (max-width: 520px) {
+  .cpath { --node: 54px; gap: var(--s-4); }
+  .cstep { gap: var(--s-3); }
+  .cstep:not(:last-child)::after { bottom: calc(-1 * var(--s-4) - 4px); }
+  .cstep__card { padding: var(--s-3); }
+  .cterm__line { white-space: normal; }
+}
+:root[data-theme="light"] .cseal__tick { stroke: var(--c-accent-ink, var(--c-text)); }
+:root[data-theme="light"] .cterm { background: color-mix(in srgb, var(--c-surface) 70%, transparent); }

@@ -306,36 +306,7 @@
 .lang:last-child .lang__meter i.is-on { background: var(--c-accent); box-shadow: 0 0 8px var(--c-accent-glow); }
 @media (max-width: 520px) { .lang { grid-template-columns: 1fr auto; } .lang__level { grid-column: 1 / -1; margin-top: -0.4em; } }
 
-/* courses: progress ring cards */
-.courses { display: grid; gap: 0; grid-template-columns: minmax(0, 1fr); perspective: 1000px; }
-.course + .course { border-top: 1px dashed var(--c-line); }
-.course {
-  display: flex; align-items: center; gap: var(--s-4);
-  padding: var(--s-4) 0;
-  transform-style: preserve-3d;
-  transition: transform 600ms var(--ease-out), box-shadow 600ms var(--ease-out);
-}
-.course__ring { position: relative; flex: none; width: 56px; height: 56px; display: grid; place-items: center; transition: transform 600ms var(--ease-out); }
-.course:hover .course__ring { transform: translateZ(14px); }
-.course__ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
-.course__ring circle { fill: none; stroke-width: 3.5; stroke-linecap: round; }
-.course__track { stroke: color-mix(in srgb, var(--c-holo) 16%, transparent); }
-.course__arc { stroke: var(--c-accent); stroke-dasharray: var(--len); stroke-dashoffset: var(--off); filter: drop-shadow(0 0 4px var(--c-accent-glow)); }
-.course__spin { stroke: var(--c-blue); stroke-dasharray: calc(var(--len) * 0.28) var(--len); transform-origin: 28px 28px; }
-.course__pct { font-family: var(--font-data); font-size: var(--fs-data); font-weight: 500; color: var(--c-text); }
-.course__body { display: grid; gap: 0.2em; }
-.course__title { font-weight: var(--fw-ui); }
-.course__meta { color: var(--c-muted); font-size: var(--fs-meta); font-weight: var(--fw-body); }
-.course--active .course__meta { color: var(--c-accent); }
-.course__live { width: 8px; height: 8px; border-radius: 50%; background: var(--c-blue); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-blue) 20%, transparent); }
-@media (prefers-reduced-motion: no-preference) { .course__live { animation: live-dot 2.4s var(--ease-in-out) infinite; } }
-@media (prefers-reduced-motion: no-preference) {
-  .course__arc { animation: ring-fill 1.6s var(--ease-out) both; }
-  .course__spin { animation: ring-spin 3.2s linear infinite; }
-}
-@keyframes ring-fill { from { stroke-dashoffset: var(--len); } }
-@keyframes ring-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .course, .course:hover { transform: none; } }
+/* courses: see courses.css (the learning path) */
 
 /* interests: chips, with maths as the lead line */
 .chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
@@ -382,33 +353,3 @@
 .motion .atraits[data-reveal].is-in .atrait { opacity: 1; transform: none; }
 .motion .atraits[data-reveal] { opacity: 1; transform: none; }
 
-/* Courses as a path: finished → now. The current course is not a fake percentage: a tiny Python
-   prompt types a line, the caret blinks, and light runs through a segmented track like a build
-   in progress — "learning now" without inventing a number. */
-/* finished → current: a short vertical line joins the two rings */
-.courses--path .course { position: relative; }
-.courses--path .course + .course::before {
-  content: ""; position: absolute; left: 27px; top: calc(-1 * var(--s-4)); height: calc(var(--s-4) * 2); width: 2px; margin-left: -1px;
-  background: linear-gradient(180deg, var(--c-accent), color-mix(in srgb, var(--c-blue) 40%, transparent));
-}
-.course--active { flex-wrap: wrap; }
-.course__now { flex-basis: 100%; display: grid; gap: var(--s-2); margin-top: var(--s-2); }
-.course__code { font-family: var(--font-data); font-size: var(--fs-data); letter-spacing: var(--tr-label); color: var(--c-muted); white-space: nowrap; overflow: hidden; }
-.course__prompt { color: var(--c-accent); }
-.course__typed { color: var(--c-text); }
-.course__caret { display: inline-block; width: 0.55em; height: 1.1em; margin-left: 2px; vertical-align: -0.2em; background: var(--c-accent); }
-.course__track-bar {
-  display: grid; grid-template-columns: repeat(18, 1fr); gap: 3px;
-  padding: 4px; border-radius: 999px;
-  background: linear-gradient(180deg, var(--glass-fill-a), var(--glass-fill-b));
-  box-shadow: inset 0 0 0 1px var(--glass-rim), inset 0 1px 0 var(--glass-rim-hi);
-}
-.course__track-bar i { position: relative; height: 6px; border-radius: 2px; background: color-mix(in srgb, var(--c-accent) 18%, transparent); }
-.course__track-bar i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--c-accent); box-shadow: 0 0 8px color-mix(in srgb, var(--c-accent) 70%, transparent); opacity: 0; }
-@media (prefers-reduced-motion: no-preference) {
-  .course__caret { animation: caret 1.05s steps(1) infinite; }
-  .course__track-bar i::after { animation: seg-run 2.6s var(--ease-in-out) infinite; animation-delay: calc(var(--k) * 90ms); }
-}
-@media (prefers-reduced-motion: reduce) { .course__track-bar i:nth-child(-n+9)::after { opacity: 1; } }
-@keyframes caret { 50% { opacity: 0; } }
-@keyframes seg-run { 0%, 100% { opacity: 0; } 30% { opacity: 1; } 55% { opacity: 0.35; } }  /* opacity only: runs on the compositor */

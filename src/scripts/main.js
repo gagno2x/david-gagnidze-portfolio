@@ -269,21 +269,26 @@ if (holoRoots.length) {
   if (contactForm) import('./contact.js').then(({ mountContact }) => mountContact(contactForm)).catch((err) => console.error(err));
 }
 
-/* Current course: type its line of Python once the card is on screen ------------------------ */
+/* Courses path: when the list comes on screen, the steps land one by one (courses.css, .is-run);
+   once the current course has arrived, its prompt types a line of Python ------------------- */
 {
-  const typed = document.querySelectorAll('.course__typed[data-typed]');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  typed.forEach((el) => {
+  const type = (el, delay) => {
     const text = el.dataset.typed;
-    if (reduce || !('IntersectionObserver' in window)) { el.textContent = text; return; }
+    let i = 0;
+    const step = () => { el.textContent = text.slice(0, ++i); if (i < text.length) setTimeout(step, 38 + Math.random() * 60); };
+    setTimeout(step, delay);
+  };
+  document.querySelectorAll('[data-cpath]').forEach((list) => {
+    const typed = list.querySelectorAll('.course__typed[data-typed]');
+    if (reduce || !('IntersectionObserver' in window)) { typed.forEach((el) => (el.textContent = el.dataset.typed)); return; }
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       io.disconnect();
-      let i = 0;
-      const step = () => { el.textContent = text.slice(0, ++i); if (i < text.length) setTimeout(step, 38 + Math.random() * 60); };
-      setTimeout(step, 400);
-    }, { threshold: 0.6 });
-    io.observe(el);
+      list.classList.add('is-run');
+      typed.forEach((el) => type(el, Number(el.dataset.after) || 400));
+    }, { threshold: 0.35 });
+    io.observe(list);
   });
 }
 

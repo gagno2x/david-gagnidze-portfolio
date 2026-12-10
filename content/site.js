@@ -86,6 +86,7 @@ export default {
     factAchievements: 'Achievements',
     factCourses: 'Courses',
     courseDone: 'Completed',
+    courseNow: 'now', courseBuild: 'building', // course path: label on the current step, and its live line
     courseActive: 'In progress',
     aboutTraits: 'Three things about me',
     courseCode: 'class Davit(Student): ...  # learning OOP',  // typed on the current course card (code, same in every language)

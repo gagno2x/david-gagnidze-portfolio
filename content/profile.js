@@ -35,7 +35,7 @@ export default {
   // The large quote at the top of About.
   aboutPull: 'I started building in Roblox Studio. It taught me three things at once.',
   about: [
-    "Scripting in Lua, laying out a UI someone else has to understand, and making 3D spaces feel like real places. That last one pulled me into Blender. I'm in Grade 12 at St. George International School in Tbilisi. I've also finished the beginner Python course with distinction and then the advanced one, I'm now learning OOP, and I've started on web basics with FastAPI.",
+    "Scripting in Lua, laying out a UI someone else has to understand, and making 3D spaces feel like real places. That last one pulled me into Blender. I'm in Grade 12 at St. George International School in Tbilisi. I've also finished the beginner and advanced Python courses, both with distinction, I'm now learning OOP, and I've started on web basics with FastAPI.",
     "Off screen, I used to play volleyball for Georgia's U18 and U21 national teams and later coached at a club in Tbilisi. I've also run Discord communities of more than 700 members.",
   ],
 

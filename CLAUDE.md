@@ -27,6 +27,7 @@ and it will keep growing. Read this file before changing anything.
 | Projects (one file each) + their order | `content/projects/*.js`, `content/projects/index.js` |
 | New project template | `content/projects/_template.js` |
 | Skills, experience, education, awards, courses, languages, interests | `content/record.js` |
+| Courses learning path (seals, current-course orbit, typed line) | `src/components/about.js`, `courses.css`, start/typing in `src/scripts/main.js` |
 | Websites folder in Projects (published sites, screenshots) | `content/websites.js`, `public/images/websites/<id>.jpg`, `src/components/websites.js`, `websites.css`, motion in `src/scripts/showcase.js` |
 | Nav items, section headings/intros, contact-form copy, footer, 404 text, site URL | `content/site.js` |
 | Colours, fonts, sizes, spacing, radii, motion | `src/styles/tokens.css` (single source of truth) |
