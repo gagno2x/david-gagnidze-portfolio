@@ -19,11 +19,13 @@
 }
 /* the crown's soft inner light — a cheap CSS glow behind the canvas instead of a big GPU sprite */
 .holo__stage::before {
-  content: ""; position: absolute; left: 22%; right: 22%; top: 8%; height: 52%; pointer-events: none;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--film-1) 11%, transparent), color-mix(in srgb, var(--film-2) 4%, transparent) 60%, transparent);
+  content: ""; position: absolute; left: 14%; right: 14%; top: 4%; height: 60%; pointer-events: none;
+  background:
+    radial-gradient(closest-side, color-mix(in srgb, var(--film-1) 16%, transparent), color-mix(in srgb, var(--film-2) 7%, transparent) 55%, transparent),
+    radial-gradient(40% 30% at 50% 45%, color-mix(in srgb, var(--film-1) 10%, transparent), transparent);
   opacity: 0; transition: opacity 1600ms var(--ease-out) 600ms;
 }
-:root[data-theme="light"] .holo__stage::before { background: radial-gradient(closest-side, color-mix(in srgb, var(--film-1) 8%, transparent), transparent); }
+:root[data-theme="light"] .holo__stage::before { background: radial-gradient(closest-side, color-mix(in srgb, var(--film-1) 10%, transparent), color-mix(in srgb, var(--film-2) 4%, transparent) 60%, transparent); }
 .holo.is-live .holo__stage::before { opacity: 1; }
 .holo-p { display: block; width: 100%; height: auto; overflow: visible; }
 .holo__stage > .holo-p,
@@ -36,25 +38,28 @@
 
 /* ── Poster ──────────────────────────────────────────────────────────────────────── */
 .tp path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.tp__s1 { stop-color: var(--film-1); stop-opacity: 0.55; }
-.tp__s2 { stop-color: var(--film-2); stop-opacity: 0.5; }
-.tp__s3 { stop-color: var(--film-3); stop-opacity: 0.6; }
+.tp__s1 { stop-color: var(--film-1); }
+.tp__s2 { stop-color: var(--film-2); }
+.tp__s3 { stop-color: var(--film-3); }
 .tp__glass { stroke-opacity: 1; }
-.tp__glasses { opacity: 0.55; }
+.tp__glasses { opacity: 0.42; }   /* opacity on the group, not the strokes: overlapping chunks never stack into bands */
+.tp__glass--main { stroke-opacity: 1; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--film-1) 50%, transparent)); }
+.tp__leaves { fill: color-mix(in srgb, var(--film-2) 35%, var(--film-1)); fill-opacity: 0.45; stroke: none; }
 .tp__core { stroke: var(--film-3); stroke-width: 1.2; stroke-opacity: 0.55; vector-effect: non-scaling-stroke; }
 .tp__metal { stroke: var(--c-silver); stroke-opacity: 0.7; }
 .tp__twig { fill: var(--film-1); fill-opacity: 0.8; }
 .tp__bud { fill: color-mix(in srgb, var(--film-2) 45%, var(--film-1)); fill-opacity: 0.55; stroke: var(--film-3); stroke-opacity: 0.6; stroke-width: 0.6; }
 .tp__floor0 { stop-color: var(--film-1); stop-opacity: 0.1; }
 .tp__floor1 { stop-color: var(--film-1); stop-opacity: 0; }
-.tp__halo { fill: var(--film-1); fill-opacity: 0.12; }
+.tp__halo { fill: var(--film-1); fill-opacity: 0.18; }
 .tp__node { fill: var(--film-1); stroke: var(--film-1); }
 .tp__node--about { fill: var(--c-silver); stroke: var(--c-silver); }
 .tp__node--experience { fill: var(--film-2); stroke: var(--film-2); }
 .tp__node--skills { fill: var(--c-blue); stroke: var(--c-blue); }
 .tp__node--contact { fill: var(--c-accent); stroke: var(--c-accent); }
 .tp__missing { fill: none; stroke: var(--c-faint); stroke-width: 1.5; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
-:root[data-theme="light"] .tp__glasses { opacity: 0.8; }
+:root[data-theme="light"] .tp__glasses { opacity: 0.55; }
+:root[data-theme="light"] .tp__leaves { fill-opacity: 0.4; }
 :root[data-theme="light"] .tp__metal { stroke: var(--c-holo); }
 
 /* ── Section links ───────────────────────────────────────────────────────────────── */
@@ -87,7 +92,7 @@
 .tree__link--skills .tree__dot { clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); width: 12px; height: 12px; }
 .tree__link--contact .tree__dot { border-radius: 50%; }
 .tree__text { display: grid; gap: 2px; }
-.tree__label { letter-spacing: -0.005em; }
+.tree__label { letter-spacing: var(--tr-ui); }
 .tree__more { color: var(--c-muted); font-weight: 400; font-size: var(--fs-meta); }
 
 /* phones / narrow: a tidy two-column list under the tree */
@@ -116,7 +121,8 @@
   .tree__link.is-left { flex-direction: row-reverse; text-align: right; translate: -100% -50%; padding-right: 26px; }
   .tree__label {
     font-size: 0.9375rem;
-    text-shadow: 0 1px 12px var(--c-bg), 0 0 2px var(--c-bg);
+    /* labels sit over the canopy: a soft halo of page colour keeps them crisp */
+    text-shadow: 0 0 2px var(--c-bg), 0 0 6px var(--c-bg), 0 1px 14px var(--c-bg), 0 0 22px color-mix(in srgb, var(--c-bg) 70%, transparent);
   }
   .tree__text { position: relative; }
   .tree__more {
@@ -128,7 +134,7 @@
   .tree__link.is-left .tree__more { left: auto; right: 0; }
   .tree__link.is-hot .tree__more, .tree__link:focus-visible .tree__more { opacity: 1; transform: none; }
   .tree__link .tree__label { transition: color 400ms, letter-spacing 500ms var(--ease-silk); }
-  .tree__link.is-hot .tree__label { color: var(--node); letter-spacing: 0.01em; }
+  .tree__link.is-hot .tree__label { color: var(--node); }
   .holo.is-pointing .tree__link:not(.is-hot) { opacity: 0.45; transition: opacity 400ms; }
   .tree__link { transition: opacity 400ms; }
   .tree__link:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }

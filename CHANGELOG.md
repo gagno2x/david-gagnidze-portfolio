@@ -2,6 +2,14 @@
 
 All notable changes to the portfolio. Newest first.
 
+## 2.1.0 — December 2026
+- Typography: Geist (headings, UI, body) + Literata Italic (editorial accents) + Geist Mono (data) — all with Cyrillic, so Russian now sets in the same type as English (Schibsted/Newsreader had no Cyrillic). One fluid type scale, calm semibold headings, tracking that tightens with size, comfortable line heights, balanced/pretty wrapping, no shouting caps in labels, lighter heading relief.
+- Hero tree: much more detailed and clearer — a defined crown dome of ~3,900 small glass leaves, ~670 twig tips, a thicker tapered trunk with spiral glass ridges, roots, fireflies, brighter rim; section limbs lit from inside; lighter on phones.
+- Custom cursor fully replaces the arrow on desktop (glass bead + ring); native I-beam over text fields.
+- LanternRow: a minimalist render-style emblem (glass street lantern over snow) in the site's colours.
+- Project picture and text sit side by side with a gutter — nothing overlaps.
+- Background: fine flow lines (like wind through grass) instead of contour lines, lit locally by the cursor.
+
 ## 2.0.0 — December 2026 — "Midnight glass" redesign
 - New identity: midnight charcoal, silver-white type, cyan/blue light with an iridescent edge; materials used on purpose (glass, polished metal, soft light, stone). Light theme: morning silver. Design notes: notes/design-system-v2.md.
 - Hero: a sculptural WebGL glass tree replaces the building — glass trunk with a metal core, fine branches, iridescent buds, pulses running to the hovered branch. Five branches are the five sections, each with its own node; hover/focus lights the branch, click goes there. Cursor-led light, drag to turn, the tree leans back and fades as you scroll. Static poster fallback; paused once scrolled away; lighter on phones.

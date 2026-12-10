@@ -65,93 +65,130 @@ export function geometry() {
   if (GEO) return GEO;
   const R = rng(20261210);
   const tubes = [];
-  const trunk = { p0: [0, 0, 0], p1: [0.12, 1.0, 0.05], p2: [-0.1, 1.9, -0.02], p3: [0, 2.6, 0] };
-  const trunkAt = (h) => bezier(trunk.p0, trunk.p1, trunk.p2, trunk.p3, Math.min(1, h / 2.6));
+  // the crown: a broad, slightly flattened dome every branch reaches towards, so the tree reads as one
+  // clear canopy instead of a scatter of twigs
+  const CROWN = { c: [0, 3.9, -0.05], r: [2.35, 1.4, 2.0] };
+  const crownPoint = (dir, k = 1) => [CROWN.c[0] + dir[0] * CROWN.r[0] * k, CROWN.c[1] + dir[1] * CROWN.r[1] * k, CROWN.c[2] + dir[2] * CROWN.r[2] * k];
+  const outward = (p) => norm([(p[0] - CROWN.c[0]) / CROWN.r[0], (p[1] - CROWN.c[1] + 0.6) / CROWN.r[1], (p[2] - CROWN.c[2]) / CROWN.r[2]]);
+  const trunk = { p0: [0, 0, 0], p1: [0.14, 1.0, 0.05], p2: [-0.12, 1.9, -0.02], p3: [0, 2.7, 0] };
+  const trunkAt = (h) => bezier(trunk.p0, trunk.p1, trunk.p2, trunk.p3, Math.min(1, h / 2.7));
   const curve = (p0, p1, p2, p3, n) => Array.from({ length: n + 1 }, (_, i) => bezier(p0, p1, p2, p3, i / n));
   const pathLen = (pts) => pts.reduce((s, p, i) => (i ? s + len(sub(p, pts[i - 1])) : 0), 0);
+  const tipsAvoid = TIPS.map((t) => t.tip);
+  const nearTip = (p, d) => tipsAvoid.some((t) => len(sub(t, p)) < d);
 
-  // trunk
-  const tPts = curve(trunk.p0, trunk.p1, trunk.p2, trunk.p3, 20);
-  tubes.push({ pts: tPts, r0: 0.3, r1: 0.13, kind: 0, branch: 5, g0: 0, len: pathLen(tPts) });
+  // trunk: thick glass with a clear taper and a flared foot
+  const tPts = curve(trunk.p0, trunk.p1, trunk.p2, trunk.p3, 24);
+  const trunkR = (u) => 0.34 + (0.14 - 0.34) * Math.pow(u, 0.8) + 0.24 * Math.exp(-u * 14);
+  tubes.push({ pts: tPts, r0: 0.34, r1: 0.14, flare: 0.24, kind: 0, branch: 5, g0: 0, len: pathLen(tPts), sides: 14 });
   // polished metal core inside the glass trunk, seen through it
-  tubes.push({ pts: tPts.map((p) => [p[0] + 0.02, p[1], p[2] - 0.02]), r0: 0.045, r1: 0.022, kind: 1, branch: 5, g0: 0, len: pathLen(tPts) });
-
-  // roots: short metal roots fanning over the floor
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2 + 0.25 + (R() - 0.5) * 0.5, L = 0.9 + R() * 0.7;
-    const d = [Math.cos(a), 0, Math.sin(a)], s2 = [-d[2], 0, d[0]], bend = (R() - 0.5) * 0.7;
-    const p0 = [d[0] * 0.1, 0.22, d[2] * 0.1];
-    const p3 = add([d[0] * L * 0.8, -0.02, d[2] * L * 0.8], mulS(s2, bend * L * 0.5));
-    const pts = curve(p0, add(p0, [d[0] * 0.18, -0.16, d[2] * 0.18]), add(mulS(p3, 0.55), mulS(s2, bend * 0.6)), p3, 10);
-    tubes.push({ pts, r0: 0.06, r1: 0.004, kind: 1, branch: 5, g0: 0.02, len: pathLen(pts) });
+  tubes.push({ pts: tPts.map((p) => [p[0] + 0.02, p[1], p[2] - 0.02]), r0: 0.05, r1: 0.024, kind: 1, branch: 5, g0: 0, len: pathLen(tPts) });
+  // bark: thin glass ridges spiralling up the trunk surface — facets that catch the light
+  for (let k = 0; k < 6; k++) {
+    const a0 = (k / 6) * Math.PI * 2 + 0.3, twist = 1.1 + R() * 0.4;
+    const pts = tPts.map((p, i) => {
+      const u = i / (tPts.length - 1), a = a0 + u * twist, rr = trunkR(u) * 0.97;
+      return [p[0] + Math.cos(a) * rr, p[1], p[2] + Math.sin(a) * rr];
+    }).slice(1, -2);
+    tubes.push({ pts, r0: 0.03, r1: 0.012, kind: 0, branch: 5, g0: 0.01, len: pathLen(pts), sides: 5 });
   }
 
-  const tips = [], twigs = [];
+  // roots: a few glass roots from the flare, finer metal roots fanning over the floor
+  for (let i = 0; i < 12; i++) {
+    const glass = i < 5;
+    const a = (i / 12) * Math.PI * 2 + 0.25 + (R() - 0.5) * 0.4, L = glass ? 0.9 + R() * 0.5 : 0.8 + R() * 0.8;
+    const d = [Math.cos(a), 0, Math.sin(a)], s2 = [-d[2], 0, d[0]], bend = (R() - 0.5) * 0.7;
+    const p0 = [d[0] * 0.16, glass ? 0.32 : 0.2, d[2] * 0.16];
+    const p3 = add([d[0] * L * 0.85, -0.02, d[2] * L * 0.85], mulS(s2, bend * L * 0.5));
+    const pts = curve(p0, add(p0, [d[0] * 0.22, -0.22, d[2] * 0.22]), add(mulS(p3, 0.55), mulS(s2, bend * 0.6)), p3, glass ? 12 : 9);
+    tubes.push({ pts, r0: glass ? 0.12 : 0.05, r1: glass ? 0.012 : 0.004, kind: glass ? 0 : 1, branch: 5, g0: 0.02, len: pathLen(pts), sides: glass ? 8 : 5 });
+  }
+
+  const tips = [], twigs = [], leaves = [];
+  // leaves: small glass blades in clusters at twig tips, forming the translucent canopy
+  const leafCluster = (p, dir, branch, g, n, spread) => {
+    for (let k = 0; k < n; k++) {
+      const q = add(p, [(R() - 0.5) * spread, (R() - 0.3) * spread * 0.8, (R() - 0.5) * spread]);
+      if (nearTip(q, 0.55)) continue;       // keep the section nodes clean
+      leaves.push({ pos: add(q, mulS(dir, R() * 0.05)), g: g + R() * 0.02, branch, size: 0.09 + R() * 0.07 });
+    }
+  };
   const branchOut = (pts, r, branch, g0, depth) => {
-    // side twigs: 5 per limb, 2 per twig, 1 per twiglet — metal, curling upward
-    const count = depth === 0 ? 5 : depth === 1 ? 2 : 1;
+    // side twigs curl up and out towards the crown dome
+    const count = depth === 0 ? 6 : depth === 1 ? 3 : 2;
     for (let k = 0; k < count; k++) {
-      const t = depth === 0 ? 0.24 + k * 0.14 + R() * 0.05 : depth === 1 ? 0.35 + k * 0.3 + R() * 0.1 : 0.6 + R() * 0.2;
-      const i = Math.round(t * (pts.length - 1));
+      const t = depth === 0 ? 0.22 + k * 0.12 + R() * 0.05 : depth === 1 ? 0.3 + k * 0.22 + R() * 0.08 : 0.55 + k * 0.2 + R() * 0.1;
+      const i = Math.min(pts.length - 1, Math.round(t * (pts.length - 1)));
       const base = pts[i];
       const tan = norm(sub(pts[Math.min(pts.length - 1, i + 1)], pts[Math.max(0, i - 1)]));
       let side = norm(cross(tan, [0, 1, 0]));
       if (!isFinite(side[0]) || len(side) < 0.1) side = [1, 0, 0];
       const s = (k + depth) % 2 ? 1 : -1;
-      const dir = norm(add(add(mulS(side, s * (0.8 + R() * 0.4)), mulS(tan, 0.7)), [0, 0.55 + R() * 0.3, (R() - 0.5) * 0.8]));
-      const L = depth === 0 ? 0.5 + R() * 0.45 : depth === 1 ? 0.28 + R() * 0.2 : 0.16 + R() * 0.1;
+      let dir = norm(add(add(mulS(side, s * (0.75 + R() * 0.4)), mulS(tan, 0.7)), [0, 0.5 + R() * 0.3, (R() - 0.5) * 0.8]));
+      dir = norm(add(mulS(dir, 0.55), mulS(outward(base), 0.45)));
+      const L = depth === 0 ? 0.48 + R() * 0.42 : depth === 1 ? 0.26 + R() * 0.18 : 0.14 + R() * 0.1;
       const p3 = add(base, mulS(dir, L));
       const p1 = add(base, mulS(add(tan, dir), L * 0.25));
-      const p2 = add(p3, mulS([0, -0.25, 0], L));
-      const tw = curve(base, p1, p2, p3, depth === 0 ? 10 : depth === 1 ? 6 : 4);
+      const p2 = add(p3, mulS([0, -0.22, 0], L));
+      const tw = curve(base, p1, p2, p3, depth === 0 ? 8 : depth === 1 ? 5 : 3);
       const gBase = g0 + pathLen(pts.slice(0, i + 1));
-      tubes.push({ pts: tw, r0: r * (depth === 0 ? 0.42 : 0.6), r1: 0.005, kind: 1, branch, g0: gBase, len: pathLen(tw) });
-      // a crystalline bud at the tip, a tiny light half-way
-      twigs.push({ pos: p3, gAbs: gBase + pathLen(tw), branch, bud: 1, dir });
+      tubes.push({ pts: tw, r0: r * (depth === 0 ? 0.45 : 0.62), r1: 0.004, kind: 1, branch, g0: gBase, len: pathLen(tw), sides: depth === 0 ? 5 : 4, fine: depth > 0 });
+      const gTip = gBase + pathLen(tw);
+      twigs.push({ pos: p3, gAbs: gTip, branch, bud: 1, dir });
       if (depth === 0) twigs.push({ pos: tw[Math.round(tw.length * 0.55)], gAbs: gBase + pathLen(tw) * 0.55, branch, bud: 0 });
-      if (depth === 0 && R() > 0.15) branchOut(tw, r * 0.42, branch, gBase, 1);
-      else if (depth === 1 && R() > 0.45) branchOut(tw, r * 0.6, branch, gBase, 2);
+      leafCluster(p3, dir, branch, gTip, depth === 0 ? 4 : depth === 1 ? 5 : 6, depth === 0 ? 0.34 : 0.28);
+      if (depth >= 1) leafCluster(tw[Math.floor(tw.length / 2)], dir, branch, gBase + pathLen(tw) * 0.5, 2, 0.2);
+      if (depth === 0 && R() > 0.1) branchOut(tw, r * 0.45, branch, gBase, 1);
+      else if (depth === 1 && R() > 0.3) branchOut(tw, r * 0.62, branch, gBase, 2);
     }
   };
 
   TIPS.forEach((def, b) => {
     const start = trunkAt(def.at);
-    const gStart = pathLen(tPts.slice(0, Math.round((def.at / 2.6) * 20) + 1));
+    const gStart = pathLen(tPts.slice(0, Math.round((def.at / 2.7) * 24) + 1));
     const tip = def.tip;
     const out = norm([tip[0] - start[0], 0, tip[2] - start[2]]);
     const p1 = add(start, add(mulS(out, 0.55), [0, 0.35, 0]));
     const p2 = add(tip, add(mulS(out, -0.35), [0, -0.75, 0]));
-    const pts = curve(start, p1, p2, tip, 22);
-    tubes.push({ pts, r0: b === 4 ? 0.12 : 0.11, r1: 0.03, kind: 0, branch: b, g0: gStart, len: pathLen(pts) });
-    tubes.push({ pts, r0: 0.02, r1: 0.007, kind: 1, branch: b, g0: gStart, len: pathLen(pts) }); // metal core
+    const pts = curve(start, p1, p2, tip, 24);
+    // kind 2 = a section limb: glass, drawn with the glass, but carries a faint inner light along its length
+    tubes.push({ pts, r0: b === 4 ? 0.15 : 0.14, r1: 0.035, kind: 2, branch: b, g0: gStart, len: pathLen(pts), sides: 10 });
+    tubes.push({ pts, r0: 0.024, r1: 0.008, kind: 1, branch: b, g0: gStart, len: pathLen(pts) }); // metal core
     tips.push({ id: SECTIONS[b], pos: tip, gAbs: gStart + pathLen(pts), branch: b });
-    branchOut(pts, 0.085, b, gStart, 0);
+    branchOut(pts, 0.09, b, gStart, 0);
   });
 
-  // a few unlabelled limbs for a fuller crown (glass, no node)
-  [[1.95, [1.25, 4.5, -1.0]], [2.25, [-1.4, 4.35, -0.8]], [1.6, [1.5, 3.2, -1.2]], [2.1, [-1.1, 3.5, 1.1]],
-   [2.35, [0.9, 4.85, 0.9]], [1.85, [-0.6, 4.1, -1.35]], [2.45, [-1.15, 4.8, 0.4]], [1.35, [0.4, 2.9, 1.4]]].forEach(([at, tip], k) => {
+  // unlabelled limbs all round the trunk fill the dome
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * Math.PI * 2 + 0.35 + (R() - 0.5) * 0.3;
+    const up = 0.15 + R() * 0.7;
+    const dir = norm([Math.cos(a) * Math.sqrt(1 - up * up), up, Math.sin(a) * Math.sqrt(1 - up * up)]);
+    const tip = crownPoint(dir, 0.78 + R() * 0.12);
+    if (nearTip(tip, 0.6)) tip[1] -= 0.45;
+    const at = 1.3 + R() * 1.25;
     const start = trunkAt(at);
-    const gStart = pathLen(tPts.slice(0, Math.round((at / 2.6) * 20) + 1));
+    const gStart = pathLen(tPts.slice(0, Math.round((at / 2.7) * 24) + 1));
     const out = norm([tip[0] - start[0], 0, tip[2] - start[2]]);
-    const pts = curve(start, add(start, add(mulS(out, 0.75), [0, 0.15, 0])), add(tip, add(mulS(out, -0.15), [0, -0.7, 0])), tip, 14);
-    const b = [0, 1, 3, 2, 4, 1, 4, 3][k];
-    tubes.push({ pts, r0: 0.065, r1: 0.02, kind: 0, branch: b, g0: gStart, len: pathLen(pts) });
+    const pts = curve(start, add(start, add(mulS(out, 0.7), [0, 0.18, 0])), add(tip, add(mulS(out, -0.2), [0, -0.65, 0])), tip, 14);
+    const b = [0, 1, 3, 2, 4, 1, 4, 3, 0, 2, 1, 3][k];
+    tubes.push({ pts, r0: 0.08, r1: 0.02, kind: 0, branch: b, g0: gStart, len: pathLen(pts), sides: 8 });
     twigs.push({ pos: tip, gAbs: gStart + pathLen(pts), branch: b, bud: 1, dir: out });
-    branchOut(pts, 0.06, b, gStart, k < 4 ? 0 : 1);
-  });
+    leafCluster(tip, dir, b, gStart + pathLen(pts), 5, 0.36);
+    branchOut(pts, 0.065, b, gStart, k % 3 === 2 ? 1 : 0);
+  }
 
   // normalise growth to 0..1 by the longest path
   const maxG = Math.max(...tubes.map((t) => t.g0 + t.len), ...tips.map((t) => t.gAbs));
   tubes.forEach((t) => { t.g0 /= maxG; t.g1 = t.g0 + t.len / maxG; });
   tips.forEach((t) => { t.g = t.gAbs / maxG; });
   twigs.forEach((t) => { t.g = t.gAbs / maxG; });
+  leaves.forEach((l) => { l.g = Math.min(1, l.g / maxG); });
 
-  // mesh: glass tubes first, then metal (two draw ranges)
+  // mesh: glass tubes first (incl. section limbs), then metal (two draw ranges)
   const verts = [], index = [];
   const ranges = { glass: [0, 0], metal: [0, 0] };
   const build = (tb) => {
-    const sides = tb.kind === 0 ? (tb.branch === 5 ? 12 : 9) : 6;
+    const sides = tb.sides || (tb.kind === 1 ? 6 : 9);
     const n = tb.pts.length;
     const base = verts.length / 10;
     let prevN = null;
@@ -163,7 +200,7 @@ export function geometry() {
       prevN = N;
       const B = cross(T, N);
       const u = i / (n - 1);
-      const r = tb.r0 + (tb.r1 - tb.r0) * Math.pow(u, 0.8);
+      const r = tb.r0 + (tb.r1 - tb.r0) * Math.pow(u, 0.8) + (tb.flare || 0) * Math.exp(-u * 14);
       const g = tb.g0 + (tb.g1 - tb.g0) * u;
       for (let s = 0; s < sides; s++) {
         const a = (s / sides) * Math.PI * 2;
@@ -177,12 +214,15 @@ export function geometry() {
       index.push(a, c, b2, b2, c, d);
     }
   };
-  const glass = tubes.filter((t) => t.kind === 0), metal = tubes.filter((t) => t.kind === 1);
+  // metal: the main twigs first, the finest twigs last, so phones can draw just the first part
+  const glass = tubes.filter((t) => t.kind !== 1), metal = tubes.filter((t) => t.kind === 1 && !t.fine), fine = tubes.filter((t) => t.kind === 1 && t.fine);
   glass.forEach(build); ranges.glass = [0, index.length];
-  metal.forEach(build); ranges.metal = [ranges.glass[1], index.length - ranges.glass[1]];
+  metal.forEach(build); const coarseEnd = index.length;
+  fine.forEach(build); ranges.metal = [ranges.glass[1], index.length - ranges.glass[1]];
+  ranges.metalCoarse = [ranges.glass[1], coarseEnd - ranges.glass[1]];
 
   if (verts.length / 10 > 65535) throw new Error('tree mesh too large for 16-bit indices');
-  GEO = { tubes, tips, twigs, mesh: { verts: new Float32Array(verts), index: new Uint16Array(index), ...ranges } };
+  GEO = { tubes, tips, twigs, leaves, mesh: { verts: new Float32Array(verts), index: new Uint16Array(index), ...ranges } };
   return GEO;
 }
 
@@ -242,21 +282,27 @@ void main(){
   vec3 col; float a;
   if (u_kind < 0.5) {
     // glass: iridescent rim, faint body, reflected studio, sharp highlight
+    float main = step(1.5, v_meta.w);                           // a section limb
     vec3 tf = film(fres * 1.25 + v_w.y * 0.06);
-    vec3 body = u_isLight > 0.5 ? mix(u_steel, vec3(1.0), 0.35) : vec3(0.55, 0.75, 0.95) * 0.06;
+    vec3 body = u_isLight > 0.5 ? mix(u_steel, vec3(1.0), 0.18) : vec3(0.55, 0.75, 0.95) * 0.09;
     vec3 T = refract(-V, N, 0.66);                             // what the glass bends from behind
     vec3 refr = env(T) * (u_isLight > 0.5 ? 0.18 : 0.3) * (1.0 - fres);
     float thick = smoothstep(0.03, 0.3, v_meta.z);             // thicker glass shows more of it
     float band = pow(1.0 - abs(ndv - 0.45) * 2.2, 6.0) * thick; // an inner caustic line
-    col = body + refr * (0.5 + thick) + env(R) * 0.22 + tf * fres * (u_isLight > 0.5 ? 0.9 : 1.35) + vec3(spec) + u_c1 * band * 0.25;
-    a = (u_isLight > 0.5 ? 0.12 : 0.09) + 0.08 * thick + (u_isLight > 0.5 ? 0.75 : 0.66) * fres + spec * 0.85 + band * 0.12;
+    // facets: the glass is not perfectly round — a soft ridge pattern around and along it
+    float facet = 0.5 + 0.5 * sin(atan(N.z, N.x) * 7.0 + v_w.y * 3.0);
+    col = body + refr * (0.5 + thick) + env(R) * 0.26 + tf * fres * (u_isLight > 0.5 ? 1.0 : 1.7) + vec3(spec) * 1.2 + u_c1 * band * 0.35;
+    col += u_c3 * facet * thick * (u_isLight > 0.5 ? 0.04 : 0.06);
+    a = (u_isLight > 0.5 ? 0.2 : 0.14) + 0.12 * thick + (u_isLight > 0.5 ? 0.8 : 0.82) * fres + spec * 0.9 + band * 0.16 + facet * thick * 0.05;
+    // the section limbs carry a faint inner light from the trunk to their node
+    col += mix(u_c1, u_c2, 0.3) * main * (0.16 + 0.1 * (1.0 - ndv)); a += main * 0.1;
   } else {
     // metal: polished silver, the same studio in its reflection
-    vec3 tint = u_isLight > 0.5 ? vec3(0.62, 0.68, 0.78) : vec3(0.82, 0.88, 0.96);
+    vec3 tint = u_isLight > 0.5 ? vec3(0.42, 0.5, 0.62) : vec3(0.88, 0.93, 1.0);
     float diff = max(dot(N, L), 0.0) * 0.5 + 0.5;
     col = tint * env(R) * (0.75 + 0.5 * diff) + vec3(spec) * 1.2 + u_c3 * fres * 0.35;
-    if (u_isLight > 0.5) col = mix(col, u_steel, 0.25) + vec3(0.12);
-    a = u_isLight > 0.5 ? 0.85 : 0.92;
+    if (u_isLight > 0.5) col = mix(col, u_steel, 0.45);
+    a = u_isLight > 0.5 ? 0.9 : 0.95;
   }
   // light travelling up the limbs
   float on = step(abs(br - u_hl), 0.1) + step(4.5, br);           // the hovered limb (and the trunk)
@@ -267,7 +313,7 @@ void main(){
   float front = exp(-pow((u_grow - g) * 36.0, 2.0)) * step(u_grow, 1.02);  // the growing tip
   vec3 em = u_c1 * (pulse + hp + glow + front * 1.2);
   col += em; a += (pulse + hp) * 0.45 + glow * 0.35 + front * 0.5;
-  if (u_mirror > 0.5) a *= 0.16 * exp(-v_y * 0.85);
+  if (u_mirror > 0.5) a *= 0.2 * exp(-v_y * 0.8);
   a = clamp(a * u_alpha, 0.0, 1.0);
   o = vec4(col * a, a);
 }`;
@@ -299,6 +345,21 @@ void main(){
   float r = length(p);
   float a, core;
   vec3 c;
+  if (v_shape > 7.5) {            // leaf: a slim glass blade with a lit edge and a midrib, film-coloured
+    vec2 q = rot(v_seed * 6.2831 + v_br * 0.7) * p;
+    float d = length(vec2(q.x * 2.6, q.y)) - 0.88;        // slim ellipse
+    float body = 1.0 - smoothstep(-0.06, 0.04, d);
+    float edge = (1.0 - smoothstep(0.0, 0.1, abs(d + 0.05))) * body;
+    float rib = (1.0 - smoothstep(0.0, 0.06, abs(q.x))) * body * 0.5;
+    float lit = 0.55 + 0.45 * sin(v_seed * 20.0 + u_time * 0.4);
+    float spark = pow(max(0.0, sin(u_time * (0.5 + v_seed) + v_seed * 47.0)), 24.0) * u_twinkle;
+    c = film(v_seed + q.y * 0.3 + u_time * 0.02);
+    vec3 col = c * (0.42 + 0.3 * lit) + c * edge * 0.35 + vec3(rib * 0.12 + spark * body * 0.9);
+    a = body * (0.22 + 0.14 * lit) + edge * 0.22 + rib * 0.08 + spark * body * 0.5;
+    if (u_isLight > 0.5) { col = mix(c * 0.7, mix(c, u_steel, 0.4), lit) ; a = body * (0.3 + 0.14 * lit) + edge * 0.22; }
+    a *= v_on; if (u_mirror > 0.5) a *= 0.1;
+    o = vec4(col * a, clamp(a, 0.0, 1.0)); return;
+  }
   if (v_shape > 6.5) {            // crown light: a wide, very soft glow inside the canopy
     float g = exp(-r * r * 3.2) * (u_isLight > 0.5 ? 0.07 : 0.11) * v_on;
     if (u_mirror > 0.5) g = 0.0;
@@ -337,7 +398,7 @@ void main(){
   else if (id == 3) { q = rot(t) * q; vec2 k = abs(q); d = min(max(k.x * 3.2, k.y), max(k.y * 3.2, k.x)) - 0.82; } // star
   else { float w = fract(u_time * 0.45); d = min(length(q) - 0.36, abs(length(q) - (0.45 + w * 0.9)) - 0.05 + w * 0.12); } // signal
   core = 1.0 - smoothstep(-0.02, 0.06, d);
-  float halo = exp(-r * r * 5.5) * (0.35 + 0.45 * v_hl);
+  float halo = exp(-r * r * 4.5) * (0.55 + 0.45 * v_hl);
   float inner = (1.0 - smoothstep(0.0, 0.35, length(q))) * 0.6;   // a hot centre
   a = clamp(core * 0.95 + halo, 0.0, 1.0) * v_on;
   vec3 col = mix(c, vec3(1.0), inner * core) ;
@@ -349,17 +410,33 @@ void main(){
 const DUST_VS = HEAD + `
 in vec4 a_seed; uniform float u_px;
 out float v_a;
+out float v_fly;
 void main(){
   float t = u_time * (0.05 + a_seed.w * 0.06);
-  float y = mod(a_seed.y + t, 5.6);
-  vec3 p = vec3(a_seed.x + sin(t * 3.0 + a_seed.z) * 0.12, y, a_seed.z + cos(t * 2.0 + a_seed.x) * 0.12);
+  vec3 p; float sz;
+  v_fly = step(0.72, a_seed.w);
+  if (v_fly > 0.5) {
+    // fireflies: slow loops through the crown
+    float k = u_time * (0.12 + a_seed.w * 0.08) + a_seed.x * 3.0;
+    p = vec3(a_seed.x * 0.8 + sin(k) * 0.9, 3.3 + mod(a_seed.y, 1.6) + sin(k * 1.3) * 0.35, a_seed.z * 0.7 + cos(k * 0.8) * 0.8);
+    sz = 3.4; v_a = 0.55 + 0.45 * sin(u_time * (1.1 + a_seed.w) + a_seed.x * 9.0);
+  } else {
+    float y = mod(a_seed.y + t, 5.6);
+    p = vec3(a_seed.x + sin(t * 3.0 + a_seed.z) * 0.12, y, a_seed.z + cos(t * 2.0 + a_seed.x) * 0.12);
+    sz = 1.2 + a_seed.w * 1.6; v_a = smoothstep(0.0, 0.8, y) * (1.0 - smoothstep(4.2, 5.6, y));
+  }
   gl_Position = u_viewProj * u_model * vec4(p, 1.0);
-  gl_PointSize = (1.2 + a_seed.w * 1.6) * u_px * 0.01 / gl_Position.w;
-  v_a = smoothstep(0.0, 0.8, y) * (1.0 - smoothstep(4.2, 5.6, y));
+  gl_PointSize = sz * u_px * 0.01 / gl_Position.w;
 }`;
 const DUST_FS = HEAD + PAL + `
-in float v_a; out vec4 o;
-void main(){ float r = length(gl_PointCoord * 2.0 - 1.0); float a = (1.0 - smoothstep(0.1, 1.0, r)) * 0.55 * v_a; o = vec4(u_c1 * a, a); }`;
+in float v_a; in float v_fly; out vec4 o;
+void main(){
+  float r = length(gl_PointCoord * 2.0 - 1.0);
+  float a = v_fly > 0.5 ? (exp(-r * r * 9.0) * 0.9 + exp(-r * r * 2.5) * 0.25) * v_a : (1.0 - smoothstep(0.1, 1.0, r)) * 0.55 * v_a;
+  vec3 c = v_fly > 0.5 ? mix(u_c1, vec3(1.0), exp(-r * r * 20.0) * 0.6) : u_c1;
+  if (u_isLight > 0.5) a *= 0.6;
+  o = vec4(c * a, a);
+}`;
 
 const FLOOR_VS = HEAD + `
 in vec2 a_xz; out vec2 v_xz;
@@ -370,8 +447,8 @@ void main(){
   float d = length(v_xz) / 3.4;
   if (d > 1.0) discard;
   float shadow = exp(-d * d * 9.0) * 0.55;
-  float pool = exp(-d * d * 3.0) * 0.10 * u_grow;
-  float ring = (1.0 - smoothstep(0.0, 0.005, abs(d - 0.74))) * 0.07;
+  float pool = exp(-d * d * 3.0) * 0.14 * u_grow;
+  float ring = (1.0 - smoothstep(0.0, 0.004, abs(d - 0.74))) * 0.035;
   float fade = 1.0 - smoothstep(0.6, 1.0, d);
   vec3 c = u_c1 * (pool + ring * fade);
   float a = (u_isLight > 0.5 ? shadow * 0.35 : shadow) * fade + (pool + ring) * fade;
@@ -417,6 +494,7 @@ export function mountHologram(root) {
   if (Object.values(P).some((x) => !x)) { releaseContext(user); return; }
 
   const G = geometry();
+  const coarseP = matchMedia('(pointer: coarse)').matches;
   const vao = (fn) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); fn(); gl.bindVertexArray(null); return v; };
   const buf = (data, target = gl.ARRAY_BUFFER) => { const b = gl.createBuffer(); gl.bindBuffer(target, b); gl.bufferData(target, data, gl.STATIC_DRAW); return b; };
   const attr = (prog, name, size, stride, off) => {
@@ -429,12 +507,15 @@ export function mountHologram(root) {
   });
   // tube a_meta = (g, branch, r, kind)
   const nodes = [];
-  G.tips.forEach((t) => nodes.push(...t.pos, t.branch, t.g, t.branch, t.branch === 4 ? 0.62 : 0.55));
-  G.twigs.forEach((t) => nodes.push(...t.pos, t.bud ? 6 : 5, t.g, t.branch, t.bud ? 0.21 : 0.05));
+  // draw order: leaves (behind), twig lights and buds, then the five section nodes on top
+  const leafList = coarseP ? G.leaves.filter((_, i) => i % 5 < 2) : G.leaves;     // phones: a lighter canopy (40%)
+  leafList.forEach((l) => nodes.push(...l.pos, 8, l.g, l.branch, l.size));
+  G.twigs.forEach((t) => nodes.push(...t.pos, t.bud ? 6 : 5, t.g, t.branch, t.bud ? 0.17 : 0.05));
+  G.tips.forEach((t) => nodes.push(...t.pos, t.branch, t.g, t.branch, t.branch === 4 ? 0.74 : 0.68));
   const nodeVao = vao(() => { buf(new Float32Array(nodes)); attr(P.node, 'a_pos', 3, 7, 0); attr(P.node, 'a_info', 4, 7, 3); });
   const nodeCount = nodes.length / 7;
   const dust = []; const Rr = rng(7);
-  for (let i = 0; i < 46; i++) { const a = Rr() * Math.PI * 2, r = 0.4 + Rr() * 2.8; dust.push(Math.cos(a) * r, Rr() * 5.6, Math.sin(a) * r, Rr()); }
+  for (let i = 0; i < (coarseP ? 36 : 64); i++) { const a = Rr() * Math.PI * 2, r = 0.4 + Rr() * 3.0; dust.push(Math.cos(a) * r, Rr() * 5.6, Math.sin(a) * r, Rr()); }
   const dustVao = vao(() => { buf(new Float32Array(dust)); attr(P.dust, 'a_seed', 4, 4, 0); });
   const floorVao = vao(() => { buf(new Float32Array([-3.4, -3.4, 3.4, -3.4, 3.4, 3.4, -3.4, -3.4, 3.4, 3.4, -3.4, 3.4])); attr(P.floor, 'a_xz', 2, 2, 0); });
 
@@ -585,7 +666,9 @@ export function mountHologram(root) {
       gl.uniform1f(u.u_hl, st.hl); gl.uniform1f(u.u_hlK, st.hlK); gl.uniform1f(u.u_hlT, hlT);
       gl.bindVertexArray(tubeVao);
       // the reflection only needs the glass limbs; the fine metal twigs would cost a lot for almost nothing
-      if (!mirror) { gl.uniform1f(u.u_kind, 1); gl.drawElements(gl.TRIANGLES, G.mesh.metal[1], gl.UNSIGNED_SHORT, G.mesh.metal[0] * 2); }
+      // phones skip the finest twigs (the leaves already fill the crown there)
+      const mr = coarseP ? G.mesh.metalCoarse : G.mesh.metal;
+      if (!mirror) { gl.uniform1f(u.u_kind, 1); gl.drawElements(gl.TRIANGLES, mr[1], gl.UNSIGNED_SHORT, mr[0] * 2); }
       gl.uniform1f(u.u_kind, 0); gl.drawElements(gl.TRIANGLES, G.mesh.glass[1], gl.UNSIGNED_SHORT, G.mesh.glass[0] * 2);
     };
     const nodesDraw = (mirror) => {
@@ -596,7 +679,7 @@ export function mountHologram(root) {
       gl.uniform3fv(u.u_nodeCol, C.nodes);
       gl.bindVertexArray(nodeVao); gl.drawArrays(gl.POINTS, 0, nodeCount);
     };
-    tubes(1);
+    if (!coarseP) tubes(1);   // the floor reflection is a desktop luxury: it doubles the glass work
     tubes(0);
     if (!reduce()) { u = common(P.dust); gl.uniform1f(u.u_px, H); gl.bindVertexArray(dustVao); gl.drawArrays(gl.POINTS, 0, dust.length / 4); }
     nodesDraw(0);
