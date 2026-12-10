@@ -9,6 +9,7 @@
 import { html, text, complete, clean } from '../lib/html.js';
 import { statusTag } from './glyphs.js';
 import { projectModel } from './project-art.js';
+import { websitesFolder } from './websites.js';
 
 /** The preview inside the frame: the real cover image, or the live 3D model. */
 export function media(project, { size = 'card' } = {}) {
@@ -86,6 +87,7 @@ export function projectsBody(site) {
   return html`<div class="projects showcase">
     ${ordered.map((p, i) => projectRow(p, i, site))}
   </div>
+  ${websitesFolder(site)}
   <script type="module" src="/assets/showcase.js"></script>`;
 }
 

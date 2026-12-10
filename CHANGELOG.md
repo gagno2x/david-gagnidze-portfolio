@@ -2,6 +2,10 @@
 
 All notable changes to the portfolio. Newest first.
 
+## 2.7.0 — December 2026
+- Courses: the advanced «Python Generation» course is now completed (100%); a new active course, OOP, shows the typed `class Davit(Student): ...` line. Bio and the Python skill note mention both. The OOP course's exact name and platform are still to add.
+- Projects: a new "Websites" glass folder at the end of the section with five public sites from GitHub (Algorithm Atlas, Clark, Sonya, KaZzak, danilxaker). It opens with the flap tipping forward and the site cards flying out of it; closing sends them back in. Escape closes it; reduced motion skips the flight; without JS the cards are simply shown. Data in `content/websites.js`, screenshots in `public/images/websites/`.
+
 ## 2.6.1 — December 2026
 - Cursor: only the glass arrow — the halo circle and click ripple are gone (hover tilt and press dip stay).
 

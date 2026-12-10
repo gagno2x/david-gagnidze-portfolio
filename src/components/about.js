@@ -44,7 +44,7 @@ export function aboutBody(site) {
       ${ring(c)}
       <span class="course__body">
         <span class="course__title">${c.link ? html`<a href="${c.link}" rel="noopener">${c.title}</a>` : c.title}</span>
-        <span class="course__meta">${c.provider} · ${c.status === 'done' ? `${u.courseDone}, ${c.result.toLowerCase()}` : u.courseActive}</span>
+        <span class="course__meta">${[c.provider, c.status === 'done' ? [u.courseDone, c.result && c.result.toLowerCase()].filter(Boolean).join(', ') : u.courseActive].filter(Boolean).join(' · ')}</span>
         ${c.status === 'active' ? html`<span class="course__now" aria-hidden="true">
           <span class="course__code"><span class="course__prompt">&gt;&gt;&gt;</span> <span class="course__typed" data-typed="${u.courseCode}"></span><span class="course__caret"></span></span>
           <span class="course__track-bar">${Array.from({ length: 18 }, (_, k) => html`<i style="${`--k:${k}`}"></i>`)}</span>

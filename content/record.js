@@ -17,7 +17,7 @@ export const skills = [
     items: [
       { name: 'Roblox Studio', level: 'Use regularly', note: 'GAGNEX, LanternRow, and other experiences', parts: ['Building worlds', 'Game UI', 'Luau scripting'] },
       { name: 'Lua / Luau', level: 'Basic knowledge', note: 'Scripting in Roblox' },
-      { name: 'Python', level: 'Basic knowledge', note: 'Stepik “Python Generation”, completed with distinction', parts: ['OOP', 'Functions', 'Data structures'] },
+      { name: 'Python', level: 'Basic knowledge', note: 'Stepik “Python Generation”: beginners (with distinction) and advanced courses; now learning OOP', parts: ['OOP', 'Functions', 'Data structures'] },
       { name: 'Web development, FastAPI', short: 'FastAPI', level: 'Basic knowledge', note: 'Web basics' },
     ],
   },
@@ -114,7 +114,9 @@ export const awards = [
 export const courses = [
   // status: 'done' (shows a full ring with `progress`) or 'active' (in progress, no number shown).
   { title: 'Python Generation: Course for Beginners', provider: 'Stepik', result: 'With distinction', short: 'Python Gen · Beginners', status: 'done', progress: 100, link: '' },
-  { title: 'Python Generation: Course for Advanced', provider: 'Stepik', result: 'In progress', short: 'Python Gen · Advanced', status: 'active', link: '' },
+  { title: 'Python Generation: Course for Advanced', provider: 'Stepik', result: '', short: 'Python Gen · Advanced', status: 'done', progress: 100, link: '' },
+  // Exact course name / platform not given yet — add them here when known.
+  { title: 'Object-oriented programming (OOP) course', provider: '', result: '', short: 'OOP', status: 'active', link: '' },
 ];
 
 export const languages = [

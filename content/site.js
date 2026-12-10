@@ -6,6 +6,7 @@
 import profile from './profile.js';
 import projects from './projects/index.js';
 import * as record from './record.js';
+import websites from './websites.js';
 
 export default {
   meta: {
@@ -62,6 +63,9 @@ export default {
     home: 'home',
     rightNow: 'Right now',
     readCase: 'Read case study',
+    // Websites folder in Projects
+    sitesFolder: 'Websites', sitesPath: 'gagno2x / sites', sitesHint: 'Open the folder', sitesClose: 'Close the folder',
+    sitesOpen: 'Open site', sitesCode: 'Code', sitesShot: 'Screenshot of the site', sitesNote: 'Sites I built and published from my GitHub.',
     specKind: 'What it is',
     specPlatforms: 'Runs on',
     specTools: 'Built with',
@@ -84,7 +88,7 @@ export default {
     courseDone: 'Completed',
     courseActive: 'In progress',
     aboutTraits: 'Three things about me',
-    courseCode: 'python.learn(level="advanced")',  // typed on the current course card (code, same in every language)
+    courseCode: 'class Davit(Student): ...  # learning OOP',  // typed on the current course card (code, same in every language)
     langMeter: 'of 5',
     factInterests: 'Interests',
     downloadCv: 'Download my CV (PDF)',
@@ -289,5 +293,6 @@ export default {
 
   profile,
   projects,
+  websites,
   ...record,
 };

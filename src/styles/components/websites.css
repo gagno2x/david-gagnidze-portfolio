@@ -1,0 +1,179 @@
+/* Websites folder (v2.7) — a glass folder at the end of Projects; opens into a grid of site cards.
+   Markup: src/components/websites.js · motion: src/scripts/showcase.js (FLIP from the folder). */
+
+.wfold { margin-top: var(--s-10); }
+.wfold__stage { display: grid; justify-items: center; perspective: 1400px; }
+
+/* ── The folder ──────────────────────────────────────────────────────────────── */
+.wfold__folder {
+  position: relative; display: block; width: min(100%, 560px); aspect-ratio: 16 / 11;
+  margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left;
+  cursor: pointer; transform-style: preserve-3d; -webkit-tap-highlight-color: transparent;
+  transition: transform 700ms var(--ease-silk);
+}
+.wfold__folder:focus-visible { outline: none; }
+.wfold__folder:focus-visible .wfold__front { box-shadow: var(--mat-glass-edge), 0 0 0 3px var(--c-focus); }
+
+.wfold__back {
+  position: absolute; inset: 9% 0 0; border-radius: var(--r-3);
+  background: var(--mat-glass), color-mix(in srgb, var(--c-accent) 9%, var(--c-surface));
+  box-shadow: var(--mat-glass-edge), var(--shadow-1);
+}
+.wfold__tab {
+  position: absolute; left: 0; bottom: 100%; height: 2.4rem; min-width: 46%;
+  display: flex; align-items: center; padding: 0 var(--s-5);
+  border-radius: var(--r-3) var(--r-3) 0 0;
+  background: inherit; box-shadow: inset 0 1px 0 var(--glass-hi);
+  font-family: var(--font-data); font-size: var(--fs-data); letter-spacing: 0.04em; color: var(--c-muted);
+}
+.wfold__tab::after { /* the sloped shoulder of the tab */
+  content: ""; position: absolute; left: calc(100% - 1px); bottom: 0; width: 2.2rem; height: 100%;
+  background: inherit; clip-path: polygon(0 0, 18% 0, 100% 100%, 0 100%);
+  border-radius: 0 var(--r-3) 0 0;
+}
+
+/* the screenshots peeking out */
+.wfold__sheets { position: absolute; inset: 15% 7% 14%; transform-style: preserve-3d; }
+.wfold__sheet {
+  position: absolute; inset: 0; overflow: hidden; border-radius: var(--r-2);
+  background: var(--c-surface-2);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  transform: translateY(calc(var(--k) * 7%)) rotate(calc((var(--k) - 1) * 2.5deg));
+  transition: transform 800ms var(--spring, var(--ease-silk)), opacity 500ms var(--ease-out);
+  transition-delay: calc(var(--k) * 40ms);
+}
+.wfold__sheet img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+
+/* the glass front flap */
+.wfold__front {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 66%;
+  display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr auto; gap: var(--s-1) var(--s-4);
+  padding: var(--s-5) var(--s-6);
+  border-radius: var(--r-3);
+  background: var(--mat-glass), color-mix(in srgb, var(--c-surface) 76%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3);
+  box-shadow: var(--mat-glass-edge), 0 -12px 40px rgb(0 0 0 / 0.18);
+  transform-origin: 50% 100%; transform: rotateX(0deg);
+  transition: transform 900ms var(--ease-silk), box-shadow 400ms var(--ease-out);
+}
+.wfold__front::before { /* a lit edge along the top of the flap */
+  content: ""; position: absolute; left: 8%; right: 8%; top: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--c-holo), transparent); opacity: 0.6;
+}
+.wfold__label { font-family: var(--font-display); font-size: var(--fs-h3); font-weight: var(--fw-display); letter-spacing: var(--tr-display, -0.02em); line-height: 1; color: var(--c-text); }
+.wfold__count { font-family: var(--font-data); font-size: var(--fs-h3); line-height: 1; color: var(--c-accent); }
+.wfold__note { grid-column: 1 / -1; align-self: start; max-width: 36ch; font-size: var(--fs-small); color: var(--c-muted); }
+.wfold__hint {
+  grid-column: 1 / -1; display: inline-flex; align-items: center; gap: var(--s-2);
+  font-size: var(--fs-small); font-weight: var(--fw-ui); color: var(--c-link, var(--c-accent));
+}
+.wfold__chev {
+  width: 0.55em; height: 0.55em; border: solid currentColor; border-width: 0 2px 2px 0;
+  transform: translateY(-25%) rotate(45deg); transition: transform 500ms var(--ease-silk);
+}
+.wfold__chev--up { transform: translateY(25%) rotate(-135deg); }
+
+.wfold__shadow {
+  position: absolute; left: 8%; right: 8%; bottom: -7%; height: 14%; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.45), transparent); filter: blur(6px);
+  transition: transform 700ms var(--ease-silk), opacity 700ms var(--ease-silk);
+}
+
+/* hover: the flap tips a little and the sheets lift */
+@media (hover: hover) {
+  .wfold:not(.is-open) .wfold__folder:hover { transform: translateY(-4px); }
+  .wfold:not(.is-open) .wfold__folder:hover .wfold__front { transform: rotateX(-16deg); }
+  .wfold:not(.is-open) .wfold__folder:hover .wfold__sheet { transform: translateY(calc(var(--k) * 6% - 9%)) rotate(calc((var(--k) - 1) * 6deg)); }
+  .wfold:not(.is-open) .wfold__folder:hover .wfold__shadow { transform: scaleX(0.92); opacity: 0.7; }
+}
+.wfold__folder:active .wfold__front { transform: rotateX(-8deg); }
+
+/* open: the flap falls forward, the sheets rise out of the folder */
+.wfold.is-open .wfold__front { transform: rotateX(-38deg); }
+.wfold.is-open .wfold__back { box-shadow: var(--mat-glass-edge), var(--shadow-1), inset 0 -40px 80px -30px color-mix(in srgb, var(--c-accent) 35%, transparent); }
+.wfold.is-open .wfold__sheet { transform: translateY(-46%) rotate(calc((var(--k) - 1) * 9deg)) scale(0.92); opacity: 0; }
+.wfold.is-open .wfold__chev { transform: translateY(25%) rotate(-135deg); }
+.wfold.is-open .wfold__folder { transform: scale(0.9); }
+
+/* ── The drawer (open state) ─────────────────────────────────────────────────── */
+.js .wfold:not(.is-open) .wfold__drawer { display: none; }
+.wfold__drawer { margin-top: var(--s-8); }
+.wfold__grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-5); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.wsite {
+  position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-3);
+  background: var(--mat-glass), var(--c-surface);
+  box-shadow: var(--mat-glass-edge), var(--shadow-1);
+  transition: transform 600ms var(--ease-silk), box-shadow 600ms var(--ease-silk);
+}
+@media (hover: hover) {
+  .wsite:hover { transform: translateY(-4px); box-shadow: var(--mat-glass-edge), var(--shadow-2); }
+}
+.wsite__shot { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; background: var(--c-surface-2); }
+.wsite__bar {
+  position: absolute; inset: 0 0 auto; z-index: 1; height: 1.9rem; display: flex; align-items: center; gap: 0.35rem; padding: 0 0.7rem;
+  background: color-mix(in srgb, var(--c-bg) 72%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--c-line);
+}
+.wsite__bar i { width: 7px; height: 7px; border-radius: 50%; background: var(--c-faint); opacity: 0.8; }
+.wsite__url { margin-left: 0.5rem; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--font-data); font-size: var(--fs-data); color: var(--c-muted); }
+.wsite__shot img { position: absolute; inset: 1.9rem 0 0; width: 100%; height: calc(100% - 1.9rem); object-fit: cover; object-position: left top; transition: transform 1200ms var(--ease-silk); }
+.wsite__glare {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.14) 50%, transparent 65%);
+  transform: translateX(-120%); transition: transform 1100ms var(--ease-silk);
+}
+@media (hover: hover) {
+  .wsite:hover .wsite__shot img { transform: scale(1.035); }
+  .wsite:hover .wsite__glare { transform: translateX(120%); }
+}
+.wsite__body { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-5); flex: 1; }
+.wsite__kind { font-family: var(--font-data); font-size: var(--fs-data); letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-accent); }
+.wsite__name { margin: 0; font-family: var(--font-display); font-size: var(--fs-h4); font-weight: var(--fw-display); color: var(--c-text); }
+.wsite__line { margin: 0; font-size: var(--fs-small); color: var(--c-muted); max-width: 60ch; }
+.wsite__stack { list-style: none; margin: var(--s-1) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.wsite__stack li {
+  padding: 0.15em 0.6em; border-radius: 999px; font-family: var(--font-data); font-size: var(--fs-data); color: var(--c-muted);
+  box-shadow: inset 0 0 0 1px var(--c-line);
+}
+.wsite__links { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); margin-top: auto; padding-top: var(--s-2); }
+.wsite__links a { display: inline-flex; align-items: center; gap: 0.35em; min-height: 44px; font-size: var(--fs-small); font-weight: var(--fw-ui); text-decoration: none; color: var(--c-link, var(--c-accent)); }
+.wsite__code { color: var(--c-muted) !important; }
+.wsite__links a:hover { color: var(--c-text) !important; }
+.wsite__links a span[aria-hidden] { transition: transform 500ms var(--ease-silk); }
+.wsite__links a:hover span[aria-hidden] { transform: translate(3px, -3px); }
+
+/* the featured site: two columns wide, picture beside the text */
+@media (min-width: 900px) {
+  .wsite--feature { grid-column: span 2; flex-direction: row; }
+  .wsite--feature .wsite__shot { flex: 0 0 58%; aspect-ratio: auto; min-height: 100%; }
+  .wsite--feature .wsite__body { padding: var(--s-6); justify-content: center; }
+  .wsite--feature .wsite__name { font-size: var(--fs-h3); }
+}
+@media (max-width: 899px) {
+  .wfold__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wsite--feature { grid-column: 1 / -1; }
+}
+@media (max-width: 599px) {
+  .wfold { margin-top: var(--s-9); }
+  .wfold__grid { grid-template-columns: 1fr; gap: var(--s-4); }
+  .wfold__front { padding: var(--s-4) var(--s-5); }
+  .wfold__label, .wfold__count { font-size: var(--fs-h4); }
+  .wfold__tab { height: 2rem; padding: 0 var(--s-4); }
+}
+
+.wfold__close {
+  display: flex; align-items: center; gap: var(--s-2); margin: var(--s-7) auto 0; min-height: 44px; padding: 0 var(--s-5);
+  border: 0; border-radius: 999px; cursor: pointer; font: inherit; font-size: var(--fs-small); font-weight: var(--fw-ui); color: var(--c-text);
+  background: var(--mat-glass), var(--c-surface-2); box-shadow: var(--mat-glass-edge);
+}
+.wfold__close:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 3px; }
+.no-js .wfold__close, html:not(.js) .wfold__close { display: none; }
+
+:root[data-theme="light"] .wfold__sheet { box-shadow: 0 10px 26px rgb(30 50 80 / 0.18), inset 0 0 0 1px rgb(0 0 0 / 0.06); }
+:root[data-theme="light"] .wfold__shadow { background: radial-gradient(closest-side, rgb(30 50 80 / 0.22), transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .wfold__folder, .wfold__front, .wfold__sheet, .wfold__shadow, .wsite, .wsite__shot img, .wsite__glare, .wfold__chev { transition: none !important; }
+}
