@@ -2,6 +2,17 @@
 
 All notable changes to the portfolio. Newest first.
 
+## 2.4.0 — December 2026 — refinement pass
+- Large screens: the design scales up from ~1600px (root size up to 18px), wider container and gutters; the hero tree takes more of the composition. Orchestrated entrance (nav → headline words → lede → buttons → tree).
+- Nav: glass capsule with a gliding lit pill under the current section; fixed the top nav never highlighting the current section (side index shared its ids).
+- Section titles solid silver (iridescence only on the hero accent); one motion language: headings rise from a mask, text fades up staggered, media wipes open, section hairlines draw.
+- Projects as case studies: "GAGNEX" over a muted "— AVATAR SHOP" line, a spec list (what it is / runs on / built with), larger preview at 1920, hover zoom, preview morphs into the case cover.
+- About: traits as numbered columns with their real award under each (no empty flip cards); facts as an index without boxes.
+- Experience: two chapters side by side — On the court (silver, player then coach) and In communities (cyan) — each with a lede, three stats and an always-open timeline drawn in sequence.
+- Skills graph fills wide frames, larger labels, smoother full screen open/close, and a structured list version (areas, tools with levels, projects, courses, interests).
+- Contact: the Send button and a line under it always say what happens (connected or not), shorter form, compact No-Hello checklist, honest result panel; Russian complete for all contact/footer/dynamic text.
+- Cursor: a small, crisp system-style arrow (CSS cursor, no follower) whose tip lights over links and buttons; native grab hands for draggable things.
+
 ## 2.3.0 — December 2026
 - Controls restyled as "lit glass" after Davit's reference (uikit.css): glass pills with a bright rim and light streaks along the edges, glass-bead icons inside buttons, round glass icon buttons, the language toggle and reply-via switch as glass tracks with a glass knob, fields whose underline lights up on focus. Both themes.
 - The course in progress: a tiny Python prompt types `python.learn(level="advanced")`, the caret blinks, light runs through a segmented track — "learning now" without a made-up percentage; finished → current courses read as a path.

@@ -1,7 +1,18 @@
-// About: a pull statement, the bio in two columns, then quick facts about me
-// (school, languages, achievements, courses, interests) — light info, not a CV.
+// About (v2.4): an editorial page, not a stack of cards.
+//  1. the pull line and the bio side by side;
+//  2. "three things about me": each trait with the real fact behind it, set as type between
+//     hairlines (no flip, nothing hidden — the award is right there under the trait);
+//  3. an index of facts — school, languages, courses (finished → learning now), interests —
+//     as labelled rows, two columns on wide screens.
 
-import { html, text, filled, complete } from '../lib/html.js';
+import { html, raw, text, filled, complete } from '../lib/html.js';
+
+// Small line marks for the three traits (idea, podium, flight path). Decorative only.
+const TRAIT_GLYPHS = [
+  raw('<svg viewBox="0 0 32 32"><path d="M16 4.5a8 8 0 0 0-4.6 14.6c.9.6 1.4 1.6 1.4 2.6V23h6.4v-1.3c0-1 .5-2 1.4-2.6A8 8 0 0 0 16 4.5Z"/><path d="M13 26.5h6M16 9.5v4M13.6 12l2.4 1.5 2.4-1.5"/></svg>'),
+  raw('<svg viewBox="0 0 32 32"><path d="M4 27.5h24M6 27.5V18h7v9.5M13 27.5V12h7v15.5M20 27.5V21h6v6.5"/><path d="m16.5 5 .9 1.9 2.1.3-1.5 1.5.4 2.1-1.9-1-1.9 1 .4-2.1-1.5-1.5 2.1-.3Z"/></svg>'),
+  raw('<svg viewBox="0 0 32 32"><path d="M4 22c5-1 9-4 12-8s6-7 12-8"/><path d="m24 5.5 4.3.4-1.8 3.9"/><circle cx="6" cy="24" r="2.2"/><path d="M3 28.5h26" stroke-dasharray="1.5 3"/></svg>'),
+];
 
 export function aboutBody(site) {
   const u = site.ui;
@@ -48,15 +59,18 @@ export function aboutBody(site) {
       ${filled(pull) ? html`<p class="about__pull voice" data-reveal>${text(pull)}</p>` : ''}
       <div class="about__cols" data-reveal>${paras.map((p) => html`<p>${text(p)}</p>`)}</div>
     </div>
-    ${traits.length ? html`<ul class="traits" data-reveal>
-      ${traits.map((t, i) => html`<li class="trait" style="${`--i:${i}`}">
-        <button class="trait__card" type="button" aria-pressed="false">
-          <span class="trait__face trait__face--front"><span class="trait__num data" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span><span class="trait__label">${t.label}</span><span class="trait__mark" aria-hidden="true"></span></span>
-          <span class="trait__face trait__face--back">${filled(t.from) ? html`<span class="trait__from">${t.from}</span>` : html`<span class="trait__from">${t.label}</span>`}</span>
-        </button>
-      </li>`)}
-    </ul>` : ''}
-    <dl class="facts" data-reveal>
+    ${traits.length ? html`<section class="atraits" aria-labelledby="atraits-h" data-reveal>
+      <h3 class="atraits__label" id="atraits-h">${u.aboutTraits}</h3>
+      <ol class="atraits__list">
+        ${traits.map((t, i) => html`<li class="atrait" style="${`--i:${i}`}">
+          <span class="atrait__num data" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>
+          <span class="atrait__glyph" aria-hidden="true">${TRAIT_GLYPHS[i % TRAIT_GLYPHS.length]}</span>
+          <span class="atrait__name">${t.label}</span>
+          ${filled(t.from) ? html`<span class="atrait__from">${t.from}</span>` : ''}
+        </li>`)}
+      </ol>
+    </section>` : ''}
+    <dl class="facts facts--index" data-reveal>
       ${facts.map(([k, v], n) => html`<div class="facts__row facts__row--${factCls[n] || 'more'}"><dt>${k}</dt><dd>${v}</dd></div>`)}
     </dl>
     ${site.profile.cv ? html`<p class="about__cv"><a class="button button--glass" href="${site.profile.cv}" download>${u.downloadCv}</a></p>` : ''}

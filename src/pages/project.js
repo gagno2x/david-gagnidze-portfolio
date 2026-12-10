@@ -8,7 +8,7 @@ import { html, text, paragraphs, filled, clean, complete } from '../lib/html.js'
 import { layout } from '../components/layout.js';
 import { statusTag } from '../components/glyphs.js';
 import { projectModel } from '../components/project-art.js';
-import { titleParts, toolChips } from '../components/projects.js';
+import { titleParts, toolChips, vtName } from '../components/projects.js';
 
 const has = filled;
 
@@ -21,14 +21,14 @@ function stage(project, site) {
   const imgs = imagesOf(project);
   if (!imgs.length) {
     return html`<div class="cstage cstage--model" data-reveal>
-      <div class="cstage__frame pmedia pmedia--model">${projectModel(project.slug, { size: 'large' })}</div>
+      <div class="cstage__frame pmedia pmedia--model" style="${`view-transition-name: ${vtName(project.slug)}`}">${projectModel(project.slug, { size: 'large' })}</div>
       ${site.ui.dragModel ? html`<p class="cstage__hint"><i aria-hidden="true"></i>${site.ui.dragModel}</p>` : ''}
     </div>`;
   }
   if (imgs.length === 1) {
     const g = imgs[0];
     return html`<figure class="cstage cstage--single" data-reveal>
-      <div class="cstage__frame pmedia">
+      <div class="cstage__frame pmedia" style="${`view-transition-name: ${vtName(project.slug)}`}">
         ${g === project.cover && project.cover.fallbackModel ? projectModel(project.slug, { size: 'large' }) : ''}
         <img class="pmedia__img" src="${g.src}" alt="${g.alt || ''}" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">
       </div>

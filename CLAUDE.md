@@ -23,7 +23,7 @@ and it will keep growing. Read this file before changing anything.
 |---|---|
 | Bio, hero text, email, social links, communities, CV link | `content/profile.js` |
 | Link/community cards + line icons | `src/components/links.js` + `links.css` |
-| Ambient background (contour map + dust) | `src/scripts/ambient.js` + `ambient.css` |
+| Ambient background (flow lines + dust) | `src/scripts/ambient.js` + `ambient.css` |
 | Projects (one file each) + their order | `content/projects/*.js`, `content/projects/index.js` |
 | New project template | `content/projects/_template.js` |
 | Skills, experience, education, awards, courses, languages, interests | `content/record.js` |
@@ -37,7 +37,7 @@ and it will keep growing. Read this file before changing anything.
 | Browser JS (menu, form, current section, clock, copy) | `src/scripts/main.js` |
 | Motion layer (reveals, glass buttons, tilt, page light) | `src/scripts/interactions.js` + `src/styles/components/interactions.css` |
 | Hero glass tree (WebGL2) + poster fallback | `src/scripts/hologram.js`, `src/components/hologram.js`, `src/styles/components/hologram.css` |
-| Custom cursor, easter eggs, project gallery | `src/scripts/cursor.js` + `cursor.css`, `src/scripts/eggs.js`, `src/scripts/showcase.js` |
+| Custom cursor (pure CSS arrow), easter eggs, project gallery | `cursor.css`, `src/scripts/eggs.js`, `src/scripts/showcase.js` |
 | Skills graph (Obsidian-style, built from content) | `src/components/graph.js`, `src/scripts/graph.js`, `graph.css` |
 | Translations (Russian) | `content/locales/ru.js` (only translated strings; English is the fallback) |
 | Interface text (buttons, labels) | `ui` in `content/site.js` |

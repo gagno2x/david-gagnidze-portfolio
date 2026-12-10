@@ -38,7 +38,14 @@ export function mountContact(form) {
     .then((r) => (r.ok ? r.json() : { configured: false }))
     .then((d) => Boolean(d && d.configured === true))
     .catch(() => false)
-    .then((ok) => { configured = ok; notice.hidden = ok; composer.dataset.link = ok ? 'on' : 'off'; return ok; });
+    .then((ok) => {
+      configured = ok; notice.hidden = true; composer.dataset.link = ok ? 'on' : 'off'; // the line under the button says it instead
+      // Say plainly what the button will do: send, or get the message ready for another app.
+      if (!busy) sendLabel.textContent = ok ? t.buttons.submit : (t.buttons.prepare || t.buttons.submit);
+      if (nextEl && t.next) nextEl.textContent = ok ? t.next.online : t.next.offline;
+      return ok;
+    });
+  const nextEl = $('[data-next]', form);
 
   /* Values ------------------------------------------------------------------------------ */
   const via = () => (form.elements.via.value === 'telegram' ? 'telegram' : 'email');
@@ -211,7 +218,7 @@ export function mountContact(form) {
     send.setAttribute('aria-busy', String(on));
     form.setAttribute('aria-busy', String(on));
     composer.classList.toggle('is-sending', on);
-    sendLabel.textContent = on ? t.buttons.sending : t.buttons.submit;
+    sendLabel.textContent = on ? t.buttons.sending : (configured === false ? (t.buttons.prepare || t.buttons.submit) : t.buttons.submit);
   };
 
   const nudge = () => {

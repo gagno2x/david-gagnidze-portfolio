@@ -272,14 +272,23 @@
 .kgraph__list summary {
   display: inline-flex;
   align-items: center;
+  gap: 0.6em;
   min-height: 44px;
   cursor: pointer;
-  color: var(--c-faint);
-  font: var(--fs-data) / 1.4 var(--font-data);
+  color: var(--c-muted);
+  font-size: var(--fs-small);
+  font-weight: var(--fw-ui);
+  list-style: none;
 }
+.kgraph__list summary::-webkit-details-marker { display: none; }
+.kgraph__list summary::before {   /* a small chevron that turns when the list is open */
+  content: ""; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  rotate: -45deg; translate: 0 -1px; transition: rotate var(--dur-2) var(--ease-out);
+}
+.kgraph__list[open] summary::before { rotate: 45deg; translate: 0 -3px; }
 .kgraph__list summary:hover { color: var(--c-text); }
 .kgraph__list summary:focus-visible { outline: 2px solid var(--c-focus, var(--c-accent)); outline-offset: 2px; border-radius: var(--r-1); }
-.kgraph__list ul { display: grid; gap: var(--s-2); margin: var(--s-2) 0 0; padding-left: var(--s-5); }
+
 .kgraph__list strong, .kgraph__list a { color: var(--c-text); font-weight: var(--fw-ui); }
 .kgraph__list a { text-underline-offset: 3px; }
 
@@ -332,7 +341,7 @@
   z-index: 998;
   background: color-mix(in srgb, var(--c-bg) 90%, transparent);
   opacity: 0;
-  transition: opacity var(--dur-3) var(--ease-std);
+  transition: opacity 320ms var(--ease-std);
 }
 .kgraph-scrim.is-in { opacity: 1; }
 .kgraph.is-expanded {
@@ -344,10 +353,12 @@
   flex-direction: column;
   perspective: none;
   opacity: 0;
-  scale: 0.985;
-  transition: opacity var(--dur-3) var(--ease-std), scale var(--dur-3) var(--ease-out);
+  scale: 0.965;
+  translate: 0 14px;
+  transition: opacity 300ms var(--ease-std), scale 520ms var(--ease-silk, var(--ease-out)), translate 520ms var(--ease-silk, var(--ease-out));
 }
-.kgraph.is-expanded.is-open { opacity: 1; scale: 1; }
+.kgraph.is-expanded.is-open { opacity: 1; scale: 1; translate: 0 0; }
+.kgraph.is-expanded:not(.is-open) { transition-duration: 240ms; }
 .kgraph.is-expanded .kgraph__body {
   flex: 1;
   min-height: 0;
@@ -537,3 +548,40 @@
   .kgraph__hint { transition: opacity var(--dur-2); }
   .kgraph:has(.kgraph__card.is-open[data-docked="1"]) .kgraph__hint { opacity: 0; }
 }
+
+/* ── The graph as text (outline) ───────────────────────────────────────────── */
+.kgraph__outline { display: grid; gap: var(--s-6); padding: var(--s-3) 0 var(--s-4); font-size: var(--fs-small); color: var(--c-muted); }
+.kl__intro { max-width: 60ch; margin: 0; color: var(--c-muted); }
+.kl__block { display: grid; gap: var(--s-3); }
+.kl__h { margin: 0; font-size: var(--fs-h4); font-weight: var(--fw-head); letter-spacing: var(--tr-h4); color: var(--c-text); }
+.kl__sub { margin: var(--s-2) 0 var(--s-2); font-size: var(--fs-small); font-weight: var(--fw-head); color: var(--c-holo); }
+.kl__cards { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); margin: 0; padding: 0; list-style: none; }
+.kl__card, .kl__tool {
+  padding: var(--s-4); border-radius: var(--r-2);
+  background: color-mix(in srgb, var(--c-surface-2) 70%, transparent);
+  box-shadow: inset 0 0 0 1px var(--c-line);
+}
+.kl__name { margin: 0 0 var(--s-2); font-size: var(--fs-body); font-weight: var(--fw-head); letter-spacing: var(--tr-h4); color: var(--c-text); }
+.kl__name a { color: inherit; text-underline-offset: 3px; }
+.kl__tools { display: grid; gap: var(--s-2); grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); margin: 0; padding: 0; list-style: none; }
+.kl__tool-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-2); }
+.kl__tool-head strong { color: var(--c-text); font-weight: var(--fw-head); }
+.kgraph__outline dl { display: grid; gap: 0.35em; margin: 0; }
+.kl__row { display: grid; grid-template-columns: 7.5em 1fr; gap: var(--s-3); line-height: 1.5; }
+.kl__row dt { color: var(--c-faint); font-size: var(--fs-meta); }
+.kl__row dd { margin: 0; color: var(--c-muted); }
+.kgraph__outline a { color: var(--c-text); text-underline-offset: 3px; }
+.kl__level { flex: none; font-size: var(--fs-meta); color: var(--c-faint); white-space: nowrap; }
+.kl__level::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 0.4em; border-radius: 50%; vertical-align: 0.1em; box-shadow: inset 0 0 0 1px var(--c-line-strong); }
+.kl__level--4::before { background: var(--c-accent); box-shadow: none; }
+.kl__level--3::before { background: color-mix(in srgb, var(--c-accent) 60%, transparent); box-shadow: none; }
+.kl__level--2::before { background: color-mix(in srgb, var(--c-holo) 45%, transparent); }
+.kl__note { margin: var(--s-2) 0 0; font-size: var(--fs-meta); color: var(--c-faint); }
+.kl__block--pair { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--s-6); }
+.kl__plain { margin: var(--s-2) 0 0; padding-left: 1.1em; line-height: 1.6; }
+p.kl__plain { padding: 0; }
+@media (max-width: 520px) { .kl__row { grid-template-columns: 1fr; gap: 0.1em; } }
+@media (prefers-reduced-motion: no-preference) {
+  .kgraph__list[open] .kgraph__outline { animation: kl-in 420ms var(--ease-out) both; }
+}
+@keyframes kl-in { from { opacity: 0; transform: translateY(-4px); } }

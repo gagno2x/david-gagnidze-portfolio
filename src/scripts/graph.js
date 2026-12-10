@@ -249,7 +249,8 @@ export function mountGraph(el) {
     const aspect = W && H ? clamp(W / H, 0.45, 2.2) : 1; // tall phone stages pull the graph into a column
     for (const n of act) {
       const k = (n.kind === 'centre' ? 0.12 : 0.03) * alpha;
-      n.vx -= (n.x * k) / Math.pow(aspect, 1.5); n.vy -= n.y * k * Math.pow(aspect, 0.75);
+      // wide stages: let the map spread sideways and hold it a little tighter vertically
+      n.vx -= (n.x * k) / Math.pow(aspect, aspect > 1.25 ? 2 : 1.5); n.vy -= n.y * k * Math.pow(aspect, aspect > 1.25 ? 1.05 : 0.75);
     }
     for (const n of nodes) {
       if (!present(n)) {
@@ -266,29 +267,31 @@ export function mountGraph(el) {
 
   /* ── View ─────────────────────────────────────────────────── */
   let W = 0, H = 0, dpr = 1;
-  const view = { x: 0, y: 0, k: 1 };      // current
-  const goal = { x: 0, y: 0, k: 1 };      // eased towards
+  // s = horizontal stretch: on wide stages the map is drawn wider than it is tall (positions only — dots
+  // and labels keep their shape), so it fills the frame instead of sitting in a narrow column.
+  const view = { x: 0, y: 0, k: 1, s: 1 };      // current
+  const goal = { x: 0, y: 0, k: 1, s: 1 };      // eased towards
   let autoFit = true;                     // follow the layout until the visitor zooms/pans
-  const toScreen = (n) => [W / 2 + view.x + n.x * view.k, H / 2 + view.y + n.y * view.k];
-  const toWorld = (sx, sy) => [(sx - W / 2 - view.x) / view.k, (sy - H / 2 - view.y) / view.k];
+  const toScreen = (n) => [W / 2 + view.x + n.x * view.k * view.s, H / 2 + view.y + n.y * view.k];
+  const toWorld = (sx, sy) => [(sx - W / 2 - view.x) / (view.k * view.s), (sy - H / 2 - view.y) / view.k];
 
   // Zoom and centre that fit these nodes — labels included — into availW × availH screen px.
   // Labels keep their pixel size while dots move with the zoom, so solve it in a few steps.
-  function frameOf(list, availW, availH, kMin, kMax) {
+  function frameOf(list, availW, availH, kMin, kMax, sx = 1) {
     let y0 = Infinity, y1 = -Infinity, x0 = Infinity, x1 = -Infinity;
-    for (const n of list) { y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); }
+    for (const n of list) { y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); x0 = Math.min(x0, n.x * sx); x1 = Math.max(x1, n.x * sx); }
     let k = clamp(Math.min(availW / ((x1 - x0) || 1), availH / ((y1 - y0) || 1)), kMin, kMax);
     let lo = 0, hi = 0;
     for (let it = 0; it < 4; it++) {
       lo = Infinity; hi = -Infinity;
-      for (const n of list) { const h = (n.lw || 40) / 2; lo = Math.min(lo, n.x * k - h); hi = Math.max(hi, n.x * k + h); }
+      for (const n of list) { const h = (n.lw || 40) / 2; lo = Math.min(lo, n.x * sx * k - h); hi = Math.max(hi, n.x * sx * k + h); }
       const kw = k * (availW / ((hi - lo) || 1));
       const next = clamp(Math.min(kw, availH / ((y1 - y0) || 1)), kMin, kMax);
       if (Math.abs(next - k) < 1e-3) break;
       k = next;
     }
     lo = Infinity; hi = -Infinity;
-    for (const n of list) { const h = (n.lw || 40) / 2; lo = Math.min(lo, n.x * k - h); hi = Math.max(hi, n.x * k + h); }
+    for (const n of list) { const h = (n.lw || 40) / 2; lo = Math.min(lo, n.x * sx * k - h); hi = Math.max(hi, n.x * sx * k + h); }
     return { k, cx: (lo + hi) / 2, cy: ((y0 + y1) / 2) * k };
   }
   function fit(instant) {
@@ -296,8 +299,13 @@ export function mountGraph(el) {
     if (!on.length) return;
     // Room at the top for the first label line, at the bottom for the hint.
     const m = W < 520 ? 12 : 24, padT = 34, padB = 64;
-    const f = frameOf(on, W - m * 2, H - padT - padB - 18, W < 520 ? 0.28 : 0.4, 1.6);
-    goal.k = f.k; goal.x = -f.cx; goal.y = -f.cy + (padT - padB) / 2 - 6;
+    const availW = W - m * 2, availH = H - padT - padB - 18;
+    // how much wider than tall the frame is, compared with the map: stretch sideways up to 1.75×
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const n of on) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); }
+    const sx = W < 700 ? 1 : clamp((availW / availH) / (((x1 - x0) || 1) / ((y1 - y0) || 1)) * 0.82, 1, 1.75);
+    const f = frameOf(on, availW, availH, W < 520 ? 0.28 : 0.4, 1.6, sx);
+    goal.k = f.k; goal.s = sx; goal.x = -f.cx; goal.y = -f.cy + (padT - padB) / 2 - 6;
     if (instant) Object.assign(view, goal);
   }
 
@@ -305,6 +313,7 @@ export function mountGraph(el) {
   let C = {};
   let light = false;
   let font = 'system-ui, sans-serif';
+  let labelScale = 1; // grows with the stage width (see resize)
   let mono = 'ui-monospace, monospace';
   // Label widths (screen px at zoom 1) — used to keep labels from colliding and inside the frame.
   function measureLabels() {
@@ -555,10 +564,12 @@ export function mountGraph(el) {
     const side = W >= 600 && carded ? cardSize[0] + 32 : 0;
     // on phones the top 56px hold the Reset / full-screen buttons, so keep the path below them
     const freeW = W - side - 40, freeH = (docked ? H - Math.min(H * 0.58, cardSize[1]) - 16 - 48 : H) - (W < 760 ? 80 : 120);
-    const f = frameOf(ch, freeW, freeH, W < 600 ? 0.26 : 0.5, W < 600 ? 1.15 : 1.3);
+    // a traced path is read, not surveyed: keep it close to true proportions so it fits beside the panel
+    const sxPath = Math.min(goal.s, 1.15);
+    const f = frameOf(ch, freeW, freeH, W < 600 ? 0.26 : 0.5, W < 600 ? 1.15 : 1.3, sxPath);
     const shiftX = side ? (card?.dataset.side === 'left' ? side / 2 : -side / 2) : 0;
     const shiftY = docked ? -(H - freeH - 70) / 2 + 38 : -10;
-    goal.k = f.k; goal.x = -f.cx + shiftX; goal.y = -f.cy + shiftY;
+    goal.k = f.k; goal.s = sxPath; goal.x = -f.cx + shiftX; goal.y = -f.cy + shiftY;
     autoFit = false; showReset();
     if (reduce.matches) Object.assign(view, goal);
     wake();
@@ -762,13 +773,13 @@ export function mountGraph(el) {
     k = clamp(k, 0.35, 3.5);
     if (fromPinch && pinch) {
       // Keep the world point under the pinch centre fixed.
-      const [px, py] = [(pinch.cx - W / 2 - pinch.vx) / pinch.k, (pinch.cy - H / 2 - pinch.vy) / pinch.k];
+      const [px, py] = [(pinch.cx - W / 2 - pinch.vx) / (pinch.k * view.s), (pinch.cy - H / 2 - pinch.vy) / pinch.k];
       view.k = goal.k = k;
-      view.x = goal.x = pinch.cx - W / 2 - px * k;
+      view.x = goal.x = pinch.cx - W / 2 - px * k * view.s;
       view.y = goal.y = pinch.cy - H / 2 - py * k;
     } else {
       goal.k = k;
-      goal.x = sx - W / 2 - wx * k;
+      goal.x = sx - W / 2 - wx * k * goal.s;
       goal.y = sy - H / 2 - wy * k;
       if (reduce.matches) Object.assign(view, goal);
     }
@@ -1195,8 +1206,9 @@ export function mountGraph(el) {
 
   function labelStyle(n) {
     const big = n.kind === 'centre' || n.kind === 'group' || n.kind === 'project' || n.kind === 'area';
-    const size = n.kind === 'centre' ? 15 : big ? 13 : n.kind === 'interest' || n.kind === 'part' ? 11.5 : 12.5;
-    return { size, weight: big ? 600 : 450 };
+    // labels grow a little with the stage, so a wide screen does not show a tiny map
+    const base = n.kind === 'centre' ? 15 : big ? 13 : n.kind === 'interest' || n.kind === 'part' ? 11.5 : 12.5;
+    return { size: Math.round(base * labelScale * 2) / 2, weight: n.kind === 'centre' ? 640 : big ? 600 : 470 };
   }
 
   /* ── Label culling: never let two labels overlap ─────────── */
@@ -1205,9 +1217,9 @@ export function mountGraph(el) {
   const ranked = [...nodes].sort((a, b) => PRIORITY[a.kind] - PRIORITY[b.kind] || (b.tier || 0) - (a.tier || 0));
   function labelBox(n) {
     const { size, weight } = labelStyle(n);
-    if (!n.tw || n.twFont !== font) {
+    if (!n.tw || n.twFont !== font + labelScale) {
       ctx.font = `${weight} ${size}px ${font}`;
-      n.tw = ctx.measureText(n.label).width; n.twFont = font;
+      n.tw = ctx.measureText(n.label).width; n.twFont = font + labelScale;
     }
     const [x, y] = toScreen(n);
     const r = n.r * clamp(Math.sqrt(view.k), 0.75, 1.5);
@@ -1270,9 +1282,9 @@ export function mountGraph(el) {
     }
     // View easing
     const ve = reduce.matches ? 1 : 1 - Math.exp(-dt / 120);
-    for (const key of ['x', 'y', 'k']) {
+    for (const key of ['x', 'y', 'k', 's']) {
       view[key] = lerp(view[key], goal[key], ve);
-      if (Math.abs(view[key] - goal[key]) > (key === 'k' ? 0.0005 : 0.1)) busy = true; else view[key] = goal[key];
+      if (Math.abs(view[key] - goal[key]) > (key === 'k' || key === 's' ? 0.0005 : 0.1)) busy = true; else view[key] = goal[key];
     }
     return busy;
   }
@@ -1313,6 +1325,8 @@ export function mountGraph(el) {
     const cw = canvas.clientWidth, ch = canvas.clientHeight; // layout size: ignores the 3D tilt
     if (!cw || !ch) return;
     W = cw; H = ch;
+    const ls = clamp(W / 860, 0.92, 1.24);
+    if (Math.abs(ls - labelScale) > 0.02) { labelScale = ls; measureLabels(); heat(0.2); }
     dpr = Math.min(window.innerWidth < 900 ? 1.5 : 1.75, window.devicePixelRatio || 1);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     if (autoFit) fit(true);
@@ -1381,8 +1395,18 @@ export function mountGraph(el) {
   let holder = null, scrim = null, returnFocus = null;
   const focusables = () => [...el.querySelectorAll('a[href], button:not([hidden]), input, summary, [tabindex="0"]')]
     .filter((x) => x === el || (x.offsetParent !== null && !x.closest('[hidden]')));
+  let closing = 0;
   function setExpanded(on) {
-    if (on === el.classList.contains('is-expanded')) return;
+    if (on === el.classList.contains('is-expanded') || closing) return;
+    // Closing plays the opening in reverse (panel settles back, scrim fades), then the graph returns home.
+    if (!on && !reduce.matches) {
+      el.classList.remove('is-open'); scrim?.classList.remove('is-in');
+      closing = setTimeout(() => { closing = 0; finishExpanded(false); }, 280);
+      return;
+    }
+    finishExpanded(on);
+  }
+  function finishExpanded(on) {
     if (on) {
       returnFocus = document.activeElement;
       holder = document.createElement('div');

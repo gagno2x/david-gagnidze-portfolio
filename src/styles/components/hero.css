@@ -3,7 +3,7 @@
 
 .hero {
   position: relative;
-  min-height: min(calc(100svh - var(--nav-h)), 58rem);
+  min-height: min(calc(100svh - var(--nav-h)), 64rem);
   display: grid;
   align-items: center;
   padding-block: clamp(var(--s-5), 4vw, var(--s-7)) var(--s-6);
@@ -32,8 +32,14 @@
 @media (min-width: 960px) {
   .hero__grid { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--s-6); }
   .hero__text { grid-column: 1 / span 6; grid-row: 1; position: relative; z-index: 2; }
-  .hero__stage { grid-column: 6 / -1; grid-row: 1; z-index: 1; margin: calc(var(--s-6) * -1) calc(var(--gutter) * -0.75) calc(var(--s-6) * -1) 0; }
-  .hero__data { grid-column: 1 / -1; }
+  /* the tree is the centrepiece: it takes the right seven columns, bleeds past the gutter and
+     above/below the text block, so heading and tree read as one composition */
+  .hero__stage { grid-column: 6 / -1; grid-row: 1; z-index: 1; margin: -5% calc(var(--gutter) * -1) -10% -4%; }
+  .hero__data { grid-column: 1 / -1; position: relative; z-index: 2; }
+}
+@media (min-width: 1500px) {
+  .hero__text { grid-column: 1 / span 5; }
+  .hero__stage { grid-column: 5 / -1; margin-left: 2%; }
 }
 
 /* Headline: display grotesk, one phrase in the editorial italic */
@@ -75,27 +81,34 @@
   .hero__actions { animation-delay: 650ms; }
   .hero__data { animation: hero-fade 1200ms var(--ease-out) 900ms both; }
 }
+/* entrance: the nav settles first, then the headline rises, lede and buttons follow, the data strip last;
+   the tree grows in on its own clock (hologram.js) as the text finishes */
+@media (prefers-reduced-motion: no-preference) {
+  .site-nav__inner { animation: hero-fade 800ms var(--ease-out) 60ms both; }
+}
 @keyframes hw-in { to { transform: none; } }
 @keyframes hw-film { to { background-position: 100% 0; } }
 @keyframes hero-up { from { opacity: 0; transform: translateY(14px); } }
 @keyframes hero-fade { from { opacity: 0; } }
 
 .hero__lede {
-  margin-top: var(--s-6);
-  max-width: 36ch;
+  margin-top: clamp(var(--s-5), 2.2vw, var(--s-6));
+  max-width: 34ch;
   color: var(--c-muted);
   font-size: var(--fs-lede);
   line-height: var(--lh-lede);
   letter-spacing: var(--tr-voice);
 }
-.hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4); margin-top: var(--s-6); }
+.hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin-top: clamp(var(--s-6), 3vw, var(--s-7)); }
 
 .hero__data {
   display: flex; flex-wrap: wrap; align-items: center;
   gap: var(--s-2) var(--s-6);
   list-style: none;
   padding: var(--s-5) 0 0;
-  margin-top: var(--s-4);
+  margin-top: var(--s-5);
+  border-top: 1px solid color-mix(in srgb, var(--c-line) 70%, transparent);
+  max-width: 34rem;
   color: var(--c-faint);
 }
 .hero__data li { display: inline-flex; align-items: center; gap: var(--s-3); }

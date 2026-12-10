@@ -18,6 +18,7 @@ export function nav(site, { home, alternates = [] }) {
         <span class="site-nav__toggle-icon" aria-hidden="true"></span>
       </button>
       <ul class="site-nav__list" id="nav-menu">${links}</ul>
+      <span class="site-nav__ind" aria-hidden="true"></span>
     </nav>
     <div class="site-nav__tools">
       ${other ? html`<a class="tool tool--lang" href="${other.href}" hreflang="${other.lang}" lang="${other.lang}" aria-label="${other.label}"><span class="tool__cur" aria-hidden="true">${t.language.current}</span><span class="tool__sep" aria-hidden="true"></span><span class="tool__alt" aria-hidden="true">${t.language.other}</span></a>` : ''}

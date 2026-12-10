@@ -55,6 +55,9 @@
 .case__header { margin-top: var(--s-6); max-width: 64rem; }
 .case__index { color: var(--c-faint); letter-spacing: var(--tr-label); }
 .case__title { margin-top: var(--s-3); font-size: var(--fs-display-2); letter-spacing: var(--tr-display); line-height: var(--lh-display); text-wrap: balance; max-width: 14ch; }
+.case__title .ptitle__b { font-size: 0.4em; margin-top: 0.35em; }
+/* the preview → cover morph: a calm, slightly longer move than the page turn */
+::view-transition-group(*) { animation-duration: 720ms; animation-timing-function: var(--ease-silk); }
 .case__summary { margin-top: var(--s-5); color: var(--c-muted); max-width: 36ch; font-size: var(--fs-lede); line-height: var(--lh-lede); }
 .case__live { margin-top: var(--s-5); display: flex; flex-wrap: wrap; gap: var(--s-5); }
 
@@ -77,9 +80,9 @@
 @media (min-width: 900px) { .cstage--model .cstage__frame.pmedia { aspect-ratio: 2.1 / 1; } }
 .cstage__cap { margin-top: var(--s-3); color: var(--c-faint); font-size: var(--fs-meta); }
 .motion .cstage[data-reveal] { opacity: 1; transform: none; filter: none; }
-.motion .cstage[data-reveal] .cstage__frame { clip-path: inset(10% 8% 10% 8% round calc(var(--r-3) + 4px)); transition: clip-path 1400ms var(--ease-silk); }
+/* no mask on the case cover: it arrives by morphing from the project's preview (view transition) */
+.motion .cstage[data-reveal] .cstage__frame { clip-path: none; }
 .motion .cstage[data-reveal] .cstage__frame img { transform: scale(1.12); transition: transform 1800ms var(--ease-silk); }
-.motion .cstage[data-reveal].is-in .cstage__frame { clip-path: inset(0 0 0 0 round calc(var(--r-3) + 4px)); }
 .motion .cstage[data-reveal].is-in .cstage__frame img { transform: none; }
 .cstage__hint { position: static; margin-top: var(--s-3); background: none; box-shadow: none; padding: 0; }
 

@@ -31,7 +31,7 @@ export function contactBody(site) {
 
   // Everything the browser script needs, in the current language.
   const copy = {
-    check: c.check, fields: { via: f.via, contact: f.contact, counter: f.counter }, buttons: c.buttons,
+    check: c.check, fields: { via: f.via, contact: f.contact, counter: f.counter }, buttons: c.buttons, next: c.next,
     routes: c.routes, sent: c.sent, draft: c.draft,
   };
 
@@ -88,7 +88,7 @@ export function contactBody(site) {
 
         <div class="composer__body field" data-field="message">
           <label class="visually-hidden" for="cf-message">${f.message.label}</label>
-          <textarea class="composer__text" id="cf-message" name="message" rows="7" required
+          <textarea class="composer__text" id="cf-message" name="message" rows="5" required
             minlength="${f.message.minLength}" maxlength="${f.message.maxLength}"
             placeholder="${f.message.placeholder}" aria-describedby="cf-message-error"></textarea>
           <div class="composer__meta"><span class="composer__count" data-counter aria-hidden="true"></span></div>
@@ -122,7 +122,10 @@ export function contactBody(site) {
 
         <div class="composer__footer">
           <button class="button button--primary composer__send" type="submit" data-magnetic><span class="spin" aria-hidden="true"></span><span data-send-label>${c.buttons.submit}</span>${arrow}</button>
-          <p class="composer__privacy">${c.privacy}</p>
+          <div class="composer__after">
+            <p class="composer__next" data-next aria-live="polite">${c.next ? c.next.checking : ''}</p>
+            <p class="composer__privacy">${c.privacy}</p>
+          </div>
         </div>
 
         <div class="composer__routes" data-routes hidden tabindex="-1" role="status">

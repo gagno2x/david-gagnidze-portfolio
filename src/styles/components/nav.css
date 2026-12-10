@@ -203,3 +203,30 @@
 @media (pointer: coarse), (max-width: 720px) {
   .site-nav, .site-nav.is-scrolled { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--c-bg) 94%, transparent); }
 }
+
+/* ── Desktop nav capsule (v2.4): the links sit in a quiet glass capsule; a lit glass lozenge
+   glides under the hovered link and rests under the current section. ── */
+@media (min-width: 860px) {
+  .site-nav nav { position: relative; }
+  .site-nav__list {
+    position: relative; z-index: 1;
+    padding: 4px; gap: 2px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c-holo) 6%, transparent), color-mix(in srgb, var(--c-holo) 2%, transparent));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-holo) 12%, transparent), inset 0 1px 0 color-mix(in srgb, white 7%, transparent);
+  }
+  .site-nav__list a { padding: 0.45rem 0.9rem; border-radius: 999px; }
+  .site-nav__list a::before { display: none; }   /* the lozenge replaces the hover hairline */
+  .site-nav__list a::after { bottom: 2px; }
+  .site-nav__ind {
+    position: absolute; z-index: 0; top: 0; left: 0; height: 0; width: 0;
+    border-radius: 999px; pointer-events: none; opacity: 0;
+    background: linear-gradient(180deg, var(--glass-fill-a, rgb(150 170 255 / 0.2)), var(--glass-fill-b, rgb(70 90 190 / 0.1)));
+    box-shadow: inset 0 0 0 1px var(--glass-rim, rgb(205 218 255 / 0.3)), inset 0 1px 0 var(--glass-rim-hi, rgb(235 242 255 / 0.6)), 0 6px 18px -10px rgb(0 0 0 / 0.7);
+    transition: transform 520ms var(--ease-silk), width 520ms var(--ease-silk), opacity 300ms var(--ease-std);
+  }
+  .site-nav__ind.is-on { opacity: 1; }
+  .site-nav__list a:hover, .site-nav__list a[aria-current="true"] { color: var(--c-text); }
+}
+@media (max-width: 859px) { .site-nav__ind { display: none; } }
+@media (prefers-reduced-motion: reduce) { .site-nav__ind { transition: opacity 150ms; } }

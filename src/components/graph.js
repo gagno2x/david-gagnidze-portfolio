@@ -55,6 +55,7 @@ const UI = {
   hintTouch: 'Tap a dot to trace it. Drag to move. Pinch to zoom.',
   reset: 'Reset view',
   list: 'Read the graph as a list',
+  listIntro: 'The same map as text: each area of knowledge, the tools in it and where they lead.',
   connected: 'Connected to',
   kindCentre: 'Me',
   kindGroup: 'Group',
@@ -237,6 +238,67 @@ export function graphData(site, ui = UI) {
 
 const safeJson = (v) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
 
+/** The graph as structured text: areas → their tools → where they lead; then tools by group, projects,
+ *  courses and interests. Same facts as the canvas, readable without touching it (and by screen readers). */
+function outline(data, byId, nb, ui) {
+  const of = (id) => byId.get(id);
+  const near = (id, kind) => (nb.get(id) || []).map(of).filter((m) => m && m.kind === kind);
+  const name = (n) => n.full || n.label;
+  const link = (n) => (n.href ? html`<a href="${n.href}">${name(n)}</a>` : name(n));
+  const join = (arr) => arr.map((x, i) => html`${i ? ', ' : ''}${x}`);
+  const level = (n) => (n.levelLabel ? html`<span class="kl__level kl__level--${n.tier || 0}">${n.levelLabel}</span>` : '');
+  const parts = (n) => data.nodes.filter((m) => m.kind === 'part' && m.parent === n.id);
+  const nodes = (k) => data.nodes.filter((n) => n.kind === k);
+  const usedIn = (s) => (s.usedIn || []).map(of).filter(Boolean);
+  const row = (label, items) => (items.length ? html`<div class="kl__row"><dt>${label}</dt><dd>${join(items)}</dd></div>` : '');
+
+  const areas = nodes('area');
+  const groups = nodes('group').filter((g) => !g.hub);
+  const projects = nodes('project');
+  const courses = nodes('course');
+  const interests = nodes('interest');
+
+  return html`<div class="kgraph__outline">
+    ${ui.listIntro ? html`<p class="kl__intro">${ui.listIntro}</p>` : ''}
+    ${areas.length ? html`<section class="kl__block" aria-labelledby="kl-areas">
+      <h4 class="kl__h" id="kl-areas">${ui.filterAreas}</h4>
+      <ol class="kl__cards">${areas.map((a) => {
+        const tools = near(a.id, 'skill');
+        const next = near(a.id, 'area').filter((m) => (m.rank || 0) > (a.rank || 0));
+        const projs = near(a.id, 'project');
+        return html`<li class="kl__card"><h5 class="kl__name">${a.label}</h5><dl>
+          ${row(ui.tools, tools.map(name))}
+          ${row(ui.leadsTo, next.map(name))}
+          ${row(ui.filterProjects, projs.map(link))}
+        </dl></li>`;
+      })}</ol>
+    </section>` : ''}
+    <section class="kl__block" aria-labelledby="kl-tools">
+      <h4 class="kl__h" id="kl-tools">${ui.filterTools}</h4>
+      ${groups.map((g) => html`<div class="kl__group"><h5 class="kl__sub">${g.label}</h5><ul class="kl__tools">${nodes('skill').filter((s) => s.parent === g.id).map((s) => html`<li class="kl__tool">
+        <span class="kl__tool-head"><strong>${name(s)}</strong>${level(s)}</span>
+        <dl>
+          ${row(ui.includes, parts(s).map((p) => p.label))}
+          ${row(ui.usedIn, usedIn(s).map(link))}
+          ${row(ui.learnedIn, near(s.id, 'course').map(name))}
+          ${row(ui.related, near(s.id, 'skill').map(name))}
+        </dl>${filled(s.note) ? html`<p class="kl__note">${s.note}</p>` : ''}
+      </li>`)}</ul></div>`)}
+    </section>
+    ${projects.length ? html`<section class="kl__block" aria-labelledby="kl-projects">
+      <h4 class="kl__h" id="kl-projects">${ui.filterProjects}</h4>
+      <ul class="kl__cards">${projects.map((p) => html`<li class="kl__card"><h5 class="kl__name">${link(p)}</h5><dl>
+        ${row(ui.tools, (p.tools || []).map(of).filter(Boolean).map(name))}
+        ${row(ui.areas, near(p.id, 'area').map(name))}
+      </dl></li>`)}</ul>
+    </section>` : ''}
+    ${courses.length || interests.length ? html`<section class="kl__block kl__block--pair">
+      ${courses.length ? html`<div><h4 class="kl__h">${ui.filterCourses}</h4><ul class="kl__plain">${courses.map((c) => html`<li>${c.full || c.label}</li>`)}</ul></div>` : ''}
+      ${interests.length ? html`<div><h4 class="kl__h">${ui.filterInterests}</h4><p class="kl__plain">${interests.map((x) => x.label).join(' · ')}</p></div>` : ''}
+    </section>` : ''}
+  </div>`;
+}
+
 export function knowledgeGraph(site) {
   const ui = { ...UI, ...(site.ui?.graph || {}) };
   const data = graphData(site, ui);
@@ -309,14 +371,7 @@ export function knowledgeGraph(site) {
     </figcaption>
     <details class="kgraph__list">
       <summary>${ui.list}</summary>
-      <ul>
-        ${data.nodes.filter((n) => n.kind !== 'centre').map((n) => {
-          const links = nb.get(n.id).map((id) => byId.get(id)).filter((m) => m.kind !== 'centre' && m.id !== n.parent).map((m) => m.label);
-          const parent = n.parent && byId.get(n.parent);
-          const label = n.href ? html`<a href="${n.href}">${n.full || n.label}</a>` : html`<strong>${n.full || n.label}</strong>`;
-          return html`<li>${label}, ${kindName[n.kind].toLowerCase()}${n.levelLabel ? `, ${n.levelLabel}` : ''}${parent && n.kind === 'part' ? `, ${ui.partOf.toLowerCase()} ${parent.full || parent.label}` : ''}${filled(n.note) ? html`. ${n.note}` : ''}${links.length ? `. ${ui.connected}: ${links.join(', ')}` : ''}.</li>`;
-        })}
-      </ul>
+      ${outline(data, byId, nb, ui)}
     </details>
     </div>
     ${raw(`<script type="application/json" data-kgraph-data>${safeJson({ ...data, strings })}</script>`)}

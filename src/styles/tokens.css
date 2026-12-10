@@ -88,9 +88,11 @@
   --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem; --s-5: 1.5rem;
   --s-6: 2rem; --s-7: 3rem; --s-8: 4rem; --s-9: 6rem; --s-10: 8rem; --s-11: 11rem;
   --section-gap: clamp(var(--s-9), 8vw + 1rem, var(--s-11));
-  --container: 78rem;
+  /* Container: 82rem reads well on laptops; on big screens the whole rem scale grows (see html in
+     base.css), so a 1920 screen gets a proportionally larger page instead of a small island. */
+  --container: 82rem;
   --container-text: 44rem;
-  --gutter: clamp(1.25rem, 4vw, 3rem);
+  --gutter: clamp(1.25rem, 4.2vw, 4rem);
   --nav-h: 4rem;
   --hero-min: min(100svh, 58rem);
 

@@ -2,10 +2,10 @@
 // 1. Mobile menu  2. Current-section highlighting  3. Tbilisi time  4. Contact form
 
 import { flashTip } from './interactions.js';
-import { initCursor } from './cursor.js';
+
 import { initEasterEggs } from './eggs.js';
 
-initCursor();
+// custom cursor is now pure CSS (cursor.css)
 initEasterEggs();
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -71,15 +71,12 @@ if (navRoot) {
   }
 }
 
-/* 1c. Trait cards turn over on click/Enter (About) -------------------------------------- */
-for (const card of $$('.trait__card')) {
-  card.addEventListener('click', () => card.setAttribute('aria-pressed', String(card.getAttribute('aria-pressed') !== 'true')));
-}
-
 /* 2. Current section: lights the section's window marker + nav link -- */
 const sections = $$('[data-section]');
 if (sections.length && 'IntersectionObserver' in window) {
-  const links = new Map($$('[data-nav]').map((a) => [a.dataset.nav, a]));
+  // a section can have several links (top nav + side index): keep all of them
+  const links = new Map();
+  for (const a of $$('[data-nav]')) { if (!links.has(a.dataset.nav)) links.set(a.dataset.nav, []); links.get(a.dataset.nav).push(a); }
   const visible = new Map();
   const update = () => {
     let best = null;
@@ -87,8 +84,7 @@ if (sections.length && 'IntersectionObserver' in window) {
     for (const s of sections) {
       const on = s === best;
       s.classList.toggle('is-current', on);
-      const link = links.get(s.id);
-      if (link) on ? link.setAttribute('aria-current', 'true') : link.removeAttribute('aria-current');
+      for (const link of links.get(s.id) || []) on ? link.setAttribute('aria-current', 'true') : link.removeAttribute('aria-current');
     }
     // the ambient light shifts a little per section (ambient.js / ambient.css read this)
     const id = best?.id || 'top';
@@ -288,4 +284,28 @@ if (holoRoots.length) {
     }, { threshold: 0.6 });
     io.observe(el);
   });
+}
+
+/* Nav capsule: the glass lozenge glides to the hovered link and rests under the current section */
+{
+  const nav = document.querySelector('.site-nav nav');
+  const ind = nav?.querySelector('.site-nav__ind');
+  const list = nav?.querySelector('.site-nav__list');
+  if (ind && list && matchMedia('(min-width: 860px)').matches) {
+    const place = (a) => {
+      if (!a) { ind.classList.remove('is-on'); return; }
+      const n = nav.getBoundingClientRect(), r = a.getBoundingClientRect();
+      ind.style.width = `${r.width}px`; ind.style.height = `${r.height}px`;
+      ind.style.transform = `translate(${r.left - n.left}px, ${r.top - n.top}px)`;
+      ind.classList.add('is-on');
+    };
+    const current = () => list.querySelector('a[aria-current="true"]');
+    list.addEventListener('pointerover', (e) => { const a = e.target.closest('a'); if (a) place(a); });
+    list.addEventListener('focusin', (e) => { const a = e.target.closest('a'); if (a) place(a); });
+    list.addEventListener('pointerleave', () => place(current()));
+    list.addEventListener('focusout', () => setTimeout(() => { if (!list.contains(document.activeElement)) place(current()); }, 0));
+    new MutationObserver(() => { if (!list.matches(':hover')) place(current()); }).observe(list, { subtree: true, attributes: true, attributeFilter: ['aria-current'] });
+    addEventListener('resize', () => place(list.matches(':hover') ? null : current()), { passive: true });
+    document.fonts?.ready.then(() => place(current()));
+  }
 }

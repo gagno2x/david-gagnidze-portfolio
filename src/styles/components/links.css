@@ -202,3 +202,15 @@
   33% { background-color: var(--film-2); }
   66% { background-color: var(--film-3); }
 }
+
+/* Phones: the three contact links sit in one row as compact tiles (icon over name) instead of
+   three full-width cards, so the form starts sooner. */
+@media (max-width: 560px) {
+  .contact__links { grid-template-columns: repeat(3, 1fr); gap: var(--s-2); }
+  .contact__links .lcard { flex-direction: column; align-items: flex-start; gap: var(--s-2); min-height: 0; padding: var(--s-3); }
+  .contact__links .lcard__arrow { position: absolute; top: var(--s-3); right: var(--s-3); }
+  .contact__links .lcard__handle { font-size: var(--fs-data); overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .contact__links .tile3d { width: 40px; height: 40px; border-radius: 11px; }
+  .contact__links .tile3d > .glyph3d { width: 22px; height: 22px; }
+}
+@media (max-width: 560px) { .contact__links .lcard__text { min-width: 0; max-width: 100%; } }

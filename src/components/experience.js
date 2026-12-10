@@ -1,8 +1,13 @@
-// Experience (v2): one interactive timeline. A compact stat row on top (court / communities),
-// then a vertical spine — centred on desktop, on the left on phones — that draws itself as you
-// scroll (showcase.js). Each entry has its own marker (a ball for the court, a node cluster for
-// communities) and opens to show details; community entries carry the community cards.
-// Items come from content/record.js in their order. Unknown dates are left out (never guessed).
+// Experience (v2.4): two stories told side by side — "On the court" and "In communities".
+// Same structure, different character:
+//  - court: steel and silver, a faint volleyball-court drawing behind the chapter head, metal
+//    markers; it reads in order (player → coach), the way it happened;
+//  - communities: cyan light, a faint node network behind the head, ringed markers, and the
+//    real community cards under the role.
+// Each chapter: head (mark, title, Past / Online tag, one-line lede), stat tiles, then its steps
+// on a thin line that draws itself when the chapter comes into view — one guided sequence
+// (head → stats → line → steps), not every element animating on its own.
+// Items come from content/record.js. Unknown dates are left out (never guessed).
 
 import { html, raw, text, filled, complete } from '../lib/html.js';
 import { communityCards } from './links.js';
@@ -12,46 +17,48 @@ const MARK = {
   community: raw(`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 7v4.2M8.6 15.2l2.4-2.4M15.4 15.2 13 12.8"/><circle cx="12" cy="5.2" r="2.2"/><circle cx="12" cy="12" r="1.6"/><circle cx="6.8" cy="17.2" r="2.2"/><circle cx="17.2" cy="17.2" r="2.2"/></svg>`),
 };
 
-const stats = (label, tag, list, kind) => list?.length ? html`<div class="tl-stats__group tl-stats__group--${kind}">
-  <p class="tl-stats__label"><span class="tl-stats__icon">${MARK[kind]}</span>${label}${tag ? html`<span class="tl-tag${kind === 'community' ? ' tl-tag--live' : ''}">${tag}</span>` : ''}</p>
-  <ul class="tl-stats__list">${list.map((f, i) => html`<li class="tl-stat" style="${`--i:${i}`}"><span class="tl-stat__value">${f.value}</span><span class="tl-stat__label">${f.label}</span></li>`)}</ul>
-</div>` : '';
+// Decorative backdrops for the chapter heads.
+const BACKDROP = {
+  // a volleyball court from above: outline, centre line, two attack lines
+  court: raw(`<svg viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><rect x="20" y="20" width="320" height="140" rx="2"/><path d="M180 12v156M126.7 20v140M233.3 20v140"/><path d="M180 12h0" stroke-width="4"/><circle cx="252" cy="62" r="7"/></svg>`),
+  // a small network of nodes
+  community: raw(`<svg viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path d="M40 120 104 70l70 36 62-58 84 40M104 70l-8-46M174 106l22 54M236 48l48 92M320 88l-6 70"/><circle cx="40" cy="120" r="4"/><circle cx="104" cy="70" r="6"/><circle cx="174" cy="106" r="5"/><circle cx="236" cy="48" r="7"/><circle cx="320" cy="88" r="5"/><circle cx="96" cy="24" r="3"/><circle cx="196" cy="160" r="3"/><circle cx="284" cy="140" r="4"/><circle cx="314" cy="158" r="3"/></svg>`),
+};
 
 export function experienceBody(site) {
   const worlds = site.ui.worlds || { court: 'On the court', community: 'In communities' };
-  const u = site.ui;
-  const items = site.experience.filter((e) => filled(e.title));
-  let n = 0;
-  const entry = (e, i) => {
-    const kind = e.world === 'court' ? 'court' : 'community';
-    const id = `tl-${++n}`;
+  const all = site.experience.filter((e) => filled(e.title));
+  // record.js lists the coaching role first; the court story reads in the order it happened.
+  const court = all.filter((e) => e.world === 'court').reverse();
+  const community = all.filter((e) => e.world !== 'court');
+
+  const step = (e, i, kind) => {
     const when = complete(e.dates) ? text(e.dates) : '';
-    const details = html`${filled(e.body) ? html`<p class="tl__body">${text(e.body)}</p>` : ''}
-      ${kind === 'community' && site.profile.communities?.length ? html`<div class="tl__communities">${communityCards(site)}</div>` : ''}`;
-    return html`<li class="tl__item tl__item--${kind}${i % 2 ? ' tl__item--right' : ''}" style="${`--i:${i}`}" data-reveal>
-      <span class="tl__marker" aria-hidden="true">${MARK[kind]}</span>
-      <article class="tl__card">
-        <h3 class="tl__head">
-          <button class="tl__toggle" type="button" aria-expanded="true" aria-controls="${id}">
-            <span class="tl__kind">${worlds[kind]}${when ? html`<span class="tl__when data">${when}</span>` : ''}</span>
-            <span class="tl__title">${e.title}</span>
-            <span class="tl__org">${e.org}${filled(e.place) ? html`<span>${e.place}</span>` : ''}</span>
-            <span class="tl__chev" aria-hidden="true"></span>
-          </button>
-        </h3>
-        <div class="tl__details" id="${id}"><div class="tl__inner">${details}</div></div>
-      </article>
+    return html`<li class="xp__step" style="${`--i:${i}`}">
+      <span class="xp__marker" aria-hidden="true">${MARK[kind]}</span>
+      <div class="xp__body">
+        ${when ? html`<p class="xp__when data">${when}</p>` : ''}
+        <h4 class="xp__title">${e.title}</h4>
+        <p class="xp__org">${e.org}${filled(e.place) ? html`<span>${e.place}</span>` : ''}</p>
+        ${filled(e.body) ? html`<p class="xp__text">${text(e.body)}</p>` : ''}
+        ${kind === 'community' && site.profile.communities?.length ? html`<div class="xp__communities">${communityCards(site)}</div>` : ''}
+      </div>
     </li>`;
   };
-  return html`<div class="timeline">
-    <div class="tl-stats" data-reveal>
-      ${stats(worlds.court, worlds.courtTag, site.worldFacts?.court, 'court')}
-      ${stats(worlds.community, worlds.communityTag, site.worldFacts?.community, 'community')}
-    </div>
-    <div class="tl" data-timeline>
-      <span class="tl__spine" aria-hidden="true"><span class="tl__draw"></span></span>
-      <ol class="tl__list" aria-label="${u.timelineLabel || site.sections?.experience?.heading || ''}">${items.map(entry)}</ol>
-    </div>
-  </div>
-  <script type="module" src="/assets/showcase.js"></script>`;
+
+  const chapter = (kind, title, tag, lede, facts, items) => html`<section class="xp__ch xp__ch--${kind}" aria-labelledby="${`xp-${kind}`}" data-reveal>
+    <header class="xp__head">
+      <span class="xp__backdrop" aria-hidden="true">${BACKDROP[kind]}</span>
+      <p class="xp__kicker"><span class="xp__icon" aria-hidden="true">${MARK[kind]}</span>${tag ? html`<span class="xp__tag${kind === 'community' ? ' xp__tag--live' : ''}">${tag}</span>` : ''}</p>
+      <h3 class="xp__h" id="${`xp-${kind}`}">${title}</h3>
+      ${filled(lede) ? html`<p class="xp__lede voice">${lede}</p>` : ''}
+    </header>
+    ${facts?.length ? html`<ul class="xp__stats">${facts.map((f, i) => html`<li class="xp__stat" style="${`--i:${i}`}"><span class="xp__stat-value">${f.value}</span><span class="xp__stat-label">${f.label}</span></li>`)}</ul>` : ''}
+    ${items.length ? html`<ol class="xp__steps">${items.map((e, i) => step(e, i, kind))}</ol>` : ''}
+  </section>`;
+
+  return html`<div class="xp">
+    ${chapter('court', worlds.court, worlds.courtTag, worlds.courtLede, site.worldFacts?.court, court)}
+    ${chapter('community', worlds.community, worlds.communityTag, worlds.communityLede, site.worldFacts?.community, community)}
+  </div>`;
 }

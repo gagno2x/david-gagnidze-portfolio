@@ -1,4 +1,4 @@
-// Showcase behaviours for Projects, case-study pages and the Experience timeline (v2).
+// Showcase behaviours for Projects and case-study pages (v2).
 // Loaded as a module from those sections only. No dependencies; everything degrades:
 // without JS the timeline shows every entry open and the gallery is a plain list of figures.
 
@@ -25,38 +25,6 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
     addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(paint); }, { passive: true });
     paint();
   }
-}
-
-/* ── Experience timeline: open/close entries, draw the spine as you scroll ─────── */
-for (const tl of $$('[data-timeline]')) {
-  tl.classList.add('tl--js');
-  const toggles = $$('.tl__toggle', tl);
-  const set = (btn, open) => {
-    btn.setAttribute('aria-expanded', String(open));
-    btn.closest('.tl__item').classList.toggle('is-open', open);
-  };
-  toggles.forEach((b, i) => {
-    set(b, i === 0);
-    b.addEventListener('click', () => set(b, b.getAttribute('aria-expanded') !== 'true'));
-  });
-
-  const draw = tl.querySelector('.tl__draw');
-  const items = $$('.tl__item', tl);
-  let raf = 0;
-  const paint = () => {
-    raf = 0;
-    const r = tl.getBoundingClientRect();
-    const line = innerHeight * 0.62;
-    const p = Math.max(0, Math.min(1, (line - r.top) / r.height));
-    if (draw) draw.style.transform = `scaleY(${p.toFixed(4)})`;
-    for (const it of items) {
-      const m = it.querySelector('.tl__marker').getBoundingClientRect();
-      it.classList.toggle('is-reached', m.top + m.height / 2 < line || reduce);
-    }
-  };
-  addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(paint); }, { passive: true });
-  addEventListener('resize', () => { if (!raf) raf = requestAnimationFrame(paint); });
-  paint();
 }
 
 /* ── Case-study gallery: prev/next, thumbnails, keys, swipe ─────────────────────── */

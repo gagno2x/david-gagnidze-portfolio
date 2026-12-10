@@ -438,3 +438,21 @@
   .composer__routes { transform: none; transition: opacity 200ms linear; }
   @keyframes fadeOnly { from { opacity: 0; } to { opacity: 1; } }
 }
+
+/* ── Refinement pass (v2.4) ───────────────────────────────────────────────────────
+   Shorter, calmer form: the checklist shows only its four labels until you start writing (the
+   hints appear when they are useful), the explanation folds into one quiet line, and under the
+   button one line always says what pressing it does. */
+.nohello { padding: var(--s-4) var(--s-5); }
+.nohello__list { margin-top: var(--s-3); row-gap: 0; }
+.nohello[data-state="empty"] .nohello__tip { display: none; }
+.nohello__why { margin-top: var(--s-2); font-size: var(--fs-meta); color: var(--c-faint); max-width: 60ch; }
+.nohello__status { margin-top: var(--s-3); }
+.composer__after { flex: 1 1 16rem; display: grid; gap: 2px; }
+.composer__next { font-size: var(--fs-meta); color: var(--c-text); line-height: 1.45; }
+.composer[data-link="off"] .composer__next::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 0.5em; border-radius: 50%; background: var(--c-holo); vertical-align: 0.1em; }
+.composer[data-link="on"] .composer__next::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 0.5em; border-radius: 50%; background: var(--c-success); vertical-align: 0.1em; box-shadow: 0 0 8px var(--c-success); }
+.composer__after .composer__privacy { flex: none; color: var(--c-faint); }
+.composer__text { min-height: 7.5em; }
+/* the "not connected yet" note reads as a quiet status line, not a warning box */
+.composer__notice { font-size: var(--fs-meta); line-height: 1.5; }

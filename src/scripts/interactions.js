@@ -32,7 +32,7 @@ if (!reduce && 'IntersectionObserver' in window) {
   document.documentElement.classList.add('motion');
   // Elements that start fully clipped (wipe reveal) can't be observed directly — an element
   // clipped to nothing never "intersects" — so we watch their parent and reveal the children.
-  const WIPE = '.prow, .diagram, .contact__formwrap';
+  const WIPE = '.prow, .diagram, .contact__formwrap, .section__title, .case__title'; // clipped while hidden: observe the parent instead
   const byParent = new Map();
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) {
