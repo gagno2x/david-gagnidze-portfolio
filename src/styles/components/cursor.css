@@ -52,3 +52,6 @@ html.has-cur :is(input:not([type="checkbox"]):not([type="radio"]):not([type="ran
   .cur { display: none; }
   html.has-cur, html.has-cur * { cursor: auto !important; }
 }
+
+/* v2.6.1: no halo and no ripple — just the arrow (hover tilt and press dip stay) */
+.cur__ring, .cur__ripple { display: none !important; }

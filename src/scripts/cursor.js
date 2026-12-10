@@ -46,7 +46,6 @@ export function initCursor() {
     dot.style.transform = `translate3d(${x}px, ${y}px, 0)`;
     const t = e.target;
     setState(t.closest?.(TEXT) ? 'text' : t.closest?.(HIT) ? 'hit' : t.closest?.(DRAG) ? 'drag' : '');
-    if (!raf) raf = requestAnimationFrame(loop);
   }, { passive: true });
 
   document.addEventListener('pointerleave', () => el.classList.remove('is-on'));
@@ -55,7 +54,7 @@ export function initCursor() {
   addEventListener('pointerup', (e) => {
     if (e.pointerType !== 'mouse') return;
     el.classList.remove('is-down');
-    if (state === 'text') return;
+    return; // no ripple (v2.6.1)
     const r = document.createElement('span');
     r.className = 'cur__ripple';
     r.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;

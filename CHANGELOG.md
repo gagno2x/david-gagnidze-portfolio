@@ -2,6 +2,9 @@
 
 All notable changes to the portfolio. Newest first.
 
+## 2.6.1 — December 2026
+- Cursor: only the glass arrow — the halo circle and click ripple are gone (hover tilt and press dip stay).
+
 ## 2.6.0 — December 2026
 - Cursor is now its own shape: a small glass shard arrow (white-to-cyan glass with an iridescent cyan→violet edge and a highlight; ink glass in the light theme), tip exactly at the hotspot. Over links and buttons it tilts and a cyan halo blooms around the tip; pressing dips the arrow and tightens the halo, releasing sends a ripple; draggable areas show a dashed halo; text fields keep the I-beam.
 
