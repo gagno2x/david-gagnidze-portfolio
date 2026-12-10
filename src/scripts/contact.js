@@ -208,6 +208,7 @@ export function mountContact(form) {
   const setBusy = (on) => {
     busy = on;
     send.setAttribute('aria-disabled', String(on));
+    send.setAttribute('aria-busy', String(on));
     form.setAttribute('aria-busy', String(on));
     composer.classList.toggle('is-sending', on);
     sendLabel.textContent = on ? t.buttons.sending : t.buttons.submit;

@@ -1,235 +1,147 @@
-/* Hero hologram: WebGL canvas over an SVG poster, plus three real link labels.
-   The poster is the no-JS / no-WebGL / saveData view; the canvas cross-fades in over it. */
+/* Hero tree: WebGL canvas over an SVG poster, five real section links on the lit nodes.
+   The poster is the no-JS / no-WebGL / saveData view and the first paint; the canvas fades in. */
 
 .holo {
   position: relative;
   width: 100%;
   container-type: inline-size;
+  /* scroll-linked: the tree leans back and fades as the page moves on (set by hologram.js) */
+  --tree-s: 0;
 }
-
 .holo__stage {
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
+  touch-action: pan-y;
+  transform: translateY(calc(var(--tree-s) * 6%)) scale(calc(1 - var(--tree-s) * 0.08));
+  opacity: calc(1 - var(--tree-s) * 0.85);
+  transform-origin: 50% 85%;
 }
-.holo-p { display: block; width: 100%; height: auto; }
+.holo-p { display: block; width: 100%; height: auto; overflow: visible; }
 .holo__stage > .holo-p,
-.holo__canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-.holo__canvas { opacity: 0; transition: opacity 400ms var(--ease-std); }
-.holo__stage > .holo-p { transition: opacity 400ms var(--ease-std); }
+.holo__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.holo__canvas { opacity: 0; transition: opacity 700ms var(--ease-std); }
+.holo__stage > .holo-p { transition: opacity 700ms var(--ease-std); }
 .holo.is-live .holo__canvas { opacity: 1; }
 .holo.is-live .holo__stage > .holo-p { opacity: 0; }
+.holo.is-dragging .holo__stage { cursor: grabbing; }
 
-/* ── Poster (inline SVG; same pose as the WebGL model) ─────────────────────────── */
-.holo-p { overflow: visible; }
-.holo-p__lines path {
-  fill: none;
-  stroke: var(--holo-line, var(--c-holo));
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
-.holo-p__beam-stop { stop-color: var(--holo-line, var(--c-holo)); }
-.holo-p__snow-stop { stop-color: var(--holo-snow); }
-.holo-p__face { fill: color-mix(in srgb, var(--holo-snow) 9%, transparent); stroke: none; }
-.holo-p__face--side { fill: color-mix(in srgb, var(--holo-snow) 14%, transparent); }
-.holo-p__roof { fill: color-mix(in srgb, var(--holo-snow) 12%, transparent); }
-.holo-p__win {
-  fill: var(--holo-line, var(--c-holo));
-  fill-opacity: 0.04;
-  stroke: var(--holo-line, var(--c-holo));
-  stroke-opacity: 0.3;
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
-.holo-p__win--back { fill-opacity: 0.015; stroke-opacity: 0.11; }
-.holo-p__win--ambient,
-.holo-p__win--lit { fill: var(--holo-window-lit, var(--c-accent)); stroke: none; }
-.holo-p__win--ambient { fill-opacity: 0.46; }
-.holo-p__win--lit { fill-opacity: 0.92; }
-.holo-p--dark .holo-p__win--lit { fill-opacity: 0.8; }
-.holo-p--dark .holo-p__win--lit.holo-p__win--back { fill-opacity: 0.1; }
-.holo-p__win--missing {
-  fill: var(--holo-window-off, var(--c-window));
-  fill-opacity: 1;
-  stroke-opacity: 0.6;
-  stroke-dasharray: 3 3;
-}
-.holo-p__mullion {
-  fill: none;
-  stroke: var(--c-bg);
-  stroke-opacity: 0.55;
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
-.holo-p__lamp { fill: var(--holo-window-lit, var(--c-accent)); }
-.holo-p__lamp-halo { fill: var(--holo-window-lit, var(--c-accent)); fill-opacity: 0.12; }
+/* ── Poster ──────────────────────────────────────────────────────────────────────── */
+.tp path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tp__s1 { stop-color: var(--film-1); stop-opacity: 0.55; }
+.tp__s2 { stop-color: var(--film-2); stop-opacity: 0.5; }
+.tp__s3 { stop-color: var(--film-3); stop-opacity: 0.6; }
+.tp__glass { stroke-opacity: 1; }
+.tp__glasses { opacity: 0.55; }
+.tp__core { stroke: var(--film-3); stroke-width: 1.2; stroke-opacity: 0.55; vector-effect: non-scaling-stroke; }
+.tp__metal { stroke: var(--c-silver); stroke-opacity: 0.7; }
+.tp__twig { fill: var(--film-1); fill-opacity: 0.8; }
+.tp__floor0 { stop-color: var(--film-1); stop-opacity: 0.1; }
+.tp__floor1 { stop-color: var(--film-1); stop-opacity: 0; }
+.tp__halo { fill: var(--film-1); fill-opacity: 0.12; }
+.tp__node { fill: var(--film-1); stroke: var(--film-1); }
+.tp__node--about { fill: var(--c-silver); stroke: var(--c-silver); }
+.tp__node--experience { fill: var(--film-2); stroke: var(--film-2); }
+.tp__node--skills { fill: var(--c-blue); stroke: var(--c-blue); }
+.tp__node--contact { fill: var(--c-accent); stroke: var(--c-accent); }
+.tp__missing { fill: none; stroke: var(--c-faint); stroke-width: 1.5; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+:root[data-theme="light"] .tp__glasses { opacity: 0.8; }
+:root[data-theme="light"] .tp__metal { stroke: var(--c-holo); }
 
-/* ── Link labels: window hit area + leader line + label (desktop: on the model) ── */
-.holo__links {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.holo__link {
+/* ── Section links ───────────────────────────────────────────────────────────────── */
+.tree__links { list-style: none; margin: 0; padding: 0; }
+.tree__link {
+  --node: var(--film-1);
   display: inline-flex;
   align-items: center;
+  gap: var(--s-3);
   color: var(--c-text);
-  font-weight: var(--fw-ui, 600);
+  text-decoration: none;
+  font-weight: var(--fw-ui);
   font-size: var(--fs-small);
   line-height: 1.2;
-  text-decoration: none;
 }
-.holo__label { position: relative; }
-.holo__more {
-  color: var(--c-muted);
-  font-weight: 400;
+.tree__link--about { --node: var(--c-silver); }
+.tree__link--experience { --node: var(--film-2); }
+.tree__link--skills { --node: var(--c-blue); }
+.tree__link--contact { --node: var(--c-accent); }
+.tree__dot {
+  flex: none;
+  width: 9px; height: 9px;
+  background: var(--node);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--node) 16%, transparent), 0 0 14px color-mix(in srgb, var(--node) 55%, transparent);
+}
+/* each section's own mark, matching the node shape on the tree */
+.tree__link--projects .tree__dot { transform: rotate(45deg); border-radius: 1px; }
+.tree__link--about .tree__dot { background: transparent; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--node), 0 0 12px color-mix(in srgb, var(--node) 45%, transparent); }
+.tree__link--experience .tree__dot { clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%); width: 11px; }
+.tree__link--skills .tree__dot { clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); width: 12px; height: 12px; }
+.tree__link--contact .tree__dot { border-radius: 50%; }
+.tree__text { display: grid; gap: 2px; }
+.tree__label { letter-spacing: -0.005em; }
+.tree__more { color: var(--c-muted); font-weight: 400; font-size: var(--fs-meta); }
+
+/* phones / narrow: a tidy two-column list under the tree */
+@media (max-width: 719px) {
+  .tree__links { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-1) var(--s-4); margin-top: calc(var(--s-5) * -1); padding-inline: var(--gutter); }
+  .tree__link { min-height: 48px; width: 100%; }
+  .tree__links li:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 
+/* desktop: labels ride on the nodes; the preview line slides out on hover/focus */
 @media (min-width: 720px) {
-  .holo__links {
-    position: absolute;
-    inset: 0 0 auto 0;
-    aspect-ratio: 1 / 1;
-    pointer-events: none;
-  }
-  .holo__link {
-    position: absolute;
-    left: calc(var(--x) * 1%);
-    top: calc(var(--y) * 1%);
-    transform: translateY(-50%);
+  .tree__links { position: absolute; inset: 0 0 auto 0; aspect-ratio: 1 / 1; pointer-events: none;
+    transform: translateY(calc(var(--tree-s) * 6%)) scale(calc(1 - var(--tree-s) * 0.08)); transform-origin: 50% 85%; opacity: calc(1 - var(--tree-s) * 1.2); }
+  .tree__link {
+    position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%);
     pointer-events: auto;
-    padding-block: var(--s-2);
+    padding: var(--s-2) var(--s-3);
+    translate: 0 -50%;
+    border-radius: 999px;
     will-change: transform;
   }
-  .holo.is-live .holo__link { left: 0; top: 0; }
-  .holo__hit {
-    flex: none;
-    width: calc(var(--ww) * 1cqw);
-    height: calc(var(--wh) * 1cqw);
-    margin-left: calc(var(--ww) * -0.5cqw);
-    border-radius: var(--r-1);
+  .holo.is-live .tree__link { left: 0; top: 0; }
+  .tree__dot { opacity: 0; transition: opacity 400ms; }       /* the node on the canvas is the dot */
+  .holo:not(.is-live) .tree__dot { opacity: 0; }
+  .tree__link.is-right { padding-left: 26px; }
+  .tree__link.is-left { flex-direction: row-reverse; text-align: right; translate: -100% -50%; padding-right: 26px; }
+  .tree__label {
+    font-size: 0.9375rem;
+    text-shadow: 0 1px 12px var(--c-bg), 0 0 2px var(--c-bg);
   }
-  .holo__leader {
-    flex: none;
-    width: clamp(2.75rem, 9cqw, 4.5rem);
-    height: 1px;
-    margin-inline: var(--s-2);
-    background: linear-gradient(to right, transparent, var(--c-holo-soft, rgb(169 214 223 / 0.1)) 12%, var(--holo-line, var(--c-holo)));
-    opacity: 0.6;
-    transition: opacity var(--dur-2) var(--ease-std);
+  .tree__text { position: relative; }
+  .tree__more {
+    position: absolute; top: calc(100% + 2px); left: 0; width: max-content; max-width: 11rem;
+    opacity: 0; transform: translateY(-4px);
+    text-shadow: 0 1px 10px var(--c-bg);
+    transition: opacity 400ms var(--ease-out), transform 500ms var(--ease-silk);
   }
-  .holo__label {
-    text-decoration-line: underline;
-    text-decoration-color: transparent;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.28em;
-    transition: text-decoration-color var(--dur-2) var(--ease-std);
-    white-space: nowrap;
-  }
-  /* longer description appears under the label on hover/focus; no layout shift */
-  .holo__more {
-    position: absolute;
-    left: 0;
-    top: calc(100% + var(--s-1));
-    width: max-content;
-    max-width: 15ch;
-    white-space: normal;
-    text-wrap: balance;
-    font-size: var(--fs-data);
-    font-family: var(--font-data);
-    line-height: 1.35;
-    opacity: 0;
-    transform: translateY(-2px);
-    transition: opacity var(--dur-2) var(--ease-std), transform var(--dur-2) var(--ease-out);
-    pointer-events: none;
-  }
-  .holo__sep {
-    position: absolute;
-    width: 1px; height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .holo__link:hover .holo__label,
-  .holo__link:focus-visible .holo__label { text-decoration-color: var(--c-accent); text-decoration-thickness: 2px; }
-  .holo__link:hover .holo__leader,
-  .holo__link:focus-visible .holo__leader { opacity: 1; }
-  .holo__link:hover .holo__more,
-  .holo__link:focus-visible .holo__more { opacity: 1; transform: none; }
-  .holo__link:focus-visible { outline: none; }
-  .holo__link:focus-visible .holo__label { outline: 2px solid var(--c-focus, var(--c-accent)); outline-offset: 4px; border-radius: 2px; }
-  .holo__link:focus-visible .holo__hit { outline: 1px solid var(--c-focus, var(--c-accent)); outline-offset: 3px; }
-
-  .holo__hint {
-    position: absolute;
-    left: 0; right: 0;
-    bottom: 1.5%;
+  .tree__link.is-left .tree__more { left: auto; right: 0; }
+  .tree__link.is-hot .tree__more, .tree__link:focus-visible .tree__more { opacity: 1; transform: none; }
+  .tree__link .tree__label { transition: color 400ms, letter-spacing 500ms var(--ease-silk); }
+  .tree__link.is-hot .tree__label { color: var(--node); letter-spacing: 0.01em; }
+  .holo.is-pointing .tree__link:not(.is-hot) { opacity: 0.45; transition: opacity 400ms; }
+  .tree__link { transition: opacity 400ms; }
+  .tree__link:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+  /* labels arrive after the tree has grown */
+  @media (prefers-reduced-motion: no-preference) {
+    .tree__links li { animation: tree-label 700ms var(--ease-silk) both; animation-delay: calc(1300ms + var(--i, 0) * 90ms); }
+    .tree__links li:nth-child(1) { --i: 0; } .tree__links li:nth-child(2) { --i: 1; } .tree__links li:nth-child(3) { --i: 2; }
+    .tree__links li:nth-child(4) { --i: 3; } .tree__links li:nth-child(5) { --i: 4; }
   }
 }
+@keyframes tree-label { from { opacity: 0; filter: blur(2px); } }
 
 .holo__hint {
-  margin: 0;
+  margin: var(--s-3) 0 0;
   text-align: center;
-  font-family: var(--font-sans);
   font-size: var(--fs-meta);
   color: var(--c-faint);
   pointer-events: none;
+  opacity: calc(1 - var(--tree-s) * 2);
 }
-
-/* ── Phones: full-bleed stage, links become a row of 44px chips under it ─────── */
-@media (max-width: 719.98px) {
-  .holo__stage { aspect-ratio: 1 / 1.05; max-height: 440px; }
-  .holo__links {
-    display: flex;
-    gap: var(--s-2);
-    padding-inline: var(--gutter);
-    margin-top: var(--s-3);
-  }
-  .holo__links li { flex: 1 1 auto; min-width: 0; }
-  .holo__link {
-    transform: none !important;
-    width: 100%;
-    min-height: 44px;
-    justify-content: center;
-    gap: 0.375rem;
-    padding: var(--s-2);
-    font-size: var(--fs-meta);
-    border: var(--border-strong, 1px solid var(--c-line-strong));
-    border-radius: var(--r-2);
-    background: var(--c-surface);
-  }
-  .holo__link:active { background: var(--c-surface-2); }
-  .holo__hit {
-    flex: none;
-    width: 8px; height: 11px;
-    border-radius: 1px;
-    background: var(--holo-window-lit, var(--c-accent));
-  }
-  .holo__leader { display: none; }
-  .holo__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .holo__more {
-    position: absolute;
-    width: 1px; height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .holo__hint { margin-top: var(--s-3); padding-inline: var(--gutter); }
-}
+@media (min-width: 720px) { .holo__hint { position: absolute; left: 0; right: 0; bottom: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .holo__canvas, .holo-p, .holo__leader, .holo__label, .holo__more { transition: none; }
+  .holo__stage, .tree__links { transform: none; }
 }
-
-@media (min-width: 720px) and (max-width: 1180px) { .holo__more { left: auto; right: 0; text-align: right; } }
-
-/* Drag to turn the building (once the live model is there) */
-.holo.is-live .holo__stage { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-.holo.is-live.is-dragging .holo__stage { cursor: grabbing; }
-.holo.is-dragging .holo__link { pointer-events: none; }

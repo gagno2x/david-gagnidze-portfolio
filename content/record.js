@@ -38,6 +38,20 @@ export const skills = [
   },
 ];
 
+// Knowledge areas: the middle layer of the skills graph (tool → area → project). Built only from what is
+// already above — skill names, their `parts`, and project `categories` / `tools`. Nothing new is claimed here.
+//   tools: skill names (as in `skills`)     parts: sub-skill names that belong to this area
+//   next:  ids of areas this one leads to   projects: project categories that sit in this area
+export const knowledgeAreas = [
+  { id: 'programming', label: 'Programming', tools: ['Python', 'Lua / Luau'], parts: ['OOP', 'Functions', 'Data structures'], next: ['backend', 'scripting'] },
+  { id: 'backend', label: 'Backend', tools: ['Web development, FastAPI'] },
+  { id: 'scripting', label: 'Game scripting', tools: ['Lua / Luau'], parts: ['Luau scripting'], projectTools: ['Luau'] },
+  { id: 'gamedev', label: 'Game development', tools: ['Roblox Studio'], parts: ['Building worlds'], projects: ['Game development', 'Interactive experience'] },
+  { id: 'modelling', label: '3D modelling', tools: ['Blender'], parts: ['Modelling', 'Rust and wear', 'Snow as relief'], next: ['environment'] },
+  { id: 'environment', label: 'Environment design', projects: ['3D environment design'] },
+  { id: 'interface', label: 'Interface design', tools: ['UI / GUI / UX', 'Figma'], parts: ['Game UI'], projects: ['UI/UX'] },
+];
+
 export const experience = [
   {
     world: 'court',

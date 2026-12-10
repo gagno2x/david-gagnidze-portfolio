@@ -1,6 +1,6 @@
 // Motion & interaction layer (progressive enhancement, respects reduced motion).
 //  - [data-reveal] elements rise into place as they enter the viewport, staggered.
-//  - .button: pointer-tracked specular light + slight magnetic pull.
+//  - .button: pointer-tracked light; large CTAs ([data-magnetic], hero, send) lean towards the pointer.
 //  - [data-tilt] cards: 3D tilt with a light sheen that follows the pointer.
 //  - Page-wide soft light that follows the pointer (hologram ambience).
 // Only transform/opacity/CSS variables are animated, so it stays smooth.
@@ -130,6 +130,9 @@ function glide(el, pull = 0) {
 
 if (finePointer) {
   for (const el of $$('[data-light]')) glide(el);
+  // Buttons: the highlight follows the pointer; big calls to action also lean towards it (magnetic).
+  const MAGNETIC = '[data-magnetic], .hero .button, .composer__send';
+  for (const el of $$('.button')) glide(el, el.matches(MAGNETIC) && !reduce ? 10 : 0);
 
   /* Nav: a glass pill glides between links */
   const list = document.querySelector('.site-nav__list');
@@ -191,3 +194,55 @@ for (const el of $$('.button, [data-tilt] a')) {
   el.addEventListener('pointerdown', () => el.classList.add('is-pressed'));
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(ev, () => el.classList.remove('is-pressed'));
 }
+
+/* Tooltips: one small floating label for [data-tooltip] (hover after a beat, or keyboard focus).
+   flashTip(el, text) shows a short confirmation (used by copy-email). The target keeps its own
+   aria-label; the tooltip itself is aria-hidden and never blocks the pointer. */
+let tipEl = null, tipTimer = 0, tipHide = 0, flashing = false;
+function tip() {
+  if (!tipEl) {
+    tipEl = document.createElement('div');
+    tipEl.className = 'tooltip';
+    tipEl.setAttribute('aria-hidden', 'true');
+    document.body.append(tipEl);
+  }
+  return tipEl;
+}
+function placeTip(el, text, kind = '') {
+  const t = tip();
+  t.textContent = text;
+  t.dataset.kind = kind;
+  const r = el.getBoundingClientRect();
+  t.style.left = '0px'; t.style.top = '0px'; t.classList.remove('is-below');
+  const w = t.offsetWidth, h = t.offsetHeight;
+  let x = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2));
+  let y = r.top - h - 10;
+  if (y < 8) { y = r.bottom + 10; t.classList.add('is-below'); }
+  t.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  t.style.setProperty('--arrow-x', `${Math.round(r.left + r.width / 2 - x)}px`);
+  t.classList.add('is-on');
+}
+function hideTip() { tipEl?.classList.remove('is-on'); }
+export function flashTip(el, text, kind = '') {
+  if (!text) return;
+  clearTimeout(tipTimer); clearTimeout(tipHide);
+  placeTip(el, text, kind);
+  flashing = true;
+  tipHide = setTimeout(() => { flashing = false; hideTip(); }, 1600);
+}
+document.addEventListener('pointerover', (e) => {
+  const el = e.target.closest?.('[data-tooltip]');
+  if (!el || e.pointerType !== 'mouse' || flashing) return;
+  clearTimeout(tipTimer); clearTimeout(tipHide);
+  tipTimer = setTimeout(() => placeTip(el, el.dataset.tooltip), 380);
+});
+document.addEventListener('pointerout', (e) => {
+  const el = e.target.closest?.('[data-tooltip]');
+  if (el && !flashing && !el.contains(e.relatedTarget)) { clearTimeout(tipTimer); tipHide = setTimeout(hideTip, 80); }
+});
+document.addEventListener('focusin', (e) => {
+  const el = e.target.closest?.('[data-tooltip]');
+  if (el && el.matches(':focus-visible')) placeTip(el, el.dataset.tooltip);
+});
+document.addEventListener('focusout', () => { if (!flashing) hideTip(); });
+addEventListener('scroll', () => { if (tipEl?.classList.contains('is-on')) hideTip(); }, { passive: true });

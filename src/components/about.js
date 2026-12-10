@@ -38,19 +38,22 @@ export function aboutBody(site) {
     </li>`)}</ul>`],
     site.interests.length && [u.factInterests, html`<ul class="chips">${site.interests.map((it, i) => html`<li class="${note && note.index === i ? 'chip chip--lead' : 'chip'}">${it}${note && note.index === i && filled(note.text) ? html`<span class="chip__note">${note.text}</span>` : ''}</li>`)}</ul>`],
   ].filter(Boolean);
+  const factCls = ['school', 'langs', 'courses', 'interests'];
   return html`<div class="about">
-    ${filled(pull) ? html`<p class="about__pull voice" data-reveal>${text(pull)}</p>` : ''}
-    <div class="about__cols" data-reveal>${paras.map((p) => html`<p>${text(p)}</p>`)}</div>
+    <div class="about__lead">
+      ${filled(pull) ? html`<p class="about__pull voice" data-reveal>${text(pull)}</p>` : ''}
+      <div class="about__cols" data-reveal>${paras.map((p) => html`<p>${text(p)}</p>`)}</div>
+    </div>
     ${traits.length ? html`<ul class="traits" data-reveal>
       ${traits.map((t, i) => html`<li class="trait" style="${`--i:${i}`}">
         <button class="trait__card" type="button" aria-pressed="false">
-          <span class="trait__face trait__face--front"><span class="trait__label">${t.label}</span><span class="trait__mark" aria-hidden="true"></span></span>
+          <span class="trait__face trait__face--front"><span class="trait__num data" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span><span class="trait__label">${t.label}</span><span class="trait__mark" aria-hidden="true"></span></span>
           <span class="trait__face trait__face--back">${filled(t.from) ? html`<span class="trait__from">${t.from}</span>` : html`<span class="trait__from">${t.label}</span>`}</span>
         </button>
       </li>`)}
     </ul>` : ''}
     <dl class="facts" data-reveal>
-      ${facts.map(([k, v]) => html`<div class="facts__row"><dt>${k}</dt><dd>${v}</dd></div>`)}
+      ${facts.map(([k, v], n) => html`<div class="facts__row facts__row--${factCls[n] || 'more'}"><dt>${k}</dt><dd>${v}</dd></div>`)}
     </dl>
     ${site.profile.cv ? html`<p class="about__cv"><a class="button button--glass" href="${site.profile.cv}" download>${u.downloadCv}</a></p>` : ''}
   </div>`;

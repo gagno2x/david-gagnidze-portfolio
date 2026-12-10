@@ -87,9 +87,9 @@ export function telegramHandle(value) {
   return TELEGRAM_RE.test(v) ? v : '';
 }
 
-export const MIN_MESSAGE = 20;
+export const MIN_MESSAGE = 15; // a real one-line question fits ("Can we work together?")
 export const MAX_MESSAGE = 5000;
-const MIN_TOPIC_FROM_MESSAGE = 60;
+const MIN_TOPIC_FROM_MESSAGE = 1; // any real question already says what it is about
 
 /** First line of the real content, used as the subject when the "About" field is empty. */
 export function topicFromMessage(message) {
@@ -115,6 +115,8 @@ export function noHelloCheck({ name = '', via = 'email', contact = '', subject =
 
   const subjectOk = subject.length >= 3 && !isOnlyGreeting(subject);
   const topic = !subject && ask && contentWords(message).join(' ').length >= MIN_TOPIC_FROM_MESSAGE ? topicFromMessage(message) : '';
+  // "About" guides, it never gatekeeps: once the message itself is a real question, its first
+  // line is the topic. Only an empty or greeting-only letter leaves this unticked.
   const about = subjectOk || Boolean(topic);
   if (!about) reasons.about = subject ? (isOnlyGreeting(subject) ? 'greeting_only' : 'too_short') : 'missing';
 

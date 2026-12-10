@@ -3,8 +3,11 @@
 // so the graph updates by itself when content changes. src/scripts/graph.js draws it on a canvas.
 // The <details> list below the canvas is the accessible source of truth (same data, as text).
 //
-// Nodes: centre (profile.shortName) → groups → skills (size = level) → sub-skills (`parts`) / projects / courses,
-//        plus an "Interests" branch with the interests (small), linked to projects whose categories match.
+// Nodes: centre (profile.shortName) → groups → skills (size = level) → sub-skills (`parts`) / courses,
+//        knowledge areas (content/record.js `knowledgeAreas`) between tools and projects:
+//        tool → area (→ next area) → project, e.g. Python → Programming → Backend; Blender → 3D modelling →
+//        Environment design → LanternRow. Plus an "Interests" branch, linked to projects whose categories match.
+// A direct tool → project line is drawn only when no area already connects the two.
 // Branches (groups, the interests branch, skills with `parts`) carry `branch` + `open` (initial state);
 // src/scripts/graph.js lets visitors open and close them. The list below always shows every node.
 // Skill ↔ skill links: `related: ['Other skill']` on a skill in record.js (plus RELATED below).
@@ -16,12 +19,31 @@ import { html, raw, clean, filled } from '../lib/html.js';
 
 // Honest levels, weakest → strongest. Tier 1–4 sets node size and brightness.
 const LEVELS = ['Explored', 'Currently learning', 'Basic knowledge', 'Use regularly'];
-const MAX_NODES = 56;
+const MAX_NODES = 64;
 // Known skill ↔ skill links (normalised skill name → terms). A skill can also list `related: [...]` in record.js.
 const RELATED = { python: ['FastAPI'] };
 
 const UI = {
   title: 'Skills graph',
+  legendArea: 'Area',
+  kindArea: 'Area of knowledge',
+  search: 'Find a skill, area or project',
+  searchLabel: 'Search the graph',
+  noResults: 'Nothing found',
+  filters: 'Show',
+  filterTools: 'Tools',
+  filterAreas: 'Areas',
+  filterProjects: 'Projects',
+  filterCourses: 'Courses',
+  filterInterests: 'Interests',
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
+  related: 'Related',
+  leadsTo: 'Leads to',
+  tools: 'Tools',
+  areas: 'Areas',
+  openCase: 'Open the case study',
+  chain: 'Path',
   caption: 'Everything I work with, and where it is used. Bigger, brighter dots are tools I use more. Lines connect a tool to the projects and courses where I actually used it.',
   legendCentre: 'Me',
   legendSkill: 'Skill',
@@ -143,14 +165,48 @@ export function graphData(site, ui = UI) {
     for (const [s, sn] of skills) if (sn.id !== n.parent && words.some((w) => mentions(s, w))) link(n.id, sn.id);
   }
 
+  // Knowledge areas (between tools and projects).
+  const areaNodes = [];
+  const partNodes = nodes.filter((n) => n.kind === 'part');
+  (site.knowledgeAreas || []).forEach((ar, ai) => {
+    if (!ar?.label) return;
+    const node = add({ id: `a:${ar.id || ai}`, kind: 'area', label: clean(ar.label), rank: 1, members: [] });
+    areaNodes.push([ar, node]);
+    for (const [s, sn] of skills) if ((ar.tools || []).some((t) => norm(t) === norm(s.name) || mentions(s, t))) { link(sn.id, node.id); node.members.push(sn.id); }
+    for (const pn of partNodes) if ((ar.parts || []).some((t) => norm(t) === norm(pn.label))) link(pn.id, node.id);
+  });
+  const areaById = new Map(areaNodes.map(([ar, n]) => [ar.id, n]));
+  for (const [ar, n] of areaNodes) for (const nx of ar.next || []) {
+    const m = areaById.get(nx);
+    if (m) { link(n.id, m.id); m.rank = 2; }
+  }
+
   const projects = (site.projects || []).filter((p) => !p.hidden);
   for (const p of projects) {
-    const node = add({ id: `p:${p.slug}`, kind: 'project', label: clean(p.title), href: `${site.base || ''}/projects/${p.slug}/`, categories: p.categories || [] });
+    const node = add({ id: `p:${p.slug}`, kind: 'project', label: clean(p.title), href: `${site.base || ''}/projects/${p.slug}/`, categories: p.categories || [], rank: 3, tools: [] });
     const terms = [...(p.tools || [])];
-    let hit = false;
-    for (const [s, sn] of skills) if (terms.some((t) => mentions(s, t))) { link(sn.id, node.id); hit = true; }
+    // areas this project sits in: by category, or by an area's project tool
+    const inAreas = new Set();
+    for (const [ar, an] of areaNodes) {
+      const byCat = (ar.projects || []).some((c) => (p.categories || []).some((pc) => norm(pc) === norm(c)));
+      const byTool = (ar.projectTools || []).some((t) => terms.some((pt) => norm(pt) === norm(t)));
+      if (byCat || byTool) { link(an.id, node.id); inAreas.add(an.id); }
+    }
+    let hit = inAreas.size > 0;
+    for (const [s, sn] of skills) {
+      if (!terms.some((t) => mentions(s, t))) continue;
+      sn.usedIn = [...(sn.usedIn || []), node.id];
+      node.tools.push(sn.id);
+      hit = true;
+      // Direct tool → project line only when no area of this tool already reaches the project.
+      const viaArea = areaNodes.some(([, an]) => inAreas.has(an.id) && an.members.includes(sn.id))
+        || areaNodes.some(([ar, an]) => an.members.includes(sn.id) && (ar.next || []).some((nx) => inAreas.has(areaById.get(nx)?.id)));
+      if (!viaArea) link(sn.id, node.id);
+    }
     if (!hit) link(centre.id, node.id); // never leave a project floating
   }
+  // An area with no tool and no parent area hangs off the centre so it is never alone.
+  for (const [, an] of areaNodes) if (!edges.some(([a, b]) => (a === an.id || b === an.id) && !String(a === an.id ? b : a).startsWith('p:'))) link(centre.id, an.id);
 
   (site.courses || []).forEach((c, ci) => {
     const title = clean(c.title);
@@ -187,22 +243,43 @@ export function knowledgeGraph(site) {
   const byId = new Map(data.nodes.map((n) => [n.id, n]));
   const nb = new Map(data.nodes.map((n) => [n.id, []]));
   for (const [a, b] of data.edges) { nb.get(a).push(b); nb.get(b).push(a); }
-  const kindName = { centre: ui.kindCentre, group: ui.kindGroup, skill: ui.kindSkill, part: ui.kindPart, project: ui.kindProject, course: ui.kindCourse, interest: ui.kindInterest };
+  const kindName = { centre: ui.kindCentre, group: ui.kindGroup, skill: ui.kindSkill, part: ui.kindPart, project: ui.kindProject, course: ui.kindCourse, interest: ui.kindInterest, area: ui.kindArea };
   const pick = (...keys) => Object.fromEntries(keys.map((k) => [k, ui[k]]));
   const strings = {
     ...pick('connected', 'open', 'toggleOpen', 'toggleClose', 'tapOpen', 'tapClose', 'toggleKey', 'opened', 'closed', 'items',
-      'usedIn', 'learnedIn', 'partOf', 'includes', 'noProjects'),
+      'usedIn', 'learnedIn', 'partOf', 'includes', 'noProjects', 'noResults', 'related', 'leadsTo', 'tools', 'areas', 'openCase', 'chain'),
     kinds: kindName, lang: site.lang || 'en',
   };
   const kinds = new Set(data.nodes.map((n) => n.kind));
 
   const legend = [
-    ['skill', ui.legendSkill], ['part', ui.legendPart], ['project', ui.legendProject], ['group', ui.legendGroup],
+    ['skill', ui.legendSkill], ['part', ui.legendPart], ['area', ui.legendArea], ['project', ui.legendProject], ['group', ui.legendGroup],
     ['course', ui.legendCourse], ['interest', ui.legendInterest], ['branch', ui.legendBranch],
   ].filter(([k]) => kinds.has(k) || (k === 'branch' && data.nodes.some((n) => n.branch)));
 
+  const filterKinds = [
+    ['skill', ui.filterTools, kinds.has('skill')], ['area', ui.filterAreas, kinds.has('area')], ['project', ui.filterProjects, kinds.has('project')],
+    ['course', ui.filterCourses, kinds.has('course')], ['interest', ui.filterInterests, kinds.has('interest')],
+  ].filter(([, , has]) => has);
+  const icon = (d) => raw(`<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
+
   return html`<figure class="kgraph" data-kgraph data-reveal tabindex="0" aria-label="${`${ui.title}. ${ui.hint}`}" aria-describedby="kgraph-caption">
     <div class="kgraph__body" data-kgraph-body>
+    <div class="kgraph__bar" data-kgraph-bar hidden>
+      <div class="kgraph__search" role="search">
+        ${icon('M7 12.2A5.2 5.2 0 1 0 7 1.8a5.2 5.2 0 0 0 0 10.4ZM14.2 14.2l-3.5-3.5')}
+        <input class="kgraph__q" type="search" id="kgraph-q" data-kgraph-q placeholder="${ui.search}" aria-label="${ui.searchLabel}" autocomplete="off" spellcheck="false"
+          role="combobox" aria-expanded="false" aria-controls="kgraph-results" aria-autocomplete="list">
+        <ul class="kgraph__results" id="kgraph-results" role="listbox" aria-label="${ui.searchLabel}" data-kgraph-results hidden></ul>
+      </div>
+      <div class="kgraph__filters" role="group" aria-label="${ui.filters}">
+        ${filterKinds.map(([k, label]) => html`<button class="kgraph__filter" type="button" data-kgraph-filter="${k}" aria-pressed="true"><span class="kgraph__key kgraph__key--${k}" aria-hidden="true"></span>${label}</button>`)}
+      </div>
+      <div class="kgraph__zoom" role="group" aria-label="${`${ui.zoomIn} / ${ui.zoomOut}`}">
+        <button type="button" data-kgraph-zoom="out" aria-label="${ui.zoomOut}">${icon('M3.5 8h9')}</button>
+        <button type="button" data-kgraph-zoom="in" aria-label="${ui.zoomIn}">${icon('M3.5 8h9M8 3.5v9')}</button>
+      </div>
+    </div>
     <div class="kgraph__stage">
       <span class="kgraph__frame" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <canvas class="kgraph__canvas" aria-hidden="true"></canvas>
@@ -214,6 +291,7 @@ export function knowledgeGraph(site) {
         <kbd class="kgraph__esc" aria-hidden="true">${ui.escHint}</kbd>
       </button>
       <div class="kgraph__card" data-kgraph-card role="group" aria-labelledby="kgraph-card-title" hidden>
+        <span class="kgraph__card-grip" aria-hidden="true"></span>
         <button class="kgraph__card-close" type="button" data-kgraph-close aria-label="${ui.close}"><span aria-hidden="true">×</span></button>
         <p class="kgraph__card-kind" data-kgraph-card-kind></p>
         <p class="kgraph__card-title" id="kgraph-card-title" data-kgraph-card-title></p>

@@ -1,0 +1,30 @@
+/* Custom cursor (cursor.js): decoration around the real cursor, never instead of it.
+   Fine pointer + hover + motion allowed only; pointer-events none; hidden over text fields. */
+.cursor { position: fixed; inset: 0; z-index: 9999; pointer-events: none; opacity: 0; transition: opacity 300ms var(--ease-std); }
+.cursor.is-on { opacity: 1; }
+.cursor > span { position: absolute; left: 0; top: 0; will-change: transform; }
+.cursor__dot { width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: var(--c-accent); box-shadow: 0 0 8px var(--c-accent); }
+.cursor__ring {
+  width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 999px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-silver) 55%, transparent);
+  display: grid; place-items: center;
+  transition: width 420ms var(--ease-silk), height 420ms var(--ease-silk), margin 420ms var(--ease-silk), box-shadow 420ms var(--ease-silk), background-color 420ms var(--ease-silk), opacity 300ms;
+}
+.cursor__trail { width: 220px; height: 220px; margin: -110px 0 0 -110px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--c-accent) 9%, transparent), transparent); }
+:root[data-theme="light"] .cursor__trail { background: radial-gradient(closest-side, color-mix(in srgb, var(--c-accent) 7%, transparent), transparent); }
+.cursor__label { font-family: var(--font-data); font-size: 0.6875rem; letter-spacing: 0.06em; color: var(--c-accent-ink); opacity: 0; transition: opacity 300ms var(--ease-std); }
+
+/* over links and buttons: the ring opens up and fills with a little light */
+.cursor[data-state="hit"] .cursor__ring { width: 46px; height: 46px; margin: -23px 0 0 -23px; background-color: color-mix(in srgb, var(--c-accent) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-accent) 60%, transparent); }
+.cursor[data-state="hit"] .cursor__dot { opacity: 0; }
+/* over something draggable: a pill that says "drag" */
+.cursor[data-state="drag"] .cursor__ring { width: 58px; height: 26px; margin: -13px 0 0 -29px; background-color: var(--c-accent); box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--c-accent) 70%, transparent); }
+.cursor[data-state="drag"] .cursor__label { opacity: 1; }
+.cursor[data-state="drag"] .cursor__dot { opacity: 0; }
+/* over text: step aside completely so the I-beam is all you see */
+.cursor[data-state="text"] .cursor__ring, .cursor[data-state="text"] .cursor__dot { opacity: 0; }
+/* pressed */
+.cursor.is-down .cursor__ring { width: 22px; height: 22px; margin: -11px 0 0 -11px; transition-duration: 160ms; }
+.cursor.is-down[data-state="drag"] .cursor__ring { width: 50px; height: 22px; margin: -11px 0 0 -25px; }
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) { .cursor { display: none; } }
+@media print { .cursor { display: none; } }

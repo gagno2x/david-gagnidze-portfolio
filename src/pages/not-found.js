@@ -5,7 +5,7 @@ import { hologramPoster } from '../components/hologram.js';
 export function renderNotFound(site) {
   const body = html`<section class="not-found">
     <div class="container not-found__grid">
-      <div class="not-found__art">${hologramPoster({ variant: 'dark', title: 'An apartment block at night, every window lit except one' })}</div>
+      <div class="not-found__art">${hologramPoster({ variant: 'dark', title: 'A glass tree with five lit branches: one light is missing' })}</div>
       <div class="not-found__text">
         <p class="not-found__code data">404</p>
         <h1>${site.notFound.heading}</h1>

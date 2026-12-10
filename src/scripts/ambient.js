@@ -1,7 +1,9 @@
-// Ambient background: fine snow / dust drifting through the projector light.
-// Full-viewport canvas behind the page. ~70 particles, < 0.3 ms per frame.
-// Particles drift slowly, twinkle, shift a little with scroll (depth) and part around the pointer.
-// Reduced motion: a single still frame. Pauses when the tab is hidden.
+// Ambient background (v2): cold dust drifting over a faint topographic map.
+// Full-viewport canvas behind the page, ~30 fps, < 0.4 ms per frame, paused when the tab is hidden.
+//  - Dust drifts, twinkles, shifts with scroll (depth) and parts around the pointer.
+//  - Cursor light: the contour lines brighten softly under the pointer, as if lit by a torch.
+//  - Each section tints the dust a little (cyan, silver, blue) — read from html[data-section].
+// Reduced motion: a single still frame (redrawn on scroll).
 
 export function mountAmbient(canvas) {
   const ctx = canvas.getContext('2d');
@@ -15,30 +17,21 @@ export function mountAmbient(canvas) {
     z: 0.25 + Math.random() * 0.75,              // depth: near ones are bigger, faster, brighter
     tw: Math.random() * Math.PI * 2,
     sway: 0.4 + Math.random() * 0.8,
-    warm: Math.random() < 0.12,                   // a few catch the amber light
+    warm: Math.random() < 0.14,                   // a few catch the accent light
   }));
 
-  // Distant courtyard: wireframe blocks along the bottom of the viewport, visible once the
-  // hero has scrolled away. Windows switch on and off now and then, like people coming home.
-  const blocks = [];
-  {
-    let x = -40;
-    while (x < 2600) {
-      const floors = 3 + Math.floor(Math.random() * 5), bays = 3 + Math.floor(Math.random() * 5);
-      const bw = bays * 22, bh = floors * 24;
-      const wins = [];
-      for (let f = 0; f < floors; f++) for (let b = 0; b < bays; b++) wins.push({ f, b, on: Math.random() < 0.12, next: Math.random() * 20000 });
-      blocks.push({ x, w: bw, h: bh, floors, bays, wins, depth: 0.5 + Math.random() * 0.5, antenna: Math.random() < 0.5 });
-      x += bw + 40 + Math.random() * 120;
-    }
-  }
-  let colDust = '#CFE7EC', colWarm = '#F2B661', colLine = '#A9D6DF';
+  let colDust = '#C9DCEB', colWarm = '#8FD8F2', colLine = '#B4C6DC';
+  const palette = {};
   const readColors = () => {
     const cs = getComputedStyle(document.documentElement);
-    colDust = cs.getPropertyValue('--dust').trim() || colDust;
-    colWarm = cs.getPropertyValue('--c-accent').trim() || colWarm;
-    colLine = cs.getPropertyValue('--c-holo').trim() || colLine;
+    const v = (n, f) => cs.getPropertyValue(n).trim() || f;
+    colDust = v('--dust', colDust); colLine = v('--c-holo', colLine);
+    Object.assign(palette, { accent: v('--c-accent', '#8FD8F2'), blue: v('--c-blue', '#7C9CFF'), silver: v('--c-silver', '#C9D1DC'), steel: v('--c-holo', '#B4C6DC') });
+    colWarm = palette[SECTION_TINT[document.documentElement.dataset.section] || 'accent'];
   };
+  // the small share of "lit" dust takes the section's light
+  const SECTION_TINT = { top: 'accent', projects: 'accent', about: 'silver', experience: 'blue', skills: 'accent', contact: 'blue' };
+  document.addEventListener('sectionchange', (e) => { colWarm = palette[SECTION_TINT[e.detail] || 'accent'] || colWarm; if (reduce) draw(0); });
   readColors();
   document.addEventListener('themechange', () => { readColors(); contourKey = ''; buildContours(); draw(0); });
 
@@ -60,6 +53,7 @@ export function mountAmbient(canvas) {
     const sy = scrollY;
     const t = performance.now() / 1000;
     drawContours(sy);
+    drawTorch(sy);
     for (const p of parts) {
       if (dt) {
         p.y += dt * 0.0000075 * (0.5 + p.z);       // slow fall
@@ -135,40 +129,17 @@ export function mountAmbient(canvas) {
     ctx.globalAlpha = 1;
   }
 
-  function drawSkyline(sy, dt) {
-    // fades in after the first screen, gone again near the very bottom (footer has its own roofline)
-    const docH = document.documentElement.scrollHeight;
-    const a = Math.min(1, Math.max(0, (sy - h * 0.55) / (h * 0.6))) * Math.min(1, Math.max(0, (docH - h - sy) / (h * 0.8)));
-    if (a <= 0.01) return;
-    const base = h + 30 - Math.min(80, sy * 0.02);
-    const shift = -(sy * 0.035) % 2600;
-    const now = performance.now();
-    ctx.lineWidth = 1;
-    for (const k of blocks) {
-      const x0 = ((k.x + shift * k.depth) % 2600 + 2600) % 2600 - 200;
-      if (x0 > w + 50 || x0 + k.w < -50) continue;
-      const sc = Math.min(1, (h * 0.24) / 190) * (0.7 + k.depth * 0.4);
-      const bw = k.w * sc, bh = k.h * sc, top = base - bh;
-      ctx.globalAlpha = a * (0.035 + k.depth * 0.045);
-      ctx.strokeStyle = colLine;
-      ctx.strokeRect(x0 + 0.5, top + 0.5, bw, bh);
-      ctx.beginPath();
-      ctx.moveTo(x0 - 3, top); ctx.lineTo(x0 + bw + 3, top);
-      if (k.antenna) { const ax = x0 + bw * 0.3; ctx.moveTo(ax, top); ctx.lineTo(ax, top - 16 * sc); ctx.moveTo(ax - 6, top - 12 * sc); ctx.lineTo(ax + 6, top - 12 * sc); }
-      ctx.stroke();
-      const cw = bw / k.bays, ch = bh / k.floors;
-      for (const win of k.wins) {
-        if (dt && !reduce && now > win.next) { win.on = Math.random() < 0.14; win.next = now + 6000 + Math.random() * 22000; }
-        const wx = x0 + win.b * cw + cw * 0.3, wy = top + win.f * ch + ch * 0.28;
-        if (win.on) {
-          ctx.globalAlpha = a * (0.08 + k.depth * 0.12);
-          ctx.fillStyle = colWarm;
-          ctx.fillRect(wx, wy, cw * 0.4, ch * 0.45);
-        } else {
-          ctx.globalAlpha = a * (0.02 + k.depth * 0.03);
-          ctx.strokeRect(wx + 0.5, wy + 0.5, cw * 0.4, ch * 0.45);
-        }
-      }
+  // Cursor light: the same contour image again, only inside two soft discs around the pointer.
+  let torch = { x: -9999, y: -9999, a: 0 };
+  function drawTorch(sy) {
+    if (!contour || reduce || torch.a < 0.02) return;
+    torch.x += (pointer.x - torch.x) * 0.12; torch.y += (pointer.y - torch.y) * 0.12;
+    const t = performance.now() / 1000;
+    const ox = -((Math.sin(t / 60) * 30) + 0.05 * w), oy = -Math.min(sy * 0.08, contour.ch - h);
+    for (const [r, a] of [[260, 0.10], [150, 0.12], [80, 0.1]]) {
+      ctx.save(); ctx.beginPath(); ctx.arc(torch.x, torch.y, r, 0, Math.PI * 2); ctx.clip();
+      ctx.globalAlpha = a * torch.a; ctx.drawImage(contour.c, ox, oy, contour.cw, contour.ch);
+      ctx.restore();
     }
     ctx.globalAlpha = 1;
   }
@@ -185,7 +156,13 @@ export function mountAmbient(canvas) {
   let resizeT = 0;
   addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(resize, 150); });
   if (reduce) addEventListener('scroll', () => requestAnimationFrame(() => draw(0)), { passive: true });
-  addEventListener('pointermove', (e) => { pointer = { x: e.clientX, y: e.clientY }; }, { passive: true });
+  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  addEventListener('pointermove', (e) => {
+    pointer = { x: e.clientX, y: e.clientY };
+    if (fine && torch.a === 0) { torch.x = e.clientX; torch.y = e.clientY; }
+    if (fine) torch.a = 1;
+  }, { passive: true });
+  document.addEventListener('pointerleave', () => { torch.a = 0; });
   document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
   resize();
   start();

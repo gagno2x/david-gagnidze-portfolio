@@ -39,7 +39,7 @@ export function contactBody(site) {
     <p class="contact__nohello voice">${text(site.sections.contact.noHello)}</p>
     ${p.showEmailPublicly ? html`<div class="contact__email">
       <a class="contact__address" href="mailto:${p.email}">${p.email}</a>
-      <button class="copy" type="button" data-copy="${p.email}" aria-label="${site.ui.copyEmail}" hidden data-copied="${site.ui.copied}" data-selected="${site.ui.selected}">
+      <button class="copy" type="button" data-copy="${p.email}" aria-label="${site.ui.copyEmail}" hidden data-copied="${site.ui.copied}" data-copied-tip="${site.ui.copiedEmail}" data-selected="${site.ui.selected}" data-tooltip="${site.ui.copyEmail}">
         <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" class="copy__icon"><rect x="6.5" y="6.5" width="10" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 13.5V4.5a2 2 0 0 1 2-2h7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
         <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" class="copy__done"><path d="M4 10.5 8 14.5 16 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span class="copy__label" aria-live="polite"></span>
@@ -121,7 +121,7 @@ export function contactBody(site) {
         </section>
 
         <div class="composer__footer">
-          <button class="button button--primary composer__send" type="submit"><span data-send-label>${c.buttons.submit}</span>${arrow}</button>
+          <button class="button button--primary composer__send" type="submit" data-magnetic><span class="spin" aria-hidden="true"></span><span data-send-label>${c.buttons.submit}</span>${arrow}</button>
           <p class="composer__privacy">${c.privacy}</p>
         </div>
 

@@ -27,6 +27,7 @@
 /* ── Copy-email button ──────────────────────────────────────────────────────── */
 .copy {
   position: relative;
+  overflow: hidden;
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
   min-width: 44px; height: 44px; padding: 0 var(--s-3);
   border-radius: var(--r-2);
@@ -51,15 +52,16 @@
   --rowlabel: 6.5rem;
   position: relative;
   border-radius: var(--r-3);
-  border: 1px solid var(--c-line);
+  border: 1px solid transparent;
   background:
-    linear-gradient(180deg, var(--c-holo-faint), transparent 40%),
-    var(--c-surface);
-  box-shadow: inset 0 1px 0 var(--glass-hi), var(--shadow-2);
+    linear-gradient(180deg, color-mix(in srgb, var(--c-accent) 3%, transparent), transparent 40%) padding-box,
+    var(--mat-stone) padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--c-silver) 32%, transparent), color-mix(in srgb, var(--c-holo) 8%, transparent) 60%, color-mix(in srgb, var(--c-silver) 18%, transparent)) border-box;
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 40px 80px -40px rgb(0 0 0 / 0.75);
   overflow: hidden;
   perspective: 1400px;
 }
-:root[data-theme="light"] .composer { box-shadow: inset 0 1px 0 var(--glass-hi), 0 24px 48px -30px rgb(60 50 30 / 0.35); }
+:root[data-theme="light"] .composer { box-shadow: inset 0 1px 0 var(--glass-hi), 0 30px 60px -36px rgb(30 45 70 / 0.35); }
 /* a thin "projection" edge on top, cool → warm when the check passes */
 .composer::before {
   content: "";
@@ -70,7 +72,7 @@
   transition: opacity var(--dur-3) var(--ease-std);
   pointer-events: none;
 }
-.composer[data-verdict="pass"]::before { background: linear-gradient(90deg, transparent, var(--c-accent), transparent); opacity: 0.9; }
+.composer[data-verdict="pass"]::before { background: linear-gradient(90deg, transparent, var(--film-1), var(--film-2), transparent); opacity: 0.9; }
 
 .composer__sheet { display: grid; }
 .composer__sheet[hidden] { display: none; }
@@ -101,6 +103,7 @@
 /* Header rows (To / From / Reply via / About), like an email client */
 .composer__head { padding: var(--s-2) var(--s-5) 0; }
 .crow {
+  position: relative;
   display: grid;
   grid-template-columns: var(--rowlabel) minmax(0, 1fr);
   align-items: center;
@@ -139,14 +142,30 @@
 .crow__input::placeholder, .composer__text::placeholder { color: var(--c-faint); opacity: 1; }
 .crow__input:hover, .composer__text:hover { background: var(--c-holo-faint); }
 .crow__input:focus-visible, .composer__text:focus-visible {
-  outline: 2px solid var(--c-focus);
-  outline-offset: 0;
-  background: var(--c-surface-2);
+  outline: none;
+  background: color-mix(in srgb, var(--c-accent) 5%, var(--c-surface-2));
+  box-shadow: 0 0 0 2px var(--c-focus);
 }
+/* focus: a line of light draws along the row and its label lights up */
+.crow:not(.crow--static)::after, .composer__body::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+  background: linear-gradient(90deg, var(--c-accent), var(--c-blue) 60%, transparent);
+  transform: scaleX(0); transform-origin: left;
+  transition: transform 620ms var(--ease-silk);
+  pointer-events: none;
+}
+.composer__body { position: relative; }
+.crow:focus-within::after, .composer__body:focus-within::after { transform: scaleX(1); }
+.crow__label { transition: color 400ms var(--ease-std), letter-spacing 500ms var(--ease-silk); }
+.crow:focus-within .crow__label { color: var(--c-accent); letter-spacing: 0.08em; }
+.field.has-error::after { background: var(--c-error); transform: scaleX(1); }
+@media (prefers-reduced-motion: reduce) { .crow::after, .composer__body::after { transition: none; } }
 .crow__error { grid-column: 2; }
 .crow__error:empty, .composer__error:empty { display: none; }
-.field__error { font-size: var(--fs-meta); color: var(--c-error); padding-bottom: var(--s-2); }
-.field__error:not(:empty)::before { content: "! "; font-weight: 700; }
+.field__error { font-size: var(--fs-meta); color: var(--c-error); padding-bottom: var(--s-2); display: flex; gap: 0.5em; align-items: baseline; }
+.field__error:not(:empty)::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; transform: translateY(-1px); }
+@media (prefers-reduced-motion: no-preference) { .field__error:not(:empty) { animation: err-in 420ms var(--ease-silk); } }
+@keyframes err-in { from { opacity: 0; transform: translateY(-4px); } }
 .field.has-error .crow__input,
 .field.has-error .composer__text { border-color: var(--c-error); }
 
@@ -185,8 +204,8 @@
   width: calc(50% - 3px);
   border-radius: 999px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--c-accent) 88%, white), var(--c-accent));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 4px 14px -6px var(--c-accent);
-  transition: transform var(--dur-3) var(--ease-out);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 4px 14px -6px var(--c-accent);
+  transition: transform 520ms var(--ease-silk);
 }
 #cf-via-telegram:checked ~ .seg__thumb { transform: translateX(100%); }
 .crow--via .crow__input { margin-left: var(--s-2); width: calc(100% - var(--s-2)); }
@@ -233,7 +252,7 @@
   letter-spacing: 0.06em; text-transform: uppercase;
   color: var(--c-holo);
 }
-/* four windows that light up, one per passed check */
+/* four segments that light up, one per passed check */
 .nohello__meter { display: inline-flex; gap: 5px; }
 .nohello__meter i {
   width: 22px; height: 12px;
@@ -242,7 +261,7 @@
   box-shadow: inset 0 0 0 1px var(--c-window-edge);
   transition: background-color var(--dur-3) var(--ease-std), box-shadow var(--dur-3) var(--ease-std);
 }
-.nohello__meter i.is-lit { background: var(--c-accent); box-shadow: inset 0 0 0 1px var(--c-accent), 0 0 12px var(--c-accent-glow); }
+.nohello__meter i.is-lit { background: linear-gradient(90deg, var(--film-1), var(--film-2)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-accent) 60%, transparent), 0 0 12px var(--c-accent-glow); }
 .nohello__meter i:nth-child(2) { transition-delay: 30ms; }
 .nohello__meter i:nth-child(3) { transition-delay: 60ms; }
 .nohello__meter i:nth-child(4) { transition-delay: 90ms; }
@@ -325,8 +344,7 @@
 .composer__send:hover svg { transform: translateX(3px); }
 .composer[data-verdict="fail"] .composer__send { filter: saturate(0.75); }
 .composer.is-sending .composer__send { cursor: progress; }
-.composer.is-sending .composer__send svg { animation: sendPulse 900ms var(--ease-in-out) infinite alternate; }
-@keyframes sendPulse { to { transform: translateX(6px); opacity: 0.4; } }
+.composer.is-sending .composer__sheet { opacity: 0.85; transition: opacity 400ms; }
 .composer__privacy { flex: 1 1 16rem; font-size: var(--fs-meta); color: var(--c-muted); }
 
 /* ── Routes: honest "not sent" + working alternatives ─────────────────────── */

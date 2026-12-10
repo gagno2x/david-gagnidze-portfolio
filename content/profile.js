@@ -12,7 +12,7 @@ export default {
   school: 'Grade 12, St. George International School',
 
   hero: {
-    headline: 'Curiosity, turned into projects.',
+    headline: 'Curiosity, *turned into* projects.', // *…* = the italic phrase
     // Other headlines you can swap in:
     // "Roblox builder. Volleyball coach. Grade 12."
     // "Rust, snow and Y2K outfits."

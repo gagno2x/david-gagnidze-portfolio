@@ -17,7 +17,6 @@
   transition: background-color var(--dur-2) var(--ease-std), color var(--dur-2) var(--ease-std),
     border-color var(--dur-2) var(--ease-std), transform var(--dur-2) var(--ease-out);
 }
-.button[disabled] { opacity: 0.6; cursor: progress; }
 
 .arrow { display: inline-block; margin-left: 0.35em; transition: transform var(--dur-2) var(--ease-out); }
 a:hover > .arrow { transform: translateX(3px); }
@@ -36,16 +35,15 @@ a:hover > .arrow--back { transform: translateX(-3px); }
   white-space: nowrap;
 }
 .tag--status { color: var(--c-text); border-color: var(--c-line-strong); font-weight: var(--fw-ui); }
-.button__icon { transition: transform 300ms var(--spring); }
-.button:hover .button__icon { transform: translateX(3px); }
-.tag--live { color: var(--c-accent); border-color: rgb(240 180 94 / 0.45); }
+.button__icon { transition: transform 420ms var(--ease-silk); }
+.tag--live { color: var(--c-accent); border-color: color-mix(in srgb, var(--c-accent) 45%, transparent); }
 
 /* Window glyph */
 .glyph { flex: none; overflow: visible; }
 .glyph rect { fill: var(--c-window); stroke: var(--c-line-strong); stroke-width: 1; }
 .glyph line { stroke: var(--c-building); stroke-width: 1; }
-.glyph--lit rect { fill: var(--c-accent); stroke: #F7C985; }
-.glyph--lit line { stroke: #B9843E; }
+.glyph--lit rect { fill: var(--c-accent); stroke: color-mix(in srgb, var(--c-accent) 70%, white); }
+.glyph--lit line { stroke: color-mix(in srgb, var(--c-accent) 60%, black); }
 .glyph--half .glyph__fill { fill: var(--c-accent); stroke: none; opacity: 0.85; }
 
 /* Honest skill levels */
@@ -66,7 +64,7 @@ a:hover > .arrow--back { transform: translateX(-3px); }
   background: var(--c-window);
 }
 .level--use-regularly { color: var(--c-text); }
-.level--use-regularly::before { background: var(--c-accent); border-color: #F7C985; }
+.level--use-regularly::before { background: var(--c-accent); border-color: color-mix(in srgb, var(--c-accent) 70%, white); }
 .level--basic-knowledge::before { background: linear-gradient(to top, var(--c-accent) 50%, var(--c-window) 50%); }
 .level--currently-learning::before { background: linear-gradient(to top, var(--c-accent) 25%, var(--c-window) 25%); }
 

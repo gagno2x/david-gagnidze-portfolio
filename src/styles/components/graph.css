@@ -111,14 +111,14 @@
   transition: background-color var(--dur-2) var(--ease-std), box-shadow var(--dur-2) var(--ease-std);
 }
 .kgraph__reset:hover { background: color-mix(in srgb, var(--c-surface) 78%, var(--c-holo) 22%); }
-.kgraph__reset:focus-visible { outline: 2px solid var(--c-focus, var(--c-accent, #F2B661)); outline-offset: 2px; }
+.kgraph__reset:focus-visible { outline: 2px solid var(--c-focus, var(--c-accent)); outline-offset: 2px; }
 .kgraph__reset[hidden] { display: none; }
 
 .kgraph__caption {
   display: grid;
   gap: var(--s-2);
   padding: var(--s-4) var(--s-5) var(--s-3);
-  border-top: 1px solid color-mix(in srgb, var(--c-holo, #A9D6DF) 10%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--c-holo) 10%, transparent);
   font-size: var(--fs-meta);
   color: var(--c-muted);
   transform: translateZ(10px);
@@ -138,10 +138,12 @@
 }
 .kgraph__legend li { display: inline-flex; align-items: center; gap: var(--s-2); }
 .kgraph__key { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-.kgraph__key--skill   { background: var(--c-holo); box-shadow: 0 0 8px color-mix(in srgb, var(--c-holo, #A9D6DF) 50%, transparent); }
-.kgraph__key--project { background: var(--c-accent); box-shadow: 0 0 8px color-mix(in srgb, var(--c-accent, #F2B661) 50%, transparent); }
+.kgraph__key--skill   { background: var(--c-holo); box-shadow: 0 0 8px color-mix(in srgb, var(--c-holo) 50%, transparent); }
+.kgraph__key--project { width: 10px; height: 10px; border-radius: 2px; rotate: 45deg; scale: 0.92; background: linear-gradient(135deg, color-mix(in srgb, var(--c-accent) 55%, var(--c-text)), var(--c-accent)); box-shadow: 0 0 8px color-mix(in srgb, var(--c-accent) 50%, transparent); }
+.kgraph__key--area    { width: 12px; height: 11px; border-radius: 0; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); background: radial-gradient(circle, var(--c-blue) 0 2.2px, color-mix(in srgb, var(--c-blue) 30%, transparent) 2.6px); }
 .kgraph__key--group   { box-shadow: inset 0 0 0 1.5px var(--c-holo); }
-.kgraph__key--course  { background: radial-gradient(circle, var(--c-holo) 0 2px, transparent 2.5px); box-shadow: inset 0 0 0 1.25px var(--c-holo); }
+.kgraph__key--course  { box-shadow: inset 0 0 0 1.25px var(--c-holo); background: no-repeat center / 7px 7px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M1.3 4.1 3.2 6 6.8 2' fill='none' stroke='%23B4C6DC' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+:root[data-theme="light"] .kgraph__key--course { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M1.3 4.1 3.2 6 6.8 2' fill='none' stroke='%233C5675' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .kgraph__key--interest { width: 6px; height: 6px; margin: 2px; background: var(--c-faint); }
 .kgraph__key--part    { width: 6px; height: 6px; margin: 2px; background: color-mix(in srgb, var(--c-holo) 85%, var(--c-text)); }
 /* Branch key: a dashed ring with a "+" (closed branch; it turns solid with "−" when open). */
@@ -276,7 +278,7 @@
   font: var(--fs-data) / 1.4 var(--font-data);
 }
 .kgraph__list summary:hover { color: var(--c-text); }
-.kgraph__list summary:focus-visible { outline: 2px solid var(--c-focus, var(--c-accent, #F2B661)); outline-offset: 2px; border-radius: var(--r-1); }
+.kgraph__list summary:focus-visible { outline: 2px solid var(--c-focus, var(--c-accent)); outline-offset: 2px; border-radius: var(--r-1); }
 .kgraph__list ul { display: grid; gap: var(--s-2); margin: var(--s-2) 0 0; padding-left: var(--s-5); }
 .kgraph__list strong, .kgraph__list a { color: var(--c-text); font-weight: var(--fw-ui); }
 .kgraph__list a { text-underline-offset: 3px; }
@@ -390,6 +392,145 @@
 }
 
 /* At rest the plate is flat and nothing is lifted in 3D, so every label renders sharp. */
-.kgraph.is-flat .kgraph__body, .kgraph.is-flat :is(.kgraph__frame, .kgraph__hint, .kgraph__reset, .kgraph__caption, .kgraph__list, .kgraph__enter) { transform: none; }
+.kgraph.is-flat .kgraph__body, .kgraph.is-flat :is(.kgraph__frame, .kgraph__hint, .kgraph__reset, .kgraph__caption, .kgraph__list, .kgraph__enter, .kgraph__bar) { transform: none; }
 .kgraph.is-flat .kgraph__card { --card-z: 0px; }
 .kgraph.is-flat .kgraph__body { transform-style: flat; }
+
+
+/* ═══ v2: knowledge network toolbar, search, filters, panel, phone sheet ═══════════════════════ */
+.kgraph__bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3);
+  padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4);
+  border-bottom: 1px solid color-mix(in srgb, var(--c-holo) 12%, transparent);
+  position: relative; z-index: 4;
+  transform: translateZ(70px);   /* above the floating panel while the plate tilts, so search results stay on top */
+}
+.kgraph__bar[hidden] { display: none; }
+.kgraph__search { position: relative; flex: 1 1 15rem; max-width: 22rem; display: flex; align-items: center; }
+.kgraph__search > svg { position: absolute; left: 12px; color: var(--c-faint); pointer-events: none; transition: color var(--dur-2); }
+.kgraph__search:focus-within > svg { color: var(--c-accent); }
+.kgraph__q {
+  width: 100%; min-height: 40px; padding: 0 var(--s-3) 0 36px;
+  border: 0; border-radius: 999px;
+  font: var(--fw-body) var(--fs-meta) / 1 var(--font-sans); color: var(--c-text);
+  background: var(--mat-glass, color-mix(in srgb, var(--c-surface) 90%, transparent)), var(--c-surface);
+  box-shadow: var(--mat-glass-edge, inset 0 0 0 1px var(--c-line));
+  transition: box-shadow var(--dur-2) var(--ease-std);
+}
+.kgraph__q::placeholder { color: var(--c-faint); }
+.kgraph__q::-webkit-search-cancel-button { filter: grayscale(1); opacity: 0.6; }
+.kgraph__q:focus { outline: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-accent) 65%, transparent), 0 0 0 4px var(--c-accent-soft); }
+.kgraph__results {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 6;
+  margin: 0; padding: 6px; list-style: none;
+  border-radius: var(--r-3);
+  background: var(--c-surface-2);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-holo) 18%, transparent), 0 24px 44px -18px rgb(0 0 0 / 0.6);
+  animation: kgraph-drop 220ms var(--ease-silk, var(--ease-out));
+}
+.kgraph__results[hidden] { display: none; }
+@keyframes kgraph-drop { from { opacity: 0; translate: 0 -4px; } }
+.kgraph__result {
+  display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: var(--s-2);
+  min-height: 40px; padding: 0 var(--s-3); border-radius: var(--r-2);
+  color: var(--c-text); font-size: var(--fs-meta); cursor: pointer;
+}
+.kgraph__result[aria-selected="true"] { background: color-mix(in srgb, var(--c-accent) 12%, transparent); box-shadow: inset 2px 0 0 var(--c-accent); }
+.kgraph__result-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kgraph__result-kind { font: var(--fs-data) / 1 var(--font-data); color: var(--c-faint); }
+.kgraph__result--empty { display: block; color: var(--c-faint); cursor: default; padding-top: 10px; }
+
+.kgraph__filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.kgraph__filter {
+  display: inline-flex; align-items: center; gap: 7px;
+  min-height: 36px; padding: 0 12px 0 10px;
+  border: 0; border-radius: 999px; cursor: pointer;
+  font: var(--fw-ui) var(--fs-data) / 1 var(--font-sans); letter-spacing: 0.01em;
+  color: var(--c-muted); background: transparent;
+  box-shadow: inset 0 0 0 1px var(--c-line);
+  transition: color var(--dur-2), box-shadow var(--dur-2), background-color var(--dur-2), opacity var(--dur-2);
+}
+.kgraph__filter[aria-pressed="true"] { color: var(--c-text); background: color-mix(in srgb, var(--c-holo) 8%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-holo) 30%, transparent); }
+.kgraph__filter[aria-pressed="false"] { opacity: 0.6; }
+.kgraph__filter[aria-pressed="false"] .kgraph__key { filter: grayscale(1); opacity: 0.45; }
+.kgraph__filter:hover { color: var(--c-text); }
+.kgraph__filter:focus-visible, .kgraph__zoom button:focus-visible, .kgraph__card-chip:focus-visible, .kgraph__card-open:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+
+.kgraph__zoom { display: inline-flex; margin-left: auto; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--c-line); }
+.kgraph__zoom button {
+  display: grid; place-items: center; width: 40px; height: 36px; padding: 0;
+  border: 0; background: transparent; color: var(--c-muted); cursor: pointer; border-radius: 999px;
+  transition: color var(--dur-2), background-color var(--dur-2);
+}
+.kgraph__zoom button:hover { color: var(--c-text); background: color-mix(in srgb, var(--c-holo) 10%, transparent); }
+.kgraph .kgraph__zoom button, .kgraph .kgraph__filter { position: relative; }
+
+/* Panel: stone with a glass edge; chips walk the graph */
+.kgraph__card {
+  width: min(320px, calc(100% - 2 * var(--s-3)));
+  background: var(--mat-glass), var(--c-surface-2);
+  box-shadow: var(--mat-glass-edge), 0 30px 60px -26px rgb(0 0 0 / 0.7);
+}
+.kgraph__card[data-kind="area"] .kgraph__card-kind { color: var(--c-blue); }
+.kgraph__card[data-kind="project"] .kgraph__card-kind { color: var(--c-accent); }
+.kgraph__card-chip {
+  border: 0; cursor: pointer; min-height: 30px; padding: 0 10px; border-radius: 999px;
+  font: inherit; font-size: var(--fs-meta);
+  color: var(--c-text); background: color-mix(in srgb, var(--c-holo) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-holo) 16%, transparent);
+  transition: background-color var(--dur-2), box-shadow var(--dur-2), translate var(--dur-2) var(--ease-out);
+}
+.kgraph__card-chip:hover { background: color-mix(in srgb, var(--c-holo) 16%, transparent); translate: 0 -1px; }
+.kgraph__card-chip--area { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-blue) 40%, transparent); background: color-mix(in srgb, var(--c-blue) 10%, transparent); }
+.kgraph__card-chip--project { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-accent) 45%, transparent); }
+.kgraph__card-link { color: var(--c-link, var(--c-accent)); }
+.kgraph__card-link::after { content: none; }
+.kgraph__card-link + .kgraph__card-link::before { content: "·"; margin: 0 0.5em 0 0.1em; color: var(--c-faint); }
+.kgraph__card-open {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  margin-top: var(--s-2); min-height: 44px; padding: 0 var(--s-4);
+  border-radius: 999px; text-decoration: none;
+  font-weight: var(--fw-ui); color: var(--c-accent-ink);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c-accent) 80%, white), var(--c-accent));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 10px 24px -12px color-mix(in srgb, var(--c-accent) 70%, transparent);
+  transition: translate var(--dur-2) var(--ease-out), box-shadow var(--dur-2);
+}
+.kgraph__card-open svg { transition: translate var(--dur-2) var(--ease-out); }
+.kgraph__card-open:hover { translate: 0 -1px; }
+.kgraph__card-open:hover svg { translate: 3px 0; }
+.kgraph__card-grip { display: none; }
+
+/* Phones: the panel is a bottom sheet over the graph */
+.kgraph__card[data-docked="1"] {
+  top: auto; left: 8px; right: 8px; bottom: 8px; width: auto;
+  max-height: 58%; overflow: auto; overscroll-behavior: contain;
+  padding-top: var(--s-4);
+  border-radius: 18px;
+  transform: none !important;
+}
+.kgraph__card[data-docked="1"] .kgraph__card-grip {
+  display: block; position: absolute; top: 7px; left: 50%; width: 36px; height: 4px; margin-left: -18px;
+  border-radius: 999px; background: color-mix(in srgb, var(--c-holo) 35%, transparent);
+}
+.kgraph__card[data-docked="1"], .kgraph__card[data-docked="1"][data-side] { translate: 0 24px; }
+.kgraph__card.is-open[data-docked="1"] { translate: 0 0; transition: opacity var(--dur-2) var(--ease-std), translate 420ms var(--ease-silk, var(--ease-out)); }
+.kgraph__card[data-docked="1"] .kgraph__card-chip { min-height: 36px; }
+
+@media (max-width: 759px) {
+  .kgraph__bar { padding: var(--s-3); gap: var(--s-2); }
+  .kgraph__search { flex: 1 1 100%; max-width: none; }
+  .kgraph__q { min-height: 44px; }
+  .kgraph__filters { flex: 1 1 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: 2px; -webkit-mask: linear-gradient(90deg, #000 85%, transparent); mask: linear-gradient(90deg, #000 85%, transparent); }
+  .kgraph__filters::-webkit-scrollbar { display: none; }
+  .kgraph__filter { min-height: 40px; flex: none; }
+  .kgraph__zoom button { width: 44px; height: 40px; }
+}
+.kgraph.is-expanded .kgraph__bar { flex: none; }
+@media (prefers-reduced-motion: reduce) { .kgraph__results { animation: none; } }
+
+/* The hint sits a little in from the corner marks; on phones it steps aside while the sheet is open. */
+.kgraph__hint { left: calc(var(--s-4) + 10px); }
+@media (max-width: 759px) {
+  .kgraph__hint { transition: opacity var(--dur-2); }
+  .kgraph:has(.kgraph__card.is-open[data-docked="1"]) .kgraph__hint { opacity: 0; }
+}

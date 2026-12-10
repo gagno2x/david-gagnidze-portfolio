@@ -11,18 +11,22 @@ const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 const easeBack = (t) => { const c = 1.4; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
 
 // Visual size per node (world units ≈ CSS px at zoom 1).
-const RADIUS = { centre: 9, group: 9, project: 7, course: 4.6, interest: 2.8, part: 2.6 };
+const RADIUS = { centre: 9, group: 9, project: 7.5, course: 5, interest: 2.6, part: 2.6, area: 7.5 };
 const SKILL_R = [0, 3.4, 4.2, 5.2, 6.6]; // by tier: Explored → Use regularly
 // Spring length: parent → child by the child's kind, other links by kind pair.
 const CHILD_DIST = { group: 105, skill: 66, part: 46, interest: 50 };
 const DIST = {
   'skill-project': 125, 'skill-course': 70, 'skill-skill': 82, 'skill-part': 96, 'interest-project': 150,
   'centre-project': 170, 'centre-course': 170, 'group-project': 175, 'group-course': 130,
+  'skill-area': 92, 'part-area': 78, 'area-area': 96, 'area-project': 112, 'centre-area': 170, 'area-interest': 150,
 };
 // When labels show at rest: lower = earlier (by zoom).
-const LABEL_AT = { centre: 0, group: 0, project: 0, course: 0.25, skill: 0, interest: 0.3, part: 0.25 };
+const LABEL_AT = { centre: 0, group: 0, project: 0, course: 0.25, skill: 0, interest: 0.3, part: 0.25, area: 0 };
 // Kind order for edge-type keys ("group-skill", not "skill-group").
-const ORDER = { centre: 0, group: 1, skill: 2, part: 3, interest: 4, project: 5, course: 6 };
+const ORDER = { centre: 0, group: 1, skill: 2, part: 3, area: 4, interest: 5, project: 6, course: 7 };
+// Position along a knowledge chain (tool → area → next area → project); used to trace a whole path.
+const RANK = { part: 0, course: 0, interest: 0, skill: 0.5, project: 3 };
+const FILTER_OF = { skill: 'skill', part: 'skill', area: 'area', project: 'project', course: 'course', interest: 'interest' };
 
 function parseColour(ctx, value, fallback) {
   ctx.fillStyle = '#000';
@@ -85,10 +89,12 @@ export function mountGraph(el) {
   const branches = nodes.filter((n) => n.branch);
 
   // Which nodes should be on screen: every ancestor open.
+  const filters = { skill: true, area: true, project: true, course: true, interest: true };
+  const passes = (n) => n.hub ? filters.interest : !FILTER_OF[n.kind] || filters[FILTER_OF[n.kind]];
   function computeOn() {
     for (const n of nodes) {
-      let on = true;
-      for (let p = n.up; p; p = p.up) if (p.branch && !p.open) { on = false; break; }
+      let on = passes(n);
+      for (let p = n.up; on && p; p = p.up) if ((p.branch && !p.open) || !passes(p)) { on = false; break; }
       n.on = on;
     }
   }
@@ -101,7 +107,7 @@ export function mountGraph(el) {
   const edges = new Map();
   function rep(n) {
     if (present(n)) return n;
-    if (n.kind === 'part') return null;
+    if (n.kind === 'part' || !passes(n)) return null;
     let p = n.up;
     while (p && !present(p)) p = p.up;
     return p && p.kind !== 'centre' ? p : null;
@@ -131,6 +137,37 @@ export function mountGraph(el) {
     }
   }
   rebuildEdges();
+
+  // The whole path through a node: upwards (tool → area → next area → project) and downwards, along the
+  // original links (so a folded branch still counts), skipping the centre and the group rings.
+  const rankOf = (n) => (n.kind === 'area' ? n.rank || 1 : RANK[n.kind]);
+  const chainCache = new Map();
+  function chainOf(n) {
+    if (!n) return null;
+    if (chainCache.has(n)) return chainCache.get(n);
+    const set = new Set([n]);
+    const r0 = rankOf(n);
+    if (r0 === undefined) { for (const m of n.base) set.add(m); chainCache.set(n, set); return set; }
+    const walk = (m, dir) => {
+      for (const x of m.base) {
+        const rx = rankOf(x);
+        if (rx === undefined || set.has(x)) continue;
+        if (dir > 0 ? rx > rankOf(m) : rx < rankOf(m)) { set.add(x); walk(x, dir); }
+      }
+    };
+    walk(n, 1); walk(n, -1);
+    for (const x of n.base) if (rankOf(x) !== undefined) set.add(x); // direct neighbours always count
+    // Honest ends: from a tool (or its sub-skill, or a course that taught it) light up only the projects
+    // that tool was really used in — an area like Programming may lead on to Game scripting, but Python
+    // was not used in GAGNEX.
+    if (r0 < 1) {
+      const tools = n.kind === 'skill' ? [n] : n.kind === 'part' ? [n.up] : [...n.base].filter((m) => m.kind === 'skill');
+      const used = new Set(tools.flatMap((t) => (t?.usedIn || [])));
+      if (n.kind !== 'interest') for (const x of [...set]) if (x.kind === 'project' && !used.has(x.id) && !n.base.has(x)) set.delete(x);
+    }
+    chainCache.set(n, set);
+    return set;
+  }
 
   // First layout: groups on a ring, their skills around them, everything else further out.
   const rand = rng(7);
@@ -240,6 +277,7 @@ export function mountGraph(el) {
       bg: get('--c-bg', '#0A0E16'), text: get('--c-text', '#EEE8DC'), muted: get('--c-muted', '#ABB4C2'),
       faint: get('--c-faint', '#8A94A5'), holo: get('--c-holo', '#A9D6DF'), accent: get('--c-accent', '#F2B661'),
       line: get('--c-line', '#222D40'), surface: get('--c-surface', '#111826'),
+      blue: get('--c-blue', '#7C9CFF'), silver: get('--c-silver', '#C9D1DC'),
     };
     light = luminance(C.bg) > 0.5;
     font = cs.getPropertyValue('--font-sans').trim() || font;
@@ -334,57 +372,83 @@ export function mountGraph(el) {
   const cardEl = (sel) => card?.querySelector(sel);
   let cardTimer = 0;
   function openCard(n) {
-    if (!card || !n) return;
+    if (!card || !n || n.kind === 'centre' || n.kind === 'group') return;
     carded = n;
     const kind = strings.kinds?.[n.kind] || n.kind;
     const meta = n.kind === 'part' ? `${kind} · ${strings.partOf} ${n.of || n.up?.label || ''}` : `${kind}${n.levelLabel ? ` · ${n.levelLabel}` : ''}`;
     cardEl('[data-kgraph-card-kind]').textContent = meta;
+    card.dataset.kind = n.kind;
     cardEl('[data-kgraph-card-title]').textContent = n.full || n.label;
     const note = cardEl('[data-kgraph-card-note]');
     note.textContent = n.note || '';
     note.hidden = !n.note;
     const box = cardEl('[data-kgraph-card-links]');
     box.textContent = '';
-    const src = n; // only this dot's own links: a sub-skill never borrows its parent's projects
-    const projects = [...src.base].filter((m) => m.kind === 'project');
-    const courses = [...src.base].filter((m) => m.kind === 'course');
     const row = (label, items, make) => {
       if (!items.length) return;
-      const p = document.createElement('p');
+      const p = document.createElement('div');
       p.className = 'kgraph__card-row';
       const head = document.createElement('span');
       head.className = 'kgraph__card-label';
       head.textContent = label;
-      p.append(head);
       const list = document.createElement('span');
       list.className = 'kgraph__card-items';
       items.forEach((m) => list.append(make(m)));
-      p.append(list);
+      p.append(head, list);
       box.append(p);
     };
-    const parts = n.kind === 'skill' ? n.children.filter((m) => m.kind === 'part') : [];
-    row(strings.includes || 'Includes', parts, (m) => { const s = document.createElement('span'); s.className = 'kgraph__card-chip'; s.textContent = m.label; return s; });
-    row(strings.usedIn || 'Used in', projects, (m) => { const a = document.createElement('a'); a.href = m.href; a.className = 'kgraph__card-link'; a.textContent = m.label; return a; });
-    row(strings.learnedIn || 'Learned in', courses, (m) => { const s = document.createElement('span'); s.className = 'kgraph__card-chip'; s.textContent = m.full || m.label; return s; });
-    if (!projects.length) {
-      const p = document.createElement('p');
-      p.className = 'kgraph__card-empty';
-      p.textContent = strings.noProjects || '';
-      box.append(p);
+    // A chip that walks the graph: selecting it moves the camera and the panel to that node.
+    const chip = (m) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = `kgraph__card-chip kgraph__card-chip--${m.kind}`;
+      b.textContent = m.full && m.kind === 'course' ? m.label : m.label;
+      b.addEventListener('click', () => selectNode(m, { fromCard: true }));
+      return b;
+    };
+    const link = (m) => { const a = document.createElement('a'); a.href = m.href; a.className = 'kgraph__card-link'; a.textContent = m.label; return a; };
+    const of = (kind) => [...n.base].filter((m) => m.kind === kind);
+    const projectsOf = (x) => {
+      // Everything this node reaches along its chain, ending in projects.
+      const ch = chainOf(x);
+      return nodes.filter((m) => m.kind === 'project' && ch.has(m));
+    };
+    if (n.kind === 'skill') {
+      row(strings.includes, n.children.filter((m) => m.kind === 'part'), chip);
+      row(strings.areas, of('area'), chip);
+      const used = (n.usedIn || []).map((id) => byId.get(id)).filter(Boolean);
+      row(strings.usedIn, used, link);
+      row(strings.learnedIn, of('course'), chip);
+      if (!used.length) { const p = document.createElement('p'); p.className = 'kgraph__card-empty'; p.textContent = strings.noProjects || ''; box.append(p); }
+    } else if (n.kind === 'part') {
+      row(strings.areas, of('area'), chip);
+      const rel = of('skill').filter((m) => m !== n.up);
+      row(strings.related, [n.up, ...rel].filter(Boolean), chip);
+    } else if (n.kind === 'area') {
+      row(strings.tools, of('skill'), chip);
+      row(strings.includes, of('part'), chip);
+      row(strings.leadsTo, of('area').filter((m) => (m.rank || 1) > (n.rank || 1)), chip);
+      row(strings.partOf, of('area').filter((m) => (m.rank || 1) < (n.rank || 1)), chip);
+      const used = projectsOf(n);
+      row(strings.usedIn, used, link);
+      if (!used.length) { const p = document.createElement('p'); p.className = 'kgraph__card-empty'; p.textContent = strings.noProjects || ''; box.append(p); }
+    } else if (n.kind === 'project') {
+      row(strings.areas, of('area'), chip);
+      row(strings.tools, nodes.filter((m) => m.kind === 'skill' && chainOf(n).has(m)), chip);
+      row(strings.related, of('interest'), chip);
+      const a = document.createElement('a');
+      a.href = n.href; a.className = 'kgraph__card-open';
+      a.innerHTML = `<span></span><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 8h8.5M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      a.firstChild.textContent = strings.openCase || 'Open';
+      box.append(a);
+    } else if (n.kind === 'course') {
+      row(strings.tools, of('skill'), chip);
+    } else if (n.kind === 'interest') {
+      row(strings.usedIn, of('project'), link);
     }
     clearTimeout(cardTimer);
     card.hidden = false;
     card.dataset.side = '';
     placeCard(true);
-    if (card.dataset.docked === '1') {
-      // Docked at the bottom on phones: lift the graph so the dot stays visible above the card.
-      const [, y] = toScreen(n);
-      const room = H - cardSize[1] - 24;
-      if (y > room - 20) {
-        goal.y -= y - room / 2; autoFit = false; showReset();
-        if (reduce.matches) Object.assign(view, goal);
-      }
-    }
     requestAnimationFrame(() => { card.classList.add('is-open'); wake(); });
     wake();
   }
@@ -403,9 +467,9 @@ export function mountGraph(el) {
     if (!card || !carded) { cardBox = null; return; }
     if (measure || !cardSize[0]) cardSize = [card.offsetWidth, card.offsetHeight];
     if (W < 600) {
-      // Phones: docked along the bottom edge of the canvas (above the hint line).
+      // Phones: a bottom sheet over the lower part of the graph (positioned by CSS).
       card.dataset.docked = '1'; cardBox = null;
-      card.style.transform = `translate(12px, ${Math.round(Math.max(12, H - cardSize[1] - 12))}px) translateZ(var(--card-z, 0px))`;
+      card.style.transform = '';
       return;
     }
     card.dataset.docked = '';
@@ -415,7 +479,7 @@ export function mountGraph(el) {
     const side = card.dataset.side || (x < W / 2 ? 'right' : 'left');
     card.dataset.side = side;
     const left = side === 'right' ? W - cw - m : m;
-    const top = enterBtn && !enterBtn.hidden ? 64 : m; // below the full-screen button
+    const top = enterBtn && !enterBtn.hidden ? 60 : m; // below the full-screen button
     cardBox = [left, top, cw, ch];
     card.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px) translateZ(var(--card-z, 0px))`;
   }
@@ -423,6 +487,135 @@ export function mountGraph(el) {
   card?.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeCard(true); }
   });
+
+  /* ── Selection: open the way to a node, trace it, and ease the camera to it ── */
+  function reveal(n) {
+    let changed = false;
+    const k = FILTER_OF[n.kind];
+    if (k && !filters[k]) { filters[k] = true; syncFilters(); changed = true; }
+    if (n.kind === 'interest' && !filters.interest) { filters.interest = true; syncFilters(); changed = true; }
+    for (let p = n.up; p; p = p.up) if (p.branch && !p.open) { p.open = true; changed = true; }
+    if (changed) {
+      computeOn();
+      for (const m of nodes) if (m.on && m.vis < 0.05 && m.up) { m.x = m.up.x + (rand() - 0.5) * 30; m.y = m.up.y + (rand() - 0.5) * 30; }
+      rebuildEdges(); heat(0.5);
+      if (reduce.matches) { for (const m of nodes) m.vis = m.on ? 1 : 0; rebuildEdges(); settle(); }
+    }
+  }
+  function focusOn(n) {
+    // Frame the whole traced path in the part of the stage the panel leaves free.
+    const ch = [...(chainOf(n) || [n])].filter((m) => m.on);
+    let x0 = n.x, x1 = n.x, y0 = n.y, y1 = n.y;
+    for (const m of ch) { x0 = Math.min(x0, m.x); x1 = Math.max(x1, m.x); y0 = Math.min(y0, m.y); y1 = Math.max(y1, m.y); }
+    const docked = W < 600 && carded;
+    const side = W >= 600 && carded ? cardSize[0] + 32 : 0;
+    const freeW = W - side - 80, freeH = (docked ? H - Math.min(H * 0.58, cardSize[1]) - 16 : H) - (W < 760 ? 70 : 120);
+    const k = clamp(Math.min(freeW / ((x1 - x0) || 1), freeH / ((y1 - y0) || 1)), 0.55, W < 600 ? 1.15 : 1.3);
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const shiftX = side ? (card?.dataset.side === 'left' ? side / 2 : -side / 2) : 0;
+    const shiftY = docked ? -(H - freeH - 70) / 2 + 10 : -10;
+    goal.k = k; goal.x = -cx * k + shiftX; goal.y = -cy * k + shiftY;
+    autoFit = false; showReset();
+    if (reduce.matches) Object.assign(view, goal);
+    wake();
+  }
+  function selectNode(n, opts = {}) {
+    if (!n) return;
+    reveal(n);
+    selected = n; hover = null;
+    if (n.kind === 'centre' || n.kind === 'group') closeCard(false); else openCard(n);
+    announce(n);
+    // Wait a frame for a freshly opened branch to place its children, then glide there.
+    requestAnimationFrame(() => { placeCard(true); focusOn(n); });
+    if (opts.fromCard) card?.querySelector('[data-kgraph-close]')?.focus({ preventScroll: true });
+    wake();
+  }
+
+  /* ── Filters, zoom buttons, search ───────────────────────── */
+  const bar = el.querySelector('[data-kgraph-bar]');
+  const filterBtns = [...el.querySelectorAll('[data-kgraph-filter]')];
+  function syncFilters() { filterBtns.forEach((b) => b.setAttribute('aria-pressed', String(filters[b.dataset.kgraphFilter] !== false))); }
+  filterBtns.forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.kgraphFilter;
+    filters[k] = !filters[k];
+    syncFilters();
+    computeOn();
+    if (selected && !selected.on) { selected = null; closeCard(false); }
+    if (hover && !hover.on) hover = null;
+    for (const m of nodes) if (m.on && m.vis < 0.05) { const a = [...m.base].find((x) => x.on) || m.up || nodes[0]; m.x = a.x + (rand() - 0.5) * 40; m.y = a.y + (rand() - 0.5) * 40; }
+    rebuildEdges(); chainCache.clear();
+    if (reduce.matches) { for (const m of nodes) m.vis = m.on ? 1 : 0; rebuildEdges(); settle(); }
+    else heat(0.45);
+    if (autoFit) fit(reduce.matches);
+    wake();
+  }));
+  el.querySelectorAll('[data-kgraph-zoom]').forEach((b) => b.addEventListener('click', () => {
+    zoomAt(W / 2, H / 2, goal.k * (b.dataset.kgraphZoom === 'in' ? 1.3 : 1 / 1.3));
+  }));
+  const q = el.querySelector('[data-kgraph-q]');
+  const results = el.querySelector('[data-kgraph-results]');
+  let hits = [], active = -1;
+  const fold = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  function search(text) {
+    const t = fold(text).trim();
+    if (!t) return [];
+    const scored = [];
+    for (const n of nodes) {
+      if (n.kind === 'centre') continue;
+      const a = fold(n.label), b = fold(n.full);
+      const s = a.startsWith(t) ? 0 : b.startsWith(t) ? 1 : a.includes(t) ? 2 : b.includes(t) ? 3 : a.split(/[\s,/·|-]+/).some((w) => w.startsWith(t)) ? 2.5 : -1;
+      if (s >= 0) scored.push([s + (n.kind === 'part' || n.kind === 'interest' ? 0.4 : 0), n]);
+    }
+    return scored.sort((x, y) => x[0] - y[0]).slice(0, 7).map(([, n]) => n);
+  }
+  function renderResults() {
+    results.textContent = '';
+    const open = q.value.trim().length > 0;
+    if (hits.length) hits.forEach((n, i) => {
+      const li = document.createElement('li');
+      li.id = `kgraph-r${i}`; li.setAttribute('role', 'option'); li.className = 'kgraph__result';
+      li.setAttribute('aria-selected', String(i === active));
+      const sw = document.createElement('span'); sw.className = `kgraph__key kgraph__key--${n.kind}`; sw.setAttribute('aria-hidden', 'true');
+      const lab = document.createElement('span'); lab.className = 'kgraph__result-label'; lab.textContent = n.kind === 'course' || n.kind === 'area' ? n.label : n.full || n.label;
+      const kd = document.createElement('span'); kd.className = 'kgraph__result-kind'; kd.textContent = strings.kinds?.[n.kind] || n.kind;
+      li.append(sw, lab, kd);
+      li.addEventListener('pointerdown', (e) => { e.preventDefault(); choose(n); });
+      results.append(li);
+    });
+    else if (open) {
+      const li = document.createElement('li'); li.className = 'kgraph__result kgraph__result--empty'; li.textContent = strings.noResults || '—';
+      results.append(li);
+    }
+    results.hidden = !open;
+    q.setAttribute('aria-expanded', String(open && hits.length > 0));
+    if (active >= 0) q.setAttribute('aria-activedescendant', `kgraph-r${active}`); else q.removeAttribute('aria-activedescendant');
+    // Preview: hovering the top result traces it on the graph.
+    hover = hits[active >= 0 ? active : 0] && hits[active >= 0 ? active : 0].on ? hits[active >= 0 ? active : 0] : null;
+    wake();
+  }
+  function choose(n) {
+    q.value = ''; hits = []; active = -1; renderResults(); hover = null;
+    selectNode(n);
+  }
+  if (q && results) {
+    q.addEventListener('input', () => { hits = search(q.value); active = hits.length ? 0 : -1; renderResults(); });
+    q.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (!hits.length) return;
+        e.preventDefault();
+        active = (active + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length;
+        renderResults();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (hits[active >= 0 ? active : 0]) choose(hits[active >= 0 ? active : 0]);
+      } else if (e.key === 'Escape' && q.value) {
+        e.preventDefault(); e.stopPropagation(); q.value = ''; hits = []; active = -1; renderResults();
+      }
+    });
+    q.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== q) { results.hidden = true; q.setAttribute('aria-expanded', 'false'); hover = null; wake(); } }, 120));
+    q.addEventListener('focus', () => { if (q.value) { hits = search(q.value); renderResults(); } });
+  }
+  if (bar) bar.hidden = false;
 
   /* ── Pointer ─────────────────────────────────────────────── */
   canvas.addEventListener('pointerdown', (e) => {
@@ -477,22 +670,17 @@ export function mountGraph(el) {
   });
 
   function clickNode(n, touch) {
-    // Projects open their page (on touch: first tap traces, second opens).
-    if (n.href) {
-      if (!touch || selected === n) { location.href = n.href; return; }
-      selected = n; announce(n); closeCard(false); return;
-    }
+    // Second click on a project (or its panel's link) opens the case study.
+    if (n.href && selected === n && carded === n) { location.href = n.href; return; }
     if (n.branch) toggle(n);
-    if (n.kind === 'skill' || n.kind === 'part') {
-      if (carded === n && !n.branch) { closeCard(false); selected = null; }
-      else { selected = n; openCard(n); announce(n); }
-    } else if (n.branch) {
-      selected = n; closeCard(false);
-    } else {
-      selected = selected === n ? null : n;
-      closeCard(false);
+    if (n.kind === 'centre' || n.kind === 'group') {
+      selected = selected === n ? null : n; closeCard(false);
       if (selected) announce(selected);
+      return;
     }
+    if (carded === n && !n.branch) { closeCard(false); selected = null; return; }
+    selected = n; openCard(n); announce(n);
+    if (touch || W < 600) requestAnimationFrame(() => { placeCard(true); focusOn(n); });
   }
 
   const end = (e) => {
@@ -592,8 +780,8 @@ export function mountGraph(el) {
       e.preventDefault();
       if (selected.href) { if (e.key === 'Enter') location.href = selected.href; return; }
       if (selected.branch) toggle(selected);
-      if (selected.kind === 'skill' || selected.kind === 'part') {
-        if (carded === selected && !selected.branch) closeCard(false); else openCard(selected);
+      if (selected.kind !== 'centre' && selected.kind !== 'group') {
+        if (carded === selected && !selected.branch) closeCard(false); else { openCard(selected); focusOn(selected); }
       }
     } else if (e.key === 'Escape' && (carded || selected)) {
       e.preventDefault(); // tells the full-screen handler this Esc was used up
@@ -621,6 +809,28 @@ export function mountGraph(el) {
     ctx.beginPath();
     ctx.moveTo(p0[0], p0[1]);
     ctx.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]);
+  }
+
+  // Point at t on the same quadratic curve the edge uses (for the travelling pulse).
+  function curvePoint(x1, y1, x2, y2, t) {
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1;
+    const cx = mx - dy * 0.06, cy = my + dx * 0.06, u = 1 - t;
+    return [u * u * x1 + 2 * u * t * cx + t * t * x2, u * u * y1 + 2 * u * t * cy + t * t * y2];
+  }
+  // Shapes per kind: tool = disc, area = hexagon, project = rounded diamond, course = ring, interest = dot.
+  function shapePath(n, x, y, r) {
+    ctx.beginPath();
+    if (n.kind === 'area') {
+      for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + (i * TAU) / 6; const px = x + Math.cos(a) * r * 1.12, py = y + Math.sin(a) * r * 1.12; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+      ctx.closePath();
+    } else if (n.kind === 'project') {
+      const q = r * 1.25, c = r * 0.32;
+      ctx.moveTo(x, y - q + c); ctx.quadraticCurveTo(x, y - q, x + c, y - q + c);
+      ctx.lineTo(x + q - c, y - c); ctx.quadraticCurveTo(x + q, y, x + q - c, y + c);
+      ctx.lineTo(x + c, y + q - c); ctx.quadraticCurveTo(x, y + q, x - c, y + q - c);
+      ctx.lineTo(x - q + c, y + c); ctx.quadraticCurveTo(x - q, y, x - q + c, y - c);
+      ctx.closePath();
+    } else ctx.arc(x, y, r, 0, TAU);
   }
 
   function glyph(x, y, open, size, col) {
@@ -725,12 +935,34 @@ export function mountGraph(el) {
       const base = (light ? 0.72 : 0.62) * Math.min(l.s.hl, l.t.hl);
       const a = lerp(base, 0.85, l.hl) * l.a * fade * (l.folded ? 0.6 : 1);
       const warm = l.s.kind === 'project' || l.t.kind === 'project';
-      ctx.strokeStyle = l.hl > 0.01 ? rgba(mix(C.edge, warm ? C.accent : C.holo, l.hl * 0.85), a) : rgba(C.edge, a);
+      const tint = warm ? C.accent : (l.s.kind === 'area' || l.t.kind === 'area') ? C.blue : C.holo;
+      ctx.strokeStyle = l.hl > 0.01 ? rgba(mix(C.edge, tint, l.hl * 0.6), a) : rgba(mix(C.edge, tint, l.s.kind === 'area' || l.t.kind === 'area' ? 0.18 : 0), a);
       ctx.lineWidth = lerp(1.15, 1.7, l.hl);
       if (l.folded) ctx.setLineDash([3, 4]);
       curve(x1, y1, x2, y2, grow, fromEnd);
       ctx.stroke();
       if (l.folded) ctx.setLineDash([]);
+      // Traced path: light flows along it towards the projects, with one bright pulse per link.
+      if (l.hl > 0.05 && grow > 0.98) {
+        const up = (rankOf(l.t) ?? 0) >= (rankOf(l.s) ?? 0);
+        const [ax, ay, bx, by] = up ? [x1, y1, x2, y2] : [x2, y2, x1, y1];
+        const flowCol = l.s.kind === 'project' || l.t.kind === 'project' ? C.accent : l.s.kind === 'area' || l.t.kind === 'area' ? C.blue : C.holo;
+        ctx.save();
+        ctx.setLineDash([2, 7]);
+        ctx.lineDashOffset = reduce.matches ? 0 : -time * 0.03;
+        ctx.strokeStyle = rgba(mix(flowCol, C.text, light ? 0 : 0.25), 0.9 * l.hl * fade);
+        ctx.lineWidth = 2;
+        curve(ax, ay, bx, by, 1, false); ctx.stroke();
+        ctx.restore();
+        if (!reduce.matches) {
+          const t = ((time * 0.00045 + (l.s.i * 0.37 + l.t.i * 0.21)) % 1);
+          const [px, py] = curvePoint(ax, ay, bx, by, easeOut(t));
+          const g = ctx.createRadialGradient(px, py, 0, px, py, 7);
+          g.addColorStop(0, rgba(flowCol, 0.9 * l.hl * (1 - t * 0.6)));
+          g.addColorStop(1, rgba(flowCol, 0));
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, 7, 0, TAU); ctx.fill();
+        }
+      }
     }
 
     // Nodes
@@ -743,6 +975,7 @@ export function mountGraph(el) {
       const active = f === n;
       let fill, glow = 0;
       if (n.kind === 'project') { fill = C.accent; glow = 0.38; }
+      else if (n.kind === 'area') { fill = C.blue; glow = 0.22; }
       else if (n.kind === 'centre') { fill = light ? C.text : mix(C.text, C.holo, 0.25); glow = 0.32; }
       else if (n.kind === 'skill') { fill = C.tiers[n.tier || 1]; glow = 0.06 + n.tier * 0.06; }
       else if (n.kind === 'part') { fill = C.part; glow = 0.1; }
@@ -759,8 +992,20 @@ export function mountGraph(el) {
         ctx.fillStyle = g;
         ctx.beginPath(); ctx.arc(x, y, r * (active ? 5 : 3.6), 0, TAU); ctx.fill();
       }
-      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
-      if (n.kind === 'group') {
+      shapePath(n, x, y, r);
+      if (n.kind === 'area') {
+        // Hexagon: a tinted glass cell with a crisp rim; a smaller inner hexagon for "leads on" areas.
+        ctx.fillStyle = rgba(mix(C.bg, C.blue, light ? 0.12 : 0.22), 0.95 * a + 0.05); ctx.fill();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(mix(C.blue, C.text, light ? 0 : 0.2), 0.95 * a); ctx.stroke();
+        shapePath(n, x, y, r * 0.42);
+        ctx.fillStyle = rgba(C.blue, (n.rank === 2 ? 0.55 : 0.9) * a); ctx.fill();
+      } else if (n.kind === 'project') {
+        // Rounded diamond: a cut stone in the accent, with a light facet on top.
+        const g = ctx.createLinearGradient(x, y - r * 1.25, x, y + r * 1.25);
+        g.addColorStop(0, rgba(mix(C.accent, C.text, 0.55), a)); g.addColorStop(0.5, rgba(C.accent, a)); g.addColorStop(1, rgba(mix(C.accent, C.bg, 0.35), a));
+        ctx.fillStyle = g; ctx.fill();
+        ctx.lineWidth = 1; ctx.strokeStyle = rgba(mix(C.accent, C.text, 0.5), 0.8 * a); ctx.stroke();
+      } else if (n.kind === 'group') {
         // Groups: hollow rings with a quiet surface inside; dashed while folded, solid while open.
         ctx.fillStyle = rgba(C.bg, 0.9 * a + 0.1);
         ctx.fill();
@@ -777,20 +1022,22 @@ export function mountGraph(el) {
         ctx.setLineDash([]);
         glyph(x, y, n.open, 3.1 * scale, rgba(C.holo, 0.95 * a + 0.05));
       } else if (n.kind === 'course') {
+        // Ring with a check mark inside.
         ctx.fillStyle = rgba(C.bg, a);
         ctx.fill();
-        ctx.lineWidth = 1.25;
+        ctx.lineWidth = 1.4;
         ctx.strokeStyle = rgba(fill, a);
         ctx.stroke();
-        ctx.beginPath(); ctx.arc(x, y, r * 0.42, 0, TAU);
-        ctx.fillStyle = rgba(fill, a); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(x - r * 0.42, y + r * 0.02); ctx.lineTo(x - r * 0.1, y + r * 0.34); ctx.lineTo(x + r * 0.46, y - r * 0.32);
+        ctx.lineWidth = 1.3; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
       } else {
         ctx.fillStyle = rgba(fill, a * (n.kind === 'interest' ? 0.85 : 1));
         ctx.fill();
         if (n.kind === 'skill' && n.tier === 4) {
           // Daily tools: a warm core inside the ice.
           ctx.beginPath(); ctx.arc(x, y, r * 0.45, 0, TAU);
-          ctx.fillStyle = rgba(C.accent, a); ctx.fill();
+          ctx.fillStyle = rgba(mix(C.accent, C.text, 0.3), a); ctx.fill();
         }
         if (n.kind === 'skill' && n.tier) {
           // Level arc: a quarter per step on the scale (Explored → Use regularly).
@@ -843,8 +1090,10 @@ export function mountGraph(el) {
       }
       if (active && selected === n && document.activeElement === el) {
         ctx.lineWidth = 1.5;
-        ctx.strokeStyle = rgba(C.accent, 0.9);
-        ctx.beginPath(); ctx.arc(x, y, r + (n.branch ? 9 : 6), 0, TAU); ctx.stroke();
+        ctx.strokeStyle = rgba(C.accent, 0.95);
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.arc(x, y, r * (n.kind === 'project' || n.kind === 'area' ? 1.3 : 1) + (n.branch ? 9 : 6), 0, TAU); ctx.stroke();
+        ctx.setLineDash([]);
       }
     }
 
@@ -875,8 +1124,8 @@ export function mountGraph(el) {
       const { size, weight } = labelStyle(n);
       ctx.font = `${weight} ${size}px ${font}`;
       const big = weight === 600;
-      const col = n.kind === 'interest' ? mix(C.faint, C.muted, 0.5) : big || f === n ? C.text : n.kind === 'part' ? mix(C.label, C.holo, 0.3) : C.label;
-      const ly = y + r + (n.kind === 'centre' ? 10 : n.kind === 'group' ? 11 : n.branch ? 8 : 6);
+      const col = n.kind === 'interest' ? mix(C.faint, C.muted, 0.5) : n.kind === 'area' ? mix(C.blue, C.text, light ? 0.35 : 0.55) : big || f === n ? C.text : n.kind === 'part' ? mix(C.label, C.holo, 0.3) : C.label;
+      const ly = y + r * (n.kind === 'project' || n.kind === 'area' ? 1.25 : 1) + (n.kind === 'centre' ? 10 : n.kind === 'group' ? 11 : n.branch ? 8 : 6);
       const la = n.lab * Math.min(1, n.vis * 1.2);
       // Soft backing so labels stay readable over hairlines.
       ctx.lineWidth = 3.5;
@@ -901,14 +1150,14 @@ export function mountGraph(el) {
   }
 
   function labelStyle(n) {
-    const big = n.kind === 'centre' || n.kind === 'group' || n.kind === 'project';
+    const big = n.kind === 'centre' || n.kind === 'group' || n.kind === 'project' || n.kind === 'area';
     const size = n.kind === 'centre' ? 15 : big ? 13 : n.kind === 'interest' || n.kind === 'part' ? 11.5 : 12.5;
     return { size, weight: big ? 600 : 450 };
   }
 
   /* ── Label culling: never let two labels overlap ─────────── */
   // Greedy by importance (active node and its neighbours first), like a map hiding minor place names.
-  const PRIORITY = { centre: 0, group: 1, project: 2, skill: 3, part: 4, course: 5, interest: 6 };
+  const PRIORITY = { centre: 0, group: 1, project: 2, area: 2, skill: 3, part: 4, course: 5, interest: 6 };
   const ranked = [...nodes].sort((a, b) => PRIORITY[a.kind] - PRIORITY[b.kind] || (b.tier || 0) - (a.tier || 0));
   function labelBox(n) {
     const { size, weight } = labelStyle(n);
@@ -918,7 +1167,7 @@ export function mountGraph(el) {
     }
     const [x, y] = toScreen(n);
     const r = n.r * clamp(Math.sqrt(view.k), 0.75, 1.5);
-    const top = y + r + (n.kind === 'centre' ? 10 : n.kind === 'group' ? 11 : n.branch ? 8 : 6) - 2;
+    const top = y + r * (n.kind === 'project' || n.kind === 'area' ? 1.25 : 1) + (n.kind === 'centre' ? 10 : n.kind === 'group' ? 11 : n.branch ? 8 : 6) - 2;
     return [x - n.tw / 2 - 4, top, x + n.tw / 2 + 4, top + size + 4, x, y, r];
   }
   function labelClashes(f) {
@@ -962,14 +1211,19 @@ export function mountGraph(el) {
     for (const [key, l] of edges) if (!l.want && l.a === 0) edges.delete(key);
 
     const hidden = labelClashes(f);
+    const ch = chainOf(f);
     for (const n of nodes) {
-      const on = !f || f === n || f.nb.has(n) || (f.kind === 'part' && f.up === n);
+      const on = !f || f === n || ch.has(n) || (f.kind === 'part' && f.up === n);
       n.hl = step(n.hl, on ? 1 : 0.16);
       const zoomShow = clamp((view.k * (n.kind === 'skill' ? 0.75 + n.tier * 0.12 : 1) - LABEL_AT[n.kind]) * 2.5, 0, 1);
       const labTarget = !n.on || hidden.has(n) ? 0 : f ? (on ? 1 : 0.12 * zoomShow) : zoomShow;
       n.lab = step(n.lab, labTarget);
     }
-    for (const l of edges.values()) l.hl = step(l.hl, f && (l.s === f || l.t === f) ? 1 : 0);
+    for (const l of edges.values()) {
+      const inChain = f && ((ch.has(l.s) && ch.has(l.t) && rankOf(l.s) !== undefined && rankOf(l.t) !== undefined) || l.s === f || l.t === f);
+      l.hl = step(l.hl, inChain ? 1 : 0);
+      if (l.hl > 0.01 && !reduce.matches) busy = true; // keep the flow moving along the traced path
+    }
     // View easing
     const ve = reduce.matches ? 1 : 1 - Math.exp(-dt / 120);
     for (const key of ['x', 'y', 'k']) {
@@ -1081,7 +1335,7 @@ export function mountGraph(el) {
   const enterBtn = el.querySelector('[data-kgraph-enter]');
   const enterLabel = el.querySelector('[data-kgraph-enter-label]');
   let holder = null, scrim = null, returnFocus = null;
-  const focusables = () => [...el.querySelectorAll('a[href], button:not([hidden]), summary, [tabindex="0"]')]
+  const focusables = () => [...el.querySelectorAll('a[href], button:not([hidden]), input, summary, [tabindex="0"]')]
     .filter((x) => x === el || (x.offsetParent !== null && !x.closest('[hidden]')));
   function setExpanded(on) {
     if (on === el.classList.contains('is-expanded')) return;

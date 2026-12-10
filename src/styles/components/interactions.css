@@ -15,77 +15,109 @@
     inset: 0;
     z-index: 0;
     pointer-events: none;
-    background: radial-gradient(520px circle at var(--px, -999px) var(--py, -999px), rgb(143 227 240 / 0.055), transparent 65%);
+    background: radial-gradient(520px circle at var(--px, -999px) var(--py, -999px), color-mix(in srgb, var(--c-accent) 6%, transparent), transparent 65%);
   }
   main, .site-footer { position: relative; z-index: 1; }
 }
 
-/* ── Buttons: calm and smooth ─────────────────────────────────────────────────
-   No effects, just soft change: a slightly brighter surface, a 1px lift, long easing.
-   Primary = warm amber glass. Secondary = clear glass. */
-:root { --ease-silk: cubic-bezier(0.22, 1, 0.36, 1); --btn-dur: 520ms; }
+/* ── Buttons (v2) ─────────────────────────────────────────────────────────────
+   Primary  = a sheet of cyan light held in a polished metal rim. A soft highlight follows the
+              pointer across the surface (--mx/--my from interactions.js), large CTAs lean a few
+              pixels towards the pointer (data-magnetic), a press dims and settles it.
+   Glass    = secondary: clear glass with a fine steel edge.
+   States   = :focus-visible ring, [aria-busy] spinner, [disabled]/[aria-disabled] calm and inert. */
+:root { --btn-dur: 520ms; }
 
 .button {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  transform: translateY(0);
+  --pull-x: 0px; --pull-y: 0px; --lift: 0px; --press: 1;
+  transform: translate(var(--pull-x), calc(var(--pull-y) + var(--lift))) scale(var(--press));
   transition:
     transform var(--btn-dur) var(--ease-silk),
     box-shadow var(--btn-dur) var(--ease-silk),
     background-color var(--btn-dur) var(--ease-silk),
     color var(--btn-dur) var(--ease-silk),
-    filter var(--btn-dur) var(--ease-silk);
+    filter 240ms var(--ease-std),
+    opacity var(--btn-dur) var(--ease-silk);
 }
-/* static glass reflection (no pointer tracking) */
+/* pointer highlight: a small soft light that glides with the cursor */
 .button::after {
   content: "";
   position: absolute; inset: 0;
   border-radius: inherit;
   pointer-events: none;
   z-index: -1;
-  background: linear-gradient(180deg, var(--glass-hi), transparent 52%);
-  opacity: 0.5;
+  background:
+    radial-gradient(120px circle at var(--mx, 50%) var(--my, -40%), rgb(255 255 255 / 0.42), transparent 62%),
+    linear-gradient(180deg, var(--glass-hi), transparent 55%);
+  opacity: 0.35;
   transition: opacity var(--btn-dur) var(--ease-silk);
 }
-.button:hover { transform: translateY(-1px); }
-.button:hover::after { opacity: 0.8; }
-.button:active { transform: translateY(0) scale(0.985); transition-duration: 200ms; }
+.button:hover::after, .button:focus-visible::after { opacity: 1; }
+.button:active, .button.is-pressed { --press: 0.98; filter: brightness(0.92); transition-duration: 160ms, var(--btn-dur), var(--btn-dur), var(--btn-dur), 120ms, var(--btn-dur); }
+.button:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 3px; }
 
 .button--primary {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--c-accent) 88%, white), var(--c-accent));
   color: var(--c-accent-ink);
-  border: 1px solid color-mix(in srgb, var(--c-accent) 60%, white);
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--c-accent) 78%, white), var(--c-accent) 55%, color-mix(in srgb, var(--c-accent) 82%, var(--c-blue))) padding-box,
+    var(--mat-metal) border-box;
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.45),
-    0 1px 2px rgb(0 0 0 / 0.25),
-    0 10px 28px -14px color-mix(in srgb, var(--c-accent) 70%, transparent);
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    inset 0 -1px 0 rgb(0 0 0 / 0.12),
+    0 1px 2px rgb(0 0 0 / 0.3),
+    0 12px 30px -14px color-mix(in srgb, var(--c-accent) 75%, transparent);
 }
 .button--primary:hover {
-  filter: brightness(1.05) saturate(1.05);
+  --lift: -2px;
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.55),
-    0 1px 2px rgb(0 0 0 / 0.2),
-    0 16px 36px -14px color-mix(in srgb, var(--c-accent) 80%, transparent);
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    inset 0 -1px 0 rgb(0 0 0 / 0.1),
+    0 2px 4px rgb(0 0 0 / 0.25),
+    0 20px 40px -16px color-mix(in srgb, var(--c-accent) 85%, transparent);
 }
 
 .button--glass,
 .button--quiet {
   padding-inline: var(--s-6);
-  background-color: color-mix(in srgb, var(--c-surface) 72%, transparent);
-  background-image: linear-gradient(180deg, var(--c-holo-soft), transparent);
   color: var(--c-text);
   text-decoration: none;
   font-weight: var(--fw-ui);
   border: 1px solid transparent;
-  box-shadow: inset 0 0 0 1px var(--c-line-strong), inset 0 1px 0 var(--glass-hi);
+  background: var(--mat-glass) padding-box, linear-gradient(180deg, color-mix(in srgb, var(--c-silver) 45%, transparent), color-mix(in srgb, var(--c-holo) 12%, transparent)) border-box;
+  background-color: color-mix(in srgb, var(--c-surface-2) 35%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 12%, transparent), 0 10px 26px -20px rgb(0 0 0 / 0.7);
 }
 .button--glass:hover,
 .button--quiet:hover {
   color: var(--c-text);
-  background-color: var(--c-holo-soft);
-  box-shadow: inset 0 0 0 1px var(--c-holo), inset 0 1px 0 var(--glass-hi), 0 12px 30px -18px rgb(0 0 0 / 0.6);
+  background-color: color-mix(in srgb, var(--c-accent) 8%, var(--c-surface));
+  box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 1px color-mix(in srgb, var(--c-accent) 30%, transparent), 0 16px 34px -20px rgb(0 0 0 / 0.8);
 }
+
+/* loading: label dims, a small orbit spins in place of the icon */
+.button .spin { display: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; opacity: 0.85; }
+.button[aria-busy="true"] .spin { display: inline-block; animation: btn-spin 800ms linear infinite; }
+.button[aria-busy="true"] > svg:not(.spin), .button[aria-busy="true"] .button__icon { display: none; }
+.button[aria-busy="true"] { cursor: progress; }
+@keyframes btn-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .button[aria-busy="true"] .spin { animation-duration: 2.4s; } }
+/* disabled: calm, flat, inert */
+.button[disabled], .button[aria-disabled="true"]:not([aria-busy="true"]) {
+  opacity: 0.5; cursor: not-allowed; filter: saturate(0.4); box-shadow: none;
+}
+.button[disabled]:hover, .button[aria-disabled="true"]:not([aria-busy="true"]):hover { --lift: 0px; }
+
+/* Text links (quiet): an underline that draws from the left, leaves to the right */
+.link-quiet, .site-footer__links a, .case__links a, .case__crumbs a {
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) no-repeat 100% 100% / 0 1px;
+  transition: background-size 480ms var(--ease-silk), color 300ms var(--ease-std);
+}
+.link-quiet:hover, .site-footer__links a:hover, .case__links a:hover, .case__crumbs a:hover { background-size: 100% 1px; background-position: 0 100%; }
 
 /* Nav: a glass pill glides to the hovered link */
 .site-nav__list { position: relative; }
@@ -138,14 +170,6 @@
 }
 .motion [data-reveal].is-in { opacity: 1; transform: none; filter: none; }
 
-/* ── Links: animated underline ────────────────────────────────────────────────── */
-.project-card__more a, .case__links a, .case__crumbs a, .site-footer__links a {
-  background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1px;
-  transition: background-size 380ms var(--ease-out), color 200ms var(--ease-std);
-  text-decoration: none;
-}
-.project-card__more a:hover, .case__links a:hover, .case__crumbs a:hover, .site-footer__links a:hover { background-size: 100% 1px; }
-
 /* ── Page-to-page transitions: turning a page ──────────────────────────────── */
 @view-transition { navigation: auto; }
 @media (prefers-reduced-motion: no-preference) {
@@ -191,3 +215,66 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
   .motion [data-reveal] { opacity: 1 !important; transform: none !important; filter: none !important; clip-path: none !important; }
   .site-nav, .stair, .holo canvas { display: none !important; }
 }
+
+/* ── Easter egg (eggs.js): one iridescent ripple across the page ─────────────────── */
+.egg-ripple {
+  position: fixed; inset: 0; z-index: 9998; pointer-events: none;
+  background: radial-gradient(circle at var(--ex) var(--ey),
+    transparent 0, transparent calc(var(--r) - 90px),
+    color-mix(in srgb, var(--film-1) 35%, transparent) calc(var(--r) - 50px),
+    color-mix(in srgb, var(--film-2) 30%, transparent) calc(var(--r) - 20px),
+    color-mix(in srgb, var(--film-3) 25%, transparent) var(--r),
+    transparent calc(var(--r) + 30px));
+  mix-blend-mode: screen;
+  animation: egg-ripple 1.8s var(--ease-out) both;
+}
+:root[data-theme="light"] .egg-ripple { mix-blend-mode: multiply; }
+@property --r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes egg-ripple { from { --r: 0px; opacity: 1; } 70% { opacity: 1; } to { --r: 150vmax; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .egg-ripple { background: color-mix(in srgb, var(--film-1) 10%, transparent); animation: egg-fade 1.2s ease both; }
+}
+@keyframes egg-fade { from { opacity: 0; } 30% { opacity: 1; } to { opacity: 0; } }
+
+/* ── Tooltip (interactions.js) ──────────────────────────────────────────────────── */
+.tooltip {
+  position: fixed; left: 0; top: 0; z-index: 9990; pointer-events: none;
+  padding: 0.4em 0.75em; border-radius: 8px;
+  font-size: var(--fs-data); font-weight: var(--fw-ui); letter-spacing: 0.01em; white-space: nowrap;
+  color: var(--c-text);
+  background: var(--c-surface-2);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-silver) 22%, transparent), 0 10px 24px -10px rgb(0 0 0 / 0.6);
+  opacity: 0; translate: 0 4px; scale: 0.96;
+  transition: opacity 220ms var(--ease-std), translate 320ms var(--ease-silk), scale 320ms var(--ease-silk);
+}
+.tooltip::after {
+  content: ""; position: absolute; left: var(--arrow-x, 50%); bottom: -4px; width: 8px; height: 8px; margin-left: -4px;
+  background: inherit; transform: rotate(45deg);
+  box-shadow: inset -1px -1px 0 color-mix(in srgb, var(--c-silver) 22%, transparent);
+}
+.tooltip.is-below::after { bottom: auto; top: -4px; box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--c-silver) 22%, transparent); }
+.tooltip.is-on { opacity: 1; translate: 0 0; scale: 1; }
+.tooltip[data-kind="ok"] { color: var(--c-accent-ink); background: var(--c-accent); box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--c-accent) 70%, transparent); }
+.tooltip[data-kind="ok"]::after { box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .tooltip { transition: opacity 120ms; translate: none; scale: none; } }
+
+/* ── Sections feel connected: a thin line of light at each section's threshold draws out from
+   the centre as the section scrolls in (scroll-linked, CSS only; static where unsupported). ── */
+.section + .section { position: relative; }
+.section + .section::after {
+  content: ""; position: absolute; top: calc(var(--section-gap) * 0.45); left: 50%;
+  width: min(56rem, 78%); height: 1px; translate: -50% 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c-silver) 40%, transparent) 25%, var(--c-accent) 50%, color-mix(in srgb, var(--c-silver) 40%, transparent) 75%, transparent);
+  opacity: 0.28; pointer-events: none;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .section + .section::after {
+      transform: scaleX(0.08); opacity: 0;
+      animation: section-thread linear both;
+      animation-timeline: view();
+      animation-range: entry 5% entry 70%;
+    }
+  }
+}
+@keyframes section-thread { to { transform: scaleX(1); opacity: 0.32; } }

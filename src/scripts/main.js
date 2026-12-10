@@ -1,7 +1,12 @@
 // Progressive enhancement only — every page works without this file.
 // 1. Mobile menu  2. Current-section highlighting  3. Tbilisi time  4. Contact form
 
-import './interactions.js';
+import { flashTip } from './interactions.js';
+import { initCursor } from './cursor.js';
+import { initEasterEggs } from './eggs.js';
+
+initCursor();
+initEasterEggs();
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -85,6 +90,12 @@ if (sections.length && 'IntersectionObserver' in window) {
       const link = links.get(s.id);
       if (link) on ? link.setAttribute('aria-current', 'true') : link.removeAttribute('aria-current');
     }
+    // the ambient light shifts a little per section (ambient.js / ambient.css read this)
+    const id = best?.id || 'top';
+    if (document.documentElement.dataset.section !== id) {
+      document.documentElement.dataset.section = id;
+      document.dispatchEvent(new CustomEvent('sectionchange', { detail: id }));
+    }
   };
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) e.isIntersecting ? visible.set(e.target, e.intersectionRatio) : visible.delete(e.target);
@@ -141,7 +152,7 @@ if (sections.length && 'IntersectionObserver' in window) {
   if (timeEls.length) { tick(); setInterval(tick, 30_000); }
 }
 
-/* 3b. Copy email ------------------------------------------------------------------- */
+/* 3b. Copy email (with a confirmation tooltip from interactions.js) ---------------------- */
 for (const btn of $$('[data-copy]')) {
   btn.hidden = false;
   const label = $('.copy__label', btn);
@@ -149,11 +160,13 @@ for (const btn of $$('[data-copy]')) {
     try {
       await navigator.clipboard.writeText(btn.dataset.copy);
       btn.classList.add('is-done');
-      label.textContent = btn.dataset.copied || 'Copied';
+      label.textContent = btn.dataset.copied || '';
+      flashTip(btn, btn.dataset.copiedTip || btn.dataset.copied || '', 'ok');
     } catch {
       const addr = $('.contact__address');
       if (addr) getSelection().selectAllChildren(addr);
-      label.textContent = btn.dataset.selected || 'Selected, copy it';
+      label.textContent = btn.dataset.selected || '';
+      flashTip(btn, btn.dataset.selected || '');
     }
     clearTimeout(btn._copyTimer);
     btn._copyTimer = setTimeout(() => { btn.classList.remove('is-done'); label.textContent = ''; }, 1600);

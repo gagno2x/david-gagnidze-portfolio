@@ -1,664 +1,570 @@
-// Hero model: a minimal, detailed model of the LanternRow panel block — frosted faces, a fine
-// outline, and the real details drawn thin: cornices, panel joints, sills, balconies with
-// balusters, a drainpipe, the entrance canopy and steps, the lift room and vents on the roof.
-// Hovering a section's window brings up that whole floor.
-// WebGL2, no dependencies, no textures, no framebuffers.
+// Hero centerpiece: a sculptural tree of translucent glass with fine metal branches.
+// Five main limbs end in lit nodes — Projects, About, Experience, Skills, Contact — so the tree
+// is also the map of this page. Glass: fresnel rim, thin-film iridescence (cyan → violet →
+// silver), a procedural studio environment and a soft specular that follows the pointer.
+// Metal twigs reflect the same environment. Pulses of light travel up the limbs; hovering a
+// section sends one from the roots to its node. The tree grows in once per load, mirrors softly
+// in the floor, turns with a drag and leans back as you scroll into the page.
 //
-//  - The geometry and camera below are also imported at build time by
-//    src/components/hologram.js to draw the SVG poster, so the poster and the live model
-//    always share the same pose (yaw -22°, pitch -12°).
-//  - The three lit link windows are real <a> elements in the markup. JS only moves them
-//    (transform) to follow the projected windows; without JS they sit at the static pose.
-//  - Degrades to the poster when: no WebGL2, shader failure, saveData, context loss.
-//  - prefers-reduced-motion: no sweep, sway, drift, flicker or tilt; renders on demand.
-//  - Pauses offscreen and in background tabs. 30fps when idle, 60fps while interacting.
+// WebGL2, no dependencies. The geometry is deterministic (fixed seed) and importable in Node, so
+// the SVG poster drawn at build time (src/components/hologram.js) matches the live view exactly.
 
-import { createOrbit, claimContext, windowShimmer } from './holo-engine.js';
+import { camera as baseCamera, project, rotateY, createOrbit, claimContext, releaseContext, parseColor } from './holo-engine.js';
 
-/* ── Geometry (model units: 1 bay = 1.0, origin at the plate centre, +z faces the camera) ── */
+export { project, rotateY };
 
-export const BLOCK = { w: 4, d: 2, base: 0.35, floors: 5, floorH: 1, parapet: 0.4 };
-export const WIN = { w: 0.42, h: 0.56 };
-export const POSE = { yaw: -22, pitch: -12, fov: 28, dist: 17, targetY: 2.9 };
-// Link windows: front face, right bay (bay 3), floors counted from the bottom (0..4).
-export const LINK_SLOTS = [4, 3, 2, 1, 0]; // one floor per section, top → bottom
-// Softly lit windows (v1's list, plus two on the visible side face): [face, bay, floor].
-const AMBIENT = [['front', 0, 3], ['front', 1, 1], ['front', 2, 2], ['front', 1, 4], ['left', 0, 1], ['left', 1, 3]];
-export const MISSING = ['front', 2, 2]; // the dark window on the 404 poster
-const SWEEP_TOP = 6.6;
+/** Resting camera. Negative yaw turns the tree's front slightly to the right. */
+export const POSE = { yaw: -12, pitch: -7, fov: 30, dist: 13.2, targetY: 2.45 };
+export const camera = ({ yaw = POSE.yaw, pitch = POSE.pitch, aspect = 1 } = {}) => baseCamera(POSE, { yaw, pitch, aspect });
 
+/** Section order of the five main limbs (= site.heroWindows order). */
+export const SECTIONS = ['projects', 'about', 'experience', 'skills', 'contact'];
+/** Node shapes: 0 diamond, 1 ring, 2 hexagon, 3 four-point star, 4 signal (dot + rings). */
+export const SHAPES = [0, 1, 2, 3, 4];
+
+/* ── Geometry ─────────────────────────────────────────────────────────────────────── */
+
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mulS = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = (a) => Math.hypot(a[0], a[1], a[2]);
+const norm = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+function bezier(p0, p1, p2, p3, t) {
+  const u = 1 - t;
+  return [0, 1, 2].map((i) => u * u * u * p0[i] + 3 * u * u * t * p1[i] + 3 * u * t * t * p2[i] + t * t * t * p3[i]);
+}
+function rng(seed) { // mulberry32
+  return () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Where each section's node sits (model space). Spread so labels never collide on screen.
+const TIPS = [
+  { at: 2.05, tip: [1.85, 4.35, 0.35] },    // projects: upper right
+  { at: 1.75, tip: [-2.05, 3.95, 0.25] },   // about: upper left
+  { at: 1.25, tip: [-2.2, 2.4, 0.75] },    // experience: lower left
+  { at: 1.45, tip: [2.3, 2.75, 0.3] },      // skills: lower right
+  { at: 2.55, tip: [-0.35, 5.05, -0.35] },  // contact: crown
+];
+
+let GEO = null;
+/**
+ * Build the tree once. Returns
+ *  tubes: [{pts, r0, r1, kind (0 glass, 1 metal), branch (0-4 limb, 5 trunk/roots), g0, g1}]
+ *  tips:  [{id, pos, g, branch}] (the five section nodes) and twigs: [{pos, g, branch}]
+ *  mesh:  {verts Float32Array (pos3 n3 g branch r kind), index Uint16Array, glass:[start,count], metal:[start,count]}
+ * g is the growth parameter: path length from the roots, 0..1.
+ */
 export function geometry() {
-  const { w, d, base, floors, floorH, parapet } = BLOCK;
-  const X = w / 2, Z = d / 2, top = base + floors * floorH + parapet;
-  const lines = []; // per vertex: x y z  nx ny nz  kind   (0 outline, 1 ground, 2 lamp, 3 detail)
-  const S = Math.SQRT1_2;
-  const seg = (a, b, n, kind = 0) => { lines.push(...a, ...n, kind, ...b, ...n, kind); };
-  const F = [0, 0, 1], B = [0, 0, -1], L = [-1, 0, 0], R = [1, 0, 0], U = [0, 1, 0];
+  if (GEO) return GEO;
+  const R = rng(20261210);
+  const tubes = [];
+  const trunk = { p0: [0, 0, 0], p1: [0.12, 1.0, 0.05], p2: [-0.1, 1.9, -0.02], p3: [0, 2.6, 0] };
+  const trunkAt = (h) => bezier(trunk.p0, trunk.p1, trunk.p2, trunk.p3, Math.min(1, h / 2.6));
+  const curve = (p0, p1, p2, p3, n) => Array.from({ length: n + 1 }, (_, i) => bezier(p0, p1, p2, p3, i / n));
+  const pathLen = (pts) => pts.reduce((s, p, i) => (i ? s + len(sub(p, pts[i - 1])) : 0), 0);
 
-  // 12 box edges (horizontal ones take their side face's normal; verticals average two faces)
-  for (const y of [base, top]) {
-    seg([-X, y, Z], [X, y, Z], F); seg([-X, y, -Z], [X, y, -Z], B);
-    seg([-X, y, -Z], [-X, y, Z], L); seg([X, y, -Z], [X, y, Z], R);
+  // trunk
+  const tPts = curve(trunk.p0, trunk.p1, trunk.p2, trunk.p3, 20);
+  tubes.push({ pts: tPts, r0: 0.2, r1: 0.1, kind: 0, branch: 5, g0: 0, len: pathLen(tPts) });
+
+  // roots: short metal roots fanning over the floor
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + 0.25 + (R() - 0.5) * 0.5, L = 0.9 + R() * 0.7;
+    const d = [Math.cos(a), 0, Math.sin(a)], s2 = [-d[2], 0, d[0]], bend = (R() - 0.5) * 0.7;
+    const p0 = [d[0] * 0.1, 0.22, d[2] * 0.1];
+    const p3 = add([d[0] * L * 0.8, -0.02, d[2] * L * 0.8], mulS(s2, bend * L * 0.5));
+    const pts = curve(p0, add(p0, [d[0] * 0.18, -0.16, d[2] * 0.18]), add(mulS(p3, 0.55), mulS(s2, bend * 0.6)), p3, 10);
+    tubes.push({ pts, r0: 0.06, r1: 0.004, kind: 1, branch: 5, g0: 0.02, len: pathLen(pts) });
   }
-  seg([-X, base, Z], [-X, top, Z], [-S, 0, S]); seg([X, base, Z], [X, top, Z], [S, 0, S]);
-  seg([-X, base, -Z], [-X, top, -Z], [-S, 0, -S]); seg([X, base, -Z], [X, top, -Z], [S, 0, -S]);
-  const roofY = base + floors * floorH;
-  // plinth band and ground line on the visible faces
-  seg([-X, base + 0.14, Z], [X, base + 0.14, Z], F, 3); seg([-X, base + 0.14, -Z], [-X, base + 0.14, Z], L, 3); seg([X, base + 0.14, -Z], [X, base + 0.14, Z], R, 3);
-  // floor slabs: a thin cornice on every floor (front + both sides)
-  for (let f = 1; f <= floors; f++) {
-    const y = base + f * floorH;
-    seg([-X, y, Z], [X, y, Z], F, f === floors ? 0 : 3);
-    seg([-X, y, -Z], [-X, y, Z], L, 3); seg([X, y, -Z], [X, y, Z], R, 3);
-  }
-  // panel joints: bays on the front, one joint on each side
-  for (const x of [-1, 0, 1]) seg([x, base, Z], [x, roofY, Z], F, 3);
-  seg([-X, base, 0], [-X, roofY, 0], L, 3); seg([X, base, 0], [X, roofY, 0], R, 3);
-  // parapet: inner roof edge and a coping line
-  seg([-X + 0.08, top, Z - 0.08], [X - 0.08, top, Z - 0.08], U, 3); seg([-X + 0.08, top, -Z + 0.08], [-X + 0.08, top, Z - 0.08], U, 3);
-  seg([-X, top - 0.08, Z], [X, top - 0.08, Z], F, 3);
-  // balconies on bay 0, floors 1..4: slab, rail and balusters
-  for (let f = 1; f <= 4; f++) {
-    const y0 = base + f * floorH, y1 = y0 + 0.32, x0 = -X + 0.08, x1 = -X + 0.92, z1 = Z + 0.3;
-    seg([x0, y0, z1], [x1, y0, z1], F, 0); seg([x0, y0, Z], [x0, y0, z1], L, 3); seg([x1, y0, Z], [x1, y0, z1], R, 3);
-    seg([x0, y1, z1], [x1, y1, z1], F, 3); seg([x0, y1, Z], [x0, y1, z1], L, 3); seg([x1, y1, Z], [x1, y1, z1], R, 3);
-    for (let k = 0; k <= 6; k++) { const x = x0 + (k / 6) * (x1 - x0); seg([x, y0, z1], [x, y1, z1], F, 3); }
-  }
-  // drainpipe at the front-right corner, with brackets
-  const dp = [X - 0.07, Z + 0.07];
-  seg([dp[0], 0.05, dp[1]], [dp[0], top - 0.05, dp[1]], F, 3);
-  for (let f = 0; f <= floors; f++) { const y = base + f * floorH + 0.5; if (y < top) seg([dp[0] - 0.06, y, dp[1]], [dp[0] + 0.06, y, dp[1]], F, 3); }
-  // roof: lift room, two vent stacks, an antenna
-  const box = (x0, x1, z0, z1, y0, y1, kind = 3) => {
-    for (const y of [y0, y1]) { seg([x0, y, z1], [x1, y, z1], F, kind); seg([x0, y, z0], [x1, y, z0], B, kind); seg([x0, y, z0], [x0, y, z1], L, kind); seg([x1, y, z0], [x1, y, z1], R, kind); }
-    for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) seg([x, y0, z], [x, y1, z], F, kind);
+
+  const tips = [], twigs = [];
+  const branchOut = (pts, r, branch, g0, depth) => {
+    // 2 side twigs per limb (1 per twig), metal, curling upward
+    const count = depth === 0 ? 3 : 1;
+    for (let k = 0; k < count; k++) {
+      const t = depth === 0 ? 0.32 + k * 0.2 + R() * 0.06 : 0.55 + R() * 0.2;
+      const i = Math.round(t * (pts.length - 1));
+      const base = pts[i];
+      const tan = norm(sub(pts[Math.min(pts.length - 1, i + 1)], pts[Math.max(0, i - 1)]));
+      let side = norm(cross(tan, [0, 1, 0]));
+      if (!isFinite(side[0]) || len(side) < 0.1) side = [1, 0, 0];
+      const s = (k + depth) % 2 ? 1 : -1;
+      const dir = norm(add(add(mulS(side, s * (0.8 + R() * 0.4)), mulS(tan, 0.7)), [0, 0.55 + R() * 0.3, (R() - 0.5) * 0.8]));
+      const L = depth === 0 ? 0.55 + R() * 0.45 : 0.3 + R() * 0.2;
+      const p3 = add(base, mulS(dir, L));
+      const p1 = add(base, mulS(add(tan, dir), L * 0.25));
+      const p2 = add(p3, mulS([0, -0.25, 0], L));
+      const tw = curve(base, p1, p2, p3, depth === 0 ? 10 : 6);
+      const gBase = g0 + pathLen(pts.slice(0, i + 1));
+      tubes.push({ pts: tw, r0: r * (depth === 0 ? 0.42 : 0.6), r1: 0.006, kind: 1, branch, g0: gBase, len: pathLen(tw) });
+      twigs.push({ pos: p3, gAbs: gBase + pathLen(tw), branch });
+      if (depth === 0 && R() > 0.35) branchOut(tw, r * 0.42, branch, gBase, 1);
+    }
   };
-  box(0.35, 1.25, -0.6, 0.25, top, top + 0.42);
-  box(-1.6, -1.42, -0.5, -0.32, top, top + 0.26); box(-0.5, -0.32, -0.5, -0.32, top, top + 0.26);
-  seg([-1.1, top, 0.3], [-1.1, top + 0.62, 0.3], F, 3);
-  seg([-1.3, top + 0.52, 0.3], [-0.9, top + 0.52, 0.3], F, 3); seg([-1.22, top + 0.4, 0.3], [-0.98, top + 0.4, 0.3], F, 3);
-  // entrance: door, canopy (a small slab), two steps
-  const dx0 = -0.74, dx1 = -0.26, dy1 = base + 0.8;
-  seg([dx0, base, Z], [dx0, dy1, Z], F); seg([dx1, base, Z], [dx1, dy1, Z], F); seg([dx0, dy1, Z], [dx1, dy1, Z], F);
-  seg([-0.5, base, Z], [-0.5, dy1, Z], F, 3);
-  box(-0.9, -0.1, Z, Z + 0.32, base + 0.9, base + 0.96);
-  box(-0.86, -0.14, Z, Z + 0.36, 0.0, base * 0.5); box(-0.8, -0.2, Z, Z + 0.22, base * 0.5, base);
-  // the ground: a pavement rectangle around the block (no plate, no rings)
-  const gx = X + 0.9, gz0 = -Z - 0.7, gz1 = Z + 1.3;
-  seg([-gx, 0, gz1], [gx, 0, gz1], U, 1); seg([-gx, 0, gz0], [gx, 0, gz0], U, 1);
-  seg([-gx, 0, gz0], [-gx, 0, gz1], U, 1); seg([gx, 0, gz0], [gx, 0, gz1], U, 1);
-  seg([-X - 0.25, 0, Z + 0.25], [X + 0.25, 0, Z + 0.25], U, 3); // kerb along the facade
-  // lamp post (a real object in the map), with a short arm
-  const lp = [-2.75, 0, 1.0];
-  seg(lp, [lp[0], 3.2, lp[2]], F, 2);
-  seg([lp[0], 3.2, lp[2]], [lp[0] + 0.34, 3.3, lp[2]], F, 2);
-  seg([lp[0] + 0.34, 3.3, lp[2]], [lp[0] + 0.42, 3.2, lp[2]], F, 2);
-  const lamp = [lp[0] + 0.42, 3.14, lp[2]];
 
-  // windows (instances)
-  const windows = [];
-  const faces = { front: [0, 0, 1], left: [-1, 0, 0], right: [1, 0, 0] };
-  const add = (face, bay, floor) => {
-    const n = faces[face];
-    const y = base + floor * floorH + 0.52;
-    const c = face === 'front' ? [-X + bay + 0.5, y, Z + 0.005] : [n[0] * (X + 0.005), y, face === 'left' ? -Z + bay + 0.5 : Z - bay - 0.5];
-    const amb = AMBIENT.some(([f, b, fl]) => f === face && b === bay && fl === floor);
-    const slot = face === 'front' && bay === 3 ? LINK_SLOTS.indexOf(floor) : -1;
-    windows.push({ c, n, face, bay, floor, state: slot >= 0 ? 2 : amb ? 1 : 0, slot,
-      missing: face === MISSING[0] && bay === MISSING[1] && floor === MISSING[2] });
+  TIPS.forEach((def, b) => {
+    const start = trunkAt(def.at);
+    const gStart = pathLen(tPts.slice(0, Math.round((def.at / 2.6) * 20) + 1));
+    const tip = def.tip;
+    const out = norm([tip[0] - start[0], 0, tip[2] - start[2]]);
+    const p1 = add(start, add(mulS(out, 0.55), [0, 0.35, 0]));
+    const p2 = add(tip, add(mulS(out, -0.35), [0, -0.75, 0]));
+    const pts = curve(start, p1, p2, tip, 22);
+    tubes.push({ pts, r0: b === 4 ? 0.095 : 0.085, r1: 0.024, kind: 0, branch: b, g0: gStart, len: pathLen(pts) });
+    tips.push({ id: SECTIONS[b], pos: tip, gAbs: gStart + pathLen(pts), branch: b });
+    branchOut(pts, 0.085, b, gStart, 0);
+  });
+
+  // a few unlabelled limbs for a fuller crown (glass, no node)
+  [[1.95, [1.25, 4.5, -1.0]], [2.25, [-1.4, 4.35, -0.8]], [1.6, [1.5, 3.2, -1.2]], [2.1, [-1.1, 3.5, 1.1]]].forEach(([at, tip], k) => {
+    const start = trunkAt(at);
+    const gStart = pathLen(tPts.slice(0, Math.round((at / 2.6) * 20) + 1));
+    const out = norm([tip[0] - start[0], 0, tip[2] - start[2]]);
+    const pts = curve(start, add(start, add(mulS(out, 0.75), [0, 0.15, 0])), add(tip, add(mulS(out, -0.15), [0, -0.7, 0])), tip, 14);
+    const b = [0, 1, 3, 2][k];
+    tubes.push({ pts, r0: 0.05, r1: 0.02, kind: 0, branch: b, g0: gStart, len: pathLen(pts) });
+    twigs.push({ pos: tip, gAbs: gStart + pathLen(pts), branch: b });
+    branchOut(pts, 0.05, b, gStart, 1);
+  });
+
+  // normalise growth to 0..1 by the longest path
+  const maxG = Math.max(...tubes.map((t) => t.g0 + t.len), ...tips.map((t) => t.gAbs));
+  tubes.forEach((t) => { t.g0 /= maxG; t.g1 = t.g0 + t.len / maxG; });
+  tips.forEach((t) => { t.g = t.gAbs / maxG; });
+  twigs.forEach((t) => { t.g = t.gAbs / maxG; });
+
+  // mesh: glass tubes first, then metal (two draw ranges)
+  const verts = [], index = [];
+  const ranges = { glass: [0, 0], metal: [0, 0] };
+  const build = (tb) => {
+    const sides = tb.kind === 0 ? (tb.branch === 5 ? 12 : 9) : 6;
+    const n = tb.pts.length;
+    const base = verts.length / 10;
+    let prevN = null;
+    for (let i = 0; i < n; i++) {
+      const p = tb.pts[i];
+      const T = norm(sub(tb.pts[Math.min(n - 1, i + 1)], tb.pts[Math.max(0, i - 1)]));
+      // parallel transport for a twist-free frame
+      let N = prevN ? norm(sub(prevN, mulS(T, dot(prevN, T)))) : norm(cross(T, Math.abs(T[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]));
+      prevN = N;
+      const B = cross(T, N);
+      const u = i / (n - 1);
+      const r = tb.r0 + (tb.r1 - tb.r0) * Math.pow(u, 0.8);
+      const g = tb.g0 + (tb.g1 - tb.g0) * u;
+      for (let s = 0; s < sides; s++) {
+        const a = (s / sides) * Math.PI * 2;
+        const nn = add(mulS(N, Math.cos(a)), mulS(B, Math.sin(a)));
+        const q = add(p, mulS(nn, r));
+        verts.push(q[0], q[1], q[2], nn[0], nn[1], nn[2], g, tb.branch, r, tb.kind);
+      }
+    }
+    for (let i = 0; i < n - 1; i++) for (let s = 0; s < sides; s++) {
+      const a = base + i * sides + s, b2 = base + i * sides + ((s + 1) % sides), c = a + sides, d = b2 + sides;
+      index.push(a, c, b2, b2, c, d);
+    }
   };
-  for (let f = 0; f < floors; f++) for (let b = 0; b < 4; b++) if (!(f === 0 && b === 1)) add('front', b, f);
-  for (const face of ['left', 'right']) for (let f = 0; f < floors; f++) for (let b = 0; b < 2; b++) add(face, b, f);
+  const glass = tubes.filter((t) => t.kind === 0), metal = tubes.filter((t) => t.kind === 1);
+  glass.forEach(build); ranges.glass = [0, index.length];
+  metal.forEach(build); ranges.metal = [ranges.glass[1], index.length - ranges.glass[1]];
 
-  // ── solids (x y z  nx ny nz  kind): 0 frosted wall, 1 roof plane ──
-  const solids = [];
-  const tri = (a, b, c, n, kind) => solids.push(...a, ...n, kind, ...b, ...n, kind, ...c, ...n, kind);
-  const quad = (a, b, c, d, n, kind) => { tri(a, b, c, n, kind); tri(a, c, d, n, kind); };
-  quad([-X, base, Z], [X, base, Z], [X, top, Z], [-X, top, Z], F, 0);
-  quad([X, base, -Z], [-X, base, -Z], [-X, top, -Z], [X, top, -Z], B, 0);
-  quad([-X, base, -Z], [-X, base, Z], [-X, top, Z], [-X, top, -Z], L, 0);
-  quad([X, base, Z], [X, base, -Z], [X, top, -Z], [X, top, Z], R, 0);
-  quad([-X, top, Z], [X, top, Z], [X, top, -Z], [-X, top, -Z], U, 1);
-  // window sills: a short ledge under every window
-  for (const w of windows) {
-    const t = [w.n[2], 0, -w.n[0]], y = w.c[1] - WIN.h / 2 - 0.04, o = 0.05, h = WIN.w / 2 + 0.06;
-    const c = [w.c[0] + w.n[0] * o, y, w.c[2] + w.n[2] * o];
-    seg([c[0] - t[0] * h, y, c[2] - t[2] * h], [c[0] + t[0] * h, y, c[2] + t[2] * h], w.n, 3);
-  }
-  return { lines: new Float32Array(lines), windows, solids: new Float32Array(solids), lamp };
+  GEO = { tubes, tips, twigs, mesh: { verts: new Float32Array(verts), index: new Uint16Array(index), ...ranges } };
+  return GEO;
 }
 
-/* ── Matrices (column-major, like GL) ───────────────────────────────────────────────── */
-
-const rad = (deg) => (deg * Math.PI) / 180;
-function mul(a, b) {
-  const o = new Float32Array(16);
-  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
-    o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
-  }
-  return o;
-}
-function perspective(fovDeg, aspect, near, far) {
-  const f = 1 / Math.tan(rad(fovDeg) / 2), nf = 1 / (near - far);
-  return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0]);
-}
-function lookAt(e, t) {
-  let zx = e[0] - t[0], zy = e[1] - t[1], zz = e[2] - t[2];
-  let l = Math.hypot(zx, zy, zz); zx /= l; zy /= l; zz /= l;
-  let xx = zz, xy = 0, xz = -zx; // up = (0,1,0)
-  l = Math.hypot(xx, xy, xz); xx /= l; xz /= l;
-  const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
-  return new Float32Array([xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0,
-    -(xx * e[0] + xy * e[1] + xz * e[2]), -(yx * e[0] + yy * e[1] + yz * e[2]), -(zx * e[0] + zy * e[1] + zz * e[2]), 1]);
-}
-function rotY(deg) {
-  const c = Math.cos(rad(deg)), s = Math.sin(rad(deg));
-  return new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]);
-}
-
-/** Camera for a pose. Negative yaw turns the front face toward the right (left side visible). */
-export function camera({ yaw = POSE.yaw, pitch = POSE.pitch, aspect = 1 } = {}) {
-  const p = rad(-pitch);
-  const eye = [0, POSE.targetY + POSE.dist * Math.sin(p), POSE.dist * Math.cos(p)];
-  const viewProj = mul(perspective(POSE.fov, aspect, 1, 60), lookAt(eye, [0, POSE.targetY, 0]));
-  const model = rotY(-yaw);
-  return { viewProj, model, mvp: mul(viewProj, model), eye };
-}
-
-/** Project a model-space point to [0..1] screen coords (y down). Returns [x, y, w]. */
-export function project(m, p) {
-  const x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12];
-  const y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13];
-  const w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
-  return [(x / w) * 0.5 + 0.5, 0.5 - (y / w) * 0.5, w];
-}
-
-/** Model-space rotation only (for normals). */
-export const rotateY = (deg, v) => {
-  const c = Math.cos(rad(-deg)), s = Math.sin(rad(-deg));
-  return [c * v[0] + s * v[2], v[1], -s * v[0] + c * v[2]];
-};
-
-/* ── Shaders ───────────────────────────────────────────────────────────────────────── */
+/* ── Shaders ──────────────────────────────────────────────────────────────────────── */
 
 const HEAD = `#version 300 es
 precision highp float;
-uniform mat4 u_viewProj; uniform mat4 u_model; uniform float u_time; uniform float u_scanT;
-uniform float u_sweepY; uniform vec3 u_camPos; uniform vec3 u_lineCol;
+uniform mat4 u_viewProj; uniform mat4 u_model; uniform vec3 u_camPos; uniform float u_time;
 `;
-const SCAN = `float scanAt(float y){ return smoothstep(0.35, 0.5, fract((y - u_scanT * 0.15) * 4.0)); }
-float bandAt(float y){ return smoothstep(0.08, 0.0, abs(y - u_sweepY)); }
-`;
-const LINES_VS = HEAD + `
-uniform vec2 u_offset;
-in vec3 a_pos; in vec4 a_n;
-out vec3 v_world; out vec3 v_model; out vec3 v_n; out float v_kind;
-void main(){
-  vec4 w = u_model * vec4(a_pos, 1.0);
-  v_world = w.xyz; v_model = a_pos; v_n = mat3(u_model) * a_n.xyz; v_kind = a_n.w;
-  gl_Position = u_viewProj * w;
-  gl_Position.xy += u_offset * gl_Position.w;
-}`;
-const LINES_FS = HEAD + SCAN + `
-uniform vec3 u_filmA; uniform vec3 u_filmB; uniform vec3 u_filmC;
-uniform float u_flick; uniform float u_alpha; uniform vec3 u_snow; uniform vec2 u_floor; uniform vec3 u_amber;
-in vec3 v_world; in vec3 v_model; in vec3 v_n; in float v_kind;
-out vec4 o;
-vec3 thinFilm(float cosT){
-  float ph = fract(0.35 + 0.9 * (1.0 - cosT) + 0.04 * u_time);
-  vec3 c = ph < 0.5 ? mix(u_filmA, u_filmB, ph * 2.0) : mix(u_filmB, u_filmC, (ph - 0.5) * 2.0);
-  return mix(u_lineCol, c, 0.28);
+const PAL = `
+uniform vec3 u_c1; uniform vec3 u_c2; uniform vec3 u_c3; uniform vec3 u_steel; uniform vec3 u_bg; uniform float u_isLight;
+uniform vec3 u_light;
+vec3 film(float t){ t = clamp(t, 0.0, 1.0); return mix(mix(u_c1, u_c2, smoothstep(0.0, 0.55, t)), u_c3, smoothstep(0.5, 1.0, t)); }
+// a procedural studio: dark floor, steel sky, one soft-box that follows the pointer
+vec3 env(vec3 r){
+  float up = r.y * 0.5 + 0.5;
+  vec3 floorC = u_isLight > 0.5 ? u_steel * 0.55 : u_bg * 0.6;
+  vec3 skyC = u_isLight > 0.5 ? vec3(0.97) : u_steel * 0.42;
+  vec3 c = mix(floorC, skyC, smoothstep(0.25, 0.9, up));
+  float box = exp(-pow((dot(r, normalize(u_light)) - 0.93) * 9.0, 2.0));
+  float rim = exp(-pow((r.y - 0.15) * 7.0, 2.0)) * 0.25;
+  return c + vec3(box * 0.9 + rim) * (u_isLight > 0.5 ? 0.35 : 1.0);
 }
+`;
+
+const TUBE_VS = HEAD + `
+in vec3 a_pos; in vec3 a_n; in vec4 a_meta;
+uniform float u_mirror; uniform float u_sway;
+out vec3 v_w; out vec3 v_n; out vec4 v_meta; out float v_y;
 void main(){
-  bool plate = v_kind > 0.5 && v_kind < 1.5;
-  if (!plate && v_model.y > u_sweepY) discard;
-  vec3 V = normalize(u_camPos - v_world);
-  vec3 N = normalize(v_n);
-  float a;
-  vec3 col;
-  if (plate) {
-    col = u_lineCol;
-    a = 0.16;
-  } else {
-    col = thinFilm(abs(dot(N, V)));
-    float depth = clamp(dot(V, N) * 0.5 + 0.5, 0.35, 1.0);
-    bool detail = v_kind > 2.5;
-    a = (detail ? 0.2 : 0.5) * depth;
-    a += bandAt(v_model.y) * (detail ? 0.6 : 1.2);
-    // the hovered section's floor comes forward
-    float onFloor = u_floor.y * (1.0 - smoothstep(0.42, 0.6, abs(v_model.y - u_floor.x)));
-    a *= 1.0 + 1.6 * onFloor; col = mix(col, u_amber, 0.45 * onFloor);
-  }
-  a = min(a * u_flick * u_alpha, 1.0);
-  o = vec4(col * a, a);
-}`;
-const SOLID_VS = HEAD + `
-in vec3 a_pos; in vec4 a_n;
-out vec3 v_world; out vec3 v_model; out vec3 v_n; out float v_kind;
-void main(){
-  vec4 w = u_model * vec4(a_pos, 1.0);
-  v_world = w.xyz; v_model = a_pos; v_n = mat3(u_model) * a_n.xyz; v_kind = a_n.w;
-  gl_Position = u_viewProj * w;
-}`;
-const SOLID_FS = HEAD + SCAN + `
-uniform vec3 u_snow; uniform vec3 u_amber; uniform float u_light; uniform vec2 u_floor;
-in vec3 v_world; in vec3 v_model; in vec3 v_n; in float v_kind;
-out vec4 o;
-void main(){
-  if (v_model.y > u_sweepY) discard;
-  vec3 V = normalize(u_camPos - v_world);
-  vec3 N = normalize(v_n);
-  float facing = dot(N, V);
-  if (facing < 0.0) discard;
-  vec3 col; float a;
-  if (v_kind < 0.5) {                                   // frosted wall: soft, brighter at the rim and towards the top
-    float fres = pow(1.0 - facing, 2.0);
-    float up = clamp(v_model.y / 6.0, 0.0, 1.0);
-    col = mix(u_lineCol, u_snow, 0.2 + 0.3 * up);
-    a = (0.05 + 0.12 * fres + 0.04 * up) * u_light;
-    float onFloor = u_floor.y * (1.0 - smoothstep(0.45, 0.55, abs(v_model.y - u_floor.x)));
-    col = mix(col, u_amber, 0.6 * onFloor); a += 0.07 * onFloor;
-  } else {                                              // roof plane
-    col = mix(u_lineCol, u_snow, 0.5); a = 0.10 * u_light;
-  }
-  o = vec4(col * a, a);
-}`;
-const WIN_VS = HEAD + `
-in vec2 a_corner; in vec3 a_center; in vec3 a_normal; in float a_state; in vec3 a_dyn;
-out vec2 v_uv; out float v_lit; out float v_ambient; out float v_isLink; out float v_y; out float v_hover; out float v_face; out vec3 v_seed;
-void main(){
-  v_seed = a_center;
-  vec3 t = vec3(a_normal.z, 0.0, -a_normal.x);
-  vec3 p = a_center + t * a_corner.x * ${WIN.w.toFixed(2)} + vec3(0.0, a_corner.y * ${WIN.h.toFixed(2)}, 0.0);
+  vec3 p = a_pos;
+  float h = smoothstep(1.2, 5.0, p.y);
+  float s = sin(u_time * 0.55 + a_meta.y * 1.9 + p.y * 0.6) * 0.03 * h * u_sway;
+  p.x += s; p.z += s * 0.5;
+  v_y = p.y;
+  vec3 n = a_n;
+  if (u_mirror > 0.5) { p.y = -p.y; n.y = -n.y; }
   vec4 w = u_model * vec4(p, 1.0);
-  v_uv = a_corner + 0.5; v_y = p.y;
-  v_lit = a_dyn.x; v_hover = a_dyn.y;
-  v_ambient = a_state > 0.5 && a_state < 1.5 ? a_dyn.z : 0.0;
-  v_isLink = a_state > 1.5 ? a_dyn.z : 0.0;
-  vec3 N = mat3(u_model) * a_normal;
-  v_face = dot(N, normalize(u_camPos - w.xyz));
+  v_w = w.xyz; v_n = mat3(u_model) * n; v_meta = a_meta;
   gl_Position = u_viewProj * w;
 }`;
-const WIN_FS = HEAD + SCAN + windowShimmer + `
-uniform vec3 u_amber; uniform vec3 u_ice;
-in vec2 v_uv; in float v_lit; in float v_ambient; in float v_isLink; in float v_y; in float v_hover; in float v_face; in vec3 v_seed;
+
+const TUBE_FS = HEAD + PAL + `
+uniform float u_grow; uniform float u_mirror; uniform float u_alpha; uniform float u_kind;
+uniform float u_hl; uniform float u_hlK; uniform float u_hlT; uniform float u_pulses;
+in vec3 v_w; in vec3 v_n; in vec4 v_meta; in float v_y;
 out vec4 o;
 void main(){
-  if (v_y > u_sweepY) discard;
-  vec2 px = fwidth(v_uv);
-  vec2 e = min(v_uv, 1.0 - v_uv) / max(px, vec2(1e-4));
-  float frame = 1.0 - smoothstep(0.6, 1.4, min(e.x, e.y));
-  float mw = max(0.03, px.x * 0.9);
-  float mull = max((1.0 - smoothstep(mw * 0.6, mw, abs(v_uv.x - 0.5))) * step(0.38, v_uv.y),
-                   1.0 - smoothstep(mw * 0.6 * 0.75, mw * 0.75, abs(v_uv.y - 0.38)));
-  float full = max(v_lit, v_isLink);
-  float on = max(full, v_ambient);
-  float k = mix(0.5, 1.0, full / max(on, 1e-3));            // ambient = dim warm, lit = full amber
-  vec3 lit = shimmer(u_amber, v_seed) * k * (0.74 + 0.26 * v_uv.y) * (1.0 + 0.12 * v_hover);
-  vec3 col = mix(u_ice, lit, smoothstep(0.0, 0.2, on));      // a fading lamp dims, it doesn't turn grey
-  float back = v_face < 0.0 ? 0.35 : 1.0;
-  float a = mix((0.06 + frame * 0.13) * back, mix(0.8, 0.94, full / max(on, 1e-3)) * mix(back, 1.0, on), on);
-  a *= 1.0 - mull * on * 0.8;
-  a += bandAt(v_y) * 0.25 * (1.0 - on);
+  float g = v_meta.x, br = v_meta.y;
+  if (g > u_grow) discard;
+  vec3 N = normalize(v_n), V = normalize(u_camPos - v_w);
+  float ndv = dot(N, V);
+  if (ndv < 0.0) { N = -N; ndv = -ndv; }
+  vec3 R = reflect(-V, N), L = normalize(u_light);
+  float fres = pow(1.0 - ndv, 2.4);
+  float spec = pow(max(dot(R, L), 0.0), u_kind > 0.5 ? 26.0 : 60.0);
+  vec3 col; float a;
+  if (u_kind < 0.5) {
+    // glass: iridescent rim, faint body, reflected studio, sharp highlight
+    vec3 tf = film(fres * 1.25 + v_w.y * 0.06);
+    vec3 body = u_isLight > 0.5 ? mix(u_steel, vec3(1.0), 0.35) : vec3(0.55, 0.75, 0.95) * 0.06;
+    col = body + env(R) * 0.22 + tf * fres * (u_isLight > 0.5 ? 0.9 : 1.25) + vec3(spec);
+    a = (u_isLight > 0.5 ? 0.12 : 0.1) + (u_isLight > 0.5 ? 0.75 : 0.6) * fres + spec * 0.85;
+  } else {
+    // metal: polished silver, the same studio in its reflection
+    vec3 tint = u_isLight > 0.5 ? vec3(0.42, 0.48, 0.58) : vec3(0.78, 0.84, 0.92);
+    float diff = max(dot(N, L), 0.0) * 0.5 + 0.5;
+    col = tint * env(R) * (0.75 + 0.5 * diff) + vec3(spec) * 1.2 + u_c3 * fres * 0.35;
+    a = 0.92;
+  }
+  // light travelling up the limbs
+  float on = step(abs(br - u_hl), 0.1) + step(4.5, br);           // the hovered limb (and the trunk)
+  float hp = u_hlK * min(on, 1.0) * exp(-pow((g - u_hlT) * 16.0, 2.0)) * 1.7;
+  float glow = u_hlK * step(abs(br - u_hl), 0.1) * 0.35;
+  float p1 = fract(u_time * 0.055 + br * 0.173) * 1.3 - 0.15;
+  float pulse = u_pulses * exp(-pow((g - p1) * 26.0, 2.0)) * 0.6;
+  float front = exp(-pow((u_grow - g) * 36.0, 2.0)) * step(u_grow, 1.02);  // the growing tip
+  vec3 em = u_c1 * (pulse + hp + glow + front * 1.2);
+  col += em; a += (pulse + hp) * 0.45 + glow * 0.35 + front * 0.5;
+  if (u_mirror > 0.5) a *= 0.16 * exp(-v_y * 0.85);
+  a = clamp(a * u_alpha, 0.0, 1.0);
   o = vec4(col * a, a);
 }`;
-const LAMP_VS = HEAD + `
-uniform float u_size; in vec3 a_pos; out float v_y;
-void main(){ v_y = a_pos.y; gl_Position = u_viewProj * u_model * vec4(a_pos, 1.0); gl_PointSize = u_size / gl_Position.w; }`;
-const LAMP_FS = HEAD + SCAN + `
-uniform vec3 u_amber; in float v_y; out vec4 o;
+
+const NODE_VS = HEAD + `
+in vec3 a_pos; in vec4 a_info; // shape (5 = twig), growth g, branch, size
+uniform float u_px; uniform float u_grow; uniform float u_hl; uniform float u_hlK; uniform float u_mirror;
+out float v_shape; out float v_on; out float v_hl; out float v_br; out float v_seed;
 void main(){
-  if (v_y > u_sweepY) discard;
-  float r = length(gl_PointCoord - 0.5) * 2.0;
-  float core = 1.0 - smoothstep(0.26, 0.34, r);
-  float halo = (1.0 - smoothstep(0.3, 1.0, r)) * 0.22;
-  float a = core * 0.95 + halo * (1.0 - core);
-  o = vec4(u_amber * a, a);
+  vec3 p = a_pos;
+  float h = smoothstep(1.2, 5.0, p.y);
+  float s = sin(u_time * 0.55 + a_info.z * 1.9 + p.y * 0.6) * 0.03 * h;
+  p.x += s; p.z += s * 0.5;
+  if (u_mirror > 0.5) p.y = -p.y;
+  gl_Position = u_viewProj * u_model * vec4(p, 1.0);
+  v_shape = a_info.x; v_br = a_info.z; v_seed = fract(p.x * 13.1 + p.y * 7.7);
+  v_on = smoothstep(a_info.y - 0.02, a_info.y + 0.04, u_grow);
+  v_hl = u_hlK * step(abs(a_info.z - u_hl), 0.1) * step(a_info.x, 4.5);
+  gl_PointSize = a_info.w * u_px * (1.0 + 0.45 * v_hl) / gl_Position.w * v_on;
 }`;
 
-/* ── Runtime ───────────────────────────────────────────────────────────────────────── */
-
-const FALLBACK = {
-  '--holo-line': '#A9D6DF', '--holo-film-a': '#9FC9E8', '--holo-film-b': '#C9B8E6', '--holo-film-c': '#E9D3A8',
-  '--holo-window-lit': '#F2B661', '--holo-window-off': '#1E2839', '--c-accent': '#F2B661',
-  '--holo-window-film-a': '#F4A988', '--holo-window-film-b': '#E8BFA6', '--holo-snow': '#E4ECF5',
-};
-function parseColor(str, fallback) {
-  const s = (str || '').trim() || fallback;
-  let m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(s);
-  if (m) {
-    let h = m[1]; if (h.length === 3) h = h.replace(/./g, '$&$&');
-    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+const NODE_FS = HEAD + PAL + `
+uniform vec3 u_nodeCol[5]; uniform float u_mirror; uniform float u_twinkle;
+in float v_shape; in float v_on; in float v_hl; in float v_br; in float v_seed;
+out vec4 o;
+mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+void main(){
+  vec2 p = gl_PointCoord * 2.0 - 1.0;
+  float r = length(p);
+  float a, core;
+  vec3 c;
+  if (v_shape > 4.5) {            // twig light
+    float tw = 0.6 + 0.4 * sin(u_time * (1.2 + v_seed) + v_seed * 40.0) * u_twinkle;
+    a = (1.0 - smoothstep(0.0, 1.0, r)) * 0.9 * tw; c = mix(u_c1, u_c3, v_seed);
+    a *= v_on; if (u_mirror > 0.5) a *= 0.15;
+    o = vec4(c * a, a); return;
   }
-  m = /rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(s);
-  return m ? [m[1], m[2], m[3]].map((v) => Number(v) / 255) : parseColor(fallback, '#ffffff');
-}
+  int id = int(v_shape + 0.5);
+  c = u_nodeCol[id];
+  vec2 q = p * 2.2;                // shape lives in the inner ~45% of the sprite; the rest is halo
+  float t = u_time * (0.25 + 0.2 * v_hl);
+  float d;
+  if (id == 0) { q = rot(0.785398) * q; d = max(abs(q.x), abs(q.y)) - 0.62; }                       // diamond
+  else if (id == 1) { d = abs(length(q) - 0.62) - 0.14; }                                              // ring
+  else if (id == 2) { q = rot(t * 0.5) * q; vec2 k = abs(q); d = max(k.x * 0.866 + k.y * 0.5, k.y) - 0.66; } // hexagon
+  else if (id == 3) { q = rot(t) * q; vec2 k = abs(q); d = min(max(k.x * 3.2, k.y), max(k.y * 3.2, k.x)) - 0.82; } // star
+  else { float w = fract(u_time * 0.45); d = min(length(q) - 0.36, abs(length(q) - (0.45 + w * 0.9)) - 0.05 + w * 0.12); } // signal
+  core = 1.0 - smoothstep(-0.02, 0.06, d);
+  float halo = exp(-r * r * 5.5) * (0.35 + 0.45 * v_hl);
+  float inner = (1.0 - smoothstep(0.0, 0.35, length(q))) * 0.6;   // a hot centre
+  a = clamp(core * 0.95 + halo, 0.0, 1.0) * v_on;
+  vec3 col = mix(c, vec3(1.0), inner * core) ;
+  if (u_isLight > 0.5) { col = mix(c * 0.85, c, core); a = clamp(core * 0.95 + halo * 0.7, 0.0, 1.0) * v_on; }
+  if (u_mirror > 0.5) a *= 0.12;
+  o = vec4(col * a, a);
+}`;
 
-const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+const DUST_VS = HEAD + `
+in vec4 a_seed; uniform float u_px;
+out float v_a;
+void main(){
+  float t = u_time * (0.05 + a_seed.w * 0.06);
+  float y = mod(a_seed.y + t, 5.6);
+  vec3 p = vec3(a_seed.x + sin(t * 3.0 + a_seed.z) * 0.12, y, a_seed.z + cos(t * 2.0 + a_seed.x) * 0.12);
+  gl_Position = u_viewProj * u_model * vec4(p, 1.0);
+  gl_PointSize = (1.2 + a_seed.w * 1.6) * u_px * 0.01 / gl_Position.w;
+  v_a = smoothstep(0.0, 0.8, y) * (1.0 - smoothstep(4.2, 5.6, y));
+}`;
+const DUST_FS = HEAD + PAL + `
+in float v_a; out vec4 o;
+void main(){ float r = length(gl_PointCoord * 2.0 - 1.0); float a = (1.0 - smoothstep(0.1, 1.0, r)) * 0.55 * v_a; o = vec4(u_c1 * a, a); }`;
+
+const FLOOR_VS = HEAD + `
+in vec2 a_xz; out vec2 v_xz;
+void main(){ v_xz = a_xz; gl_Position = u_viewProj * u_model * vec4(a_xz.x, 0.0, a_xz.y, 1.0); }`;
+const FLOOR_FS = HEAD + PAL + `
+uniform float u_grow; in vec2 v_xz; out vec4 o;
+void main(){
+  float d = length(v_xz) / 3.4;
+  if (d > 1.0) discard;
+  float shadow = exp(-d * d * 9.0) * 0.55;
+  float pool = exp(-d * d * 3.0) * 0.10 * u_grow;
+  float ring = (1.0 - smoothstep(0.0, 0.005, abs(d - 0.74))) * 0.07;
+  float fade = 1.0 - smoothstep(0.6, 1.0, d);
+  vec3 c = u_c1 * (pool + ring * fade);
+  float a = (u_isLight > 0.5 ? shadow * 0.35 : shadow) * fade + (pool + ring) * fade;
+  vec3 shade = u_isLight > 0.5 ? u_steel * 0.3 : vec3(0.0);
+  o = vec4(mix(shade, c / max(a, 1e-3), clamp((pool + ring) / max(a, 1e-3), 0.0, 1.0)) * a, a);
+}`;
+
+/* ── Live renderer ────────────────────────────────────────────────────────────────── */
+
+const FALLBACK = { '--film-1': '#8FD8F2', '--film-2': '#A99CF0', '--film-3': '#D7E3F0', '--c-holo': '#B4C6DC', '--c-bg': '#07090D', '--c-blue': '#7C9CFF', '--c-accent': '#8FD8F2', '--c-silver': '#C9D1DC' };
 
 export function mountHologram(root) {
-  if (!root || root.__holo || typeof window === 'undefined') return;
-  root.__holo = true;
-  const canvas = root.querySelector('canvas');
-  const stage = root.querySelector('.holo__stage') || root;
+  const canvas = root.querySelector('.holo__canvas');
+  const stage = root.querySelector('.holo__stage');
+  const links = [...root.querySelectorAll('.tree__link')];
   const hint = root.querySelector('.holo__hint');
-  const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
-  const touchMQ = matchMedia('(hover: none)');
-  const deskMQ = matchMedia('(min-width: 720px)');
-  const setHint = () => {
-    if (!hint) return;
-    const key = reduceMQ.matches ? 'hintReduced' : touchMQ.matches ? 'hintTouch' : 'hint';
-    hint.textContent = hint.dataset[key] || hint.textContent;
+  if (!canvas || !stage) return;
+  const reduceQ = matchMedia('(prefers-reduced-motion: reduce)');
+  const reduce = () => reduceQ.matches;
+  const touch = matchMedia('(hover: none)').matches;
+  if (hint) hint.textContent = (reduce() ? hint.dataset.hintReduced : touch ? hint.dataset.hintTouch : hint.dataset.hint) || hint.textContent;
+  if (navigator.connection?.saveData) return;
+
+  const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true });
+  if (!gl) return;
+  const user = { evictable: false, near: true, lastSeen: 0, release() {} };
+  if (!claimContext(user)) return;
+
+  const compile = (vs, fs) => {
+    const p = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(s)); return null; }
+      gl.attachShader(p, s);
+    }
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(p)); return null; }
+    const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); u[info.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(p, info.name); }
+    return { p, u };
   };
-  if (!canvas || navigator.connection?.saveData) return; // poster only
-  const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1));
-  requestAnimationFrame(() => idle(() => start(), { timeout: 600 }));
+  const P = { tube: compile(TUBE_VS, TUBE_FS), node: compile(NODE_VS, NODE_FS), dust: compile(DUST_VS, DUST_FS), floor: compile(FLOOR_VS, FLOOR_FS) };
+  if (Object.values(P).some((x) => !x)) { releaseContext(user); return; }
 
-  function start() {
-    let gl;
-    try {
-      gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, powerPreference: 'low-power' });
-    } catch { gl = null; }
-    if (!gl) return;
-    claimContext({ evictable: false, near: true, lastSeen: 0 });
+  const G = geometry();
+  const vao = (fn) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); fn(); gl.bindVertexArray(null); return v; };
+  const buf = (data, target = gl.ARRAY_BUFFER) => { const b = gl.createBuffer(); gl.bindBuffer(target, b); gl.bufferData(target, data, gl.STATIC_DRAW); return b; };
+  const attr = (prog, name, size, stride, off) => {
+    const loc = gl.getAttribLocation(prog.p, name); if (loc < 0) return;
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride * 4, off * 4);
+  };
+  const tubeVao = vao(() => {
+    buf(G.mesh.verts); attr(P.tube, 'a_pos', 3, 10, 0); attr(P.tube, 'a_n', 3, 10, 3); attr(P.tube, 'a_meta', 4, 10, 6);
+    buf(G.mesh.index, gl.ELEMENT_ARRAY_BUFFER);
+  });
+  // tube a_meta = (g, branch, r, kind)
+  const nodes = [];
+  G.tips.forEach((t) => nodes.push(...t.pos, t.branch, t.g, t.branch, t.branch === 4 ? 0.62 : 0.55));
+  G.twigs.forEach((t) => nodes.push(...t.pos, 5, t.g, t.branch, 0.045));
+  const nodeVao = vao(() => { buf(new Float32Array(nodes)); attr(P.node, 'a_pos', 3, 7, 0); attr(P.node, 'a_info', 4, 7, 3); });
+  const nodeCount = nodes.length / 7;
+  const dust = []; const Rr = rng(7);
+  for (let i = 0; i < 46; i++) { const a = Rr() * Math.PI * 2, r = 0.4 + Rr() * 2.8; dust.push(Math.cos(a) * r, Rr() * 5.6, Math.sin(a) * r, Rr()); }
+  const dustVao = vao(() => { buf(new Float32Array(dust)); attr(P.dust, 'a_seed', 4, 4, 0); });
+  const floorVao = vao(() => { buf(new Float32Array([-3.4, -3.4, 3.4, -3.4, 3.4, 3.4, -3.4, -3.4, 3.4, 3.4, -3.4, 3.4])); attr(P.floor, 'a_xz', 2, 2, 0); });
 
-    const compile = (vs, fs) => {
-      const p = gl.createProgram();
-      for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
-        const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s);
-      }
-      gl.linkProgram(p);
-      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
-        console.warn('[hologram]', gl.getProgramInfoLog(p));
-        return null;
-      }
-      const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
-      for (let i = 0; i < n; i++) { const name = gl.getActiveUniform(p, i).name; u[name] = gl.getUniformLocation(p, name); }
-      return { p, u, a: (name) => gl.getAttribLocation(p, name) };
-    };
-    const P = { lines: compile(LINES_VS, LINES_FS), solid: compile(SOLID_VS, SOLID_FS), win: compile(WIN_VS, WIN_FS), lamp: compile(LAMP_VS, LAMP_FS) };
-    if (!P.lines || !P.solid || !P.win || !P.lamp) return;
-
-    const G = geometry();
-    const buf = (data, usage = gl.STATIC_DRAW) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, usage); return b; };
-    const attr = (prog, name, size, stride, offset, divisor = 0) => {
-      const loc = prog.a(name); if (loc < 0) return;
-      gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride * 4, offset * 4);
-      if (divisor) gl.vertexAttribDivisor(loc, divisor);
-    };
-    // VAOs
-    const vaoLines = gl.createVertexArray(); gl.bindVertexArray(vaoLines);
-    buf(G.lines); attr(P.lines, 'a_pos', 3, 7, 0); attr(P.lines, 'a_n', 4, 7, 3);
-    const lineCount = G.lines.length / 7;
-    const vaoSolid = gl.createVertexArray(); gl.bindVertexArray(vaoSolid);
-    buf(G.solids); attr(P.solid, 'a_pos', 3, 7, 0); attr(P.solid, 'a_n', 4, 7, 3);
-    const solidCount = G.solids.length / 7;
-    const N = G.windows.length;
-    const vaoWin = gl.createVertexArray(); gl.bindVertexArray(vaoWin);
-    buf(new Float32Array([-0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5])); attr(P.win, 'a_corner', 2, 2, 0);
-    const inst = new Float32Array(N * 7);
-    G.windows.forEach((w, i) => inst.set([...w.c, ...w.n, w.state], i * 7));
-    buf(inst); attr(P.win, 'a_center', 3, 7, 0, 1); attr(P.win, 'a_normal', 3, 7, 3, 1); attr(P.win, 'a_state', 1, 7, 6, 1);
-    const dyn = new Float32Array(N * 3);
-    const dynBuf = buf(dyn, gl.DYNAMIC_DRAW); attr(P.win, 'a_dyn', 3, 3, 0, 1);
-    const vaoLamp = gl.createVertexArray(); gl.bindVertexArray(vaoLamp);
-    buf(new Float32Array(G.lamp)); attr(P.lamp, 'a_pos', 3, 3, 0);
-    gl.bindVertexArray(null);
-
-    // colours from CSS custom properties
+  // colours from CSS
+  let C = {};
+  const readColors = () => {
     const cs = getComputedStyle(root);
-    const col = (name) => parseColor(cs.getPropertyValue(name), FALLBACK[name]);
-    const C = {
-      snow: col('--holo-snow'), light: parseFloat(cs.getPropertyValue('--holo-solid')) || 1,
-      line: col('--holo-line'), a: col('--holo-film-a'), b: col('--holo-film-b'), c: col('--holo-film-c'),
-      amber: parseColor(cs.getPropertyValue('--holo-window-lit') || cs.getPropertyValue('--c-accent'), FALLBACK['--holo-window-lit']),
-      wfA: parseColor(cs.getPropertyValue('--holo-window-film-a'), FALLBACK['--holo-window-film-a']),
-      wfB: parseColor(cs.getPropertyValue('--holo-window-film-b'), FALLBACK['--holo-window-film-b']),
-    };
-    // Re-read colours when the site theme changes (light/dark toggle).
-    document.addEventListener('themechange', () => {
-      const cs2 = getComputedStyle(root);
-      const c2 = (name) => parseColor(cs2.getPropertyValue(name), FALLBACK[name]);
-      Object.assign(C, { snow: c2('--holo-snow'), light: parseFloat(cs2.getPropertyValue('--holo-solid')) || 1, line: c2('--holo-line'), a: c2('--holo-film-a'), b: c2('--holo-film-b'), c: c2('--holo-film-c'),
-        amber: parseColor(cs2.getPropertyValue('--holo-window-lit') || cs2.getPropertyValue('--c-accent'), FALLBACK['--holo-window-lit']),
-        wfA: parseColor(cs2.getPropertyValue('--holo-window-film-a'), FALLBACK['--holo-window-film-a']),
-        wfB: parseColor(cs2.getPropertyValue('--holo-window-film-b'), FALLBACK['--holo-window-film-b']) });
-      try { kick(); } catch {}
+    const c = (n) => parseColor(cs.getPropertyValue(n), FALLBACK[n]);
+    const light = document.documentElement.dataset.theme === 'light';
+    C = { c1: c('--film-1'), c2: c('--film-2'), c3: c('--film-3'), steel: c('--c-holo'), bg: c('--c-bg'), light: light ? 1 : 0,
+      nodes: [c('--film-1'), c('--c-silver'), c('--film-2'), c('--c-blue'), c('--c-accent')].flat() };
+  };
+  readColors();
+  document.addEventListener('themechange', () => { readColors(); kick(); });
+
+  // state
+  const orbit = createOrbit(stage, { yawLimit: 40, pitchLimit: 8, classTarget: root, onInput: () => kick(), reduce });
+  const st = { grow: reduce() ? 1.2 : 0, t0: performance.now(), hl: -1, hlK: 0, hlTarget: 0, hlStart: 0, light: [0.45, 0.7, 0.55], lightT: [0.45, 0.7, 0.55], scroll: 0 };
+  let W = 0, H = 0, dpr = 1, visible = true, raf = 0, last = 0, lastDraw = 0, live = false;
+  const resize = () => {
+    const r = canvas.getBoundingClientRect();
+    dpr = Math.min(devicePixelRatio || 1, innerWidth < 900 ? 1.25 : 1.5);
+    W = Math.max(1, Math.round(r.width * dpr)); H = Math.max(1, Math.round(r.height * dpr));
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+    kick();
+  };
+  new ResizeObserver(resize).observe(canvas);
+
+  // hover / focus on the section links
+  const setHl = (i) => {
+    if (i === st.hl && st.hlTarget) return;
+    if (i < 0) { st.hlTarget = 0; root.classList.remove('is-pointing'); }
+    else { st.hl = i; st.hlTarget = 1; st.hlStart = performance.now(); root.classList.add('is-pointing'); }
+    links.forEach((l, k) => l.classList.toggle('is-hot', k === i));
+    kick();
+  };
+  links.forEach((l, i) => {
+    l.addEventListener('pointerenter', () => setHl(i));
+    l.addEventListener('pointerleave', () => setHl(-1));
+    l.addEventListener('focus', () => setHl(i));
+    l.addEventListener('blur', () => setHl(-1));
+  });
+  // hovering / tapping a node on the canvas itself
+  let screenTips = [];
+  const nearest = (e) => {
+    const r = canvas.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    let best = -1, bd = touch ? 44 : 30;
+    screenTips.forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; best = i; } });
+    return best;
+  };
+  stage.addEventListener('pointermove', (e) => {
+    if (orbit.dragging) return;
+    const i = nearest(e);
+    stage.style.cursor = i >= 0 ? 'pointer' : '';
+    if (i >= 0) setHl(i); else if (!links.some((l) => l.matches(':hover'))) setHl(-1);
+  });
+  stage.addEventListener('pointerleave', () => { stage.style.cursor = ''; setHl(-1); });
+  stage.addEventListener('click', (e) => { const i = nearest(e); if (i >= 0 && links[i]) links[i].click(); });
+
+  // pointer-led light, anywhere over the hero
+  const hero = root.closest('.hero') || root;
+  hero.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const r = hero.getBoundingClientRect();
+    const nx = ((e.clientX - r.left) / r.width) * 2 - 1, ny = ((e.clientY - r.top) / r.height) * 2 - 1;
+    st.lightT = [nx * 0.9, 0.75 - ny * 0.55, 0.65];
+    hero.style.setProperty('--mx', `${(((nx + 1) / 2) * 100).toFixed(1)}%`);
+    hero.style.setProperty('--my', `${(((ny + 1) / 2) * 100).toFixed(1)}%`);
+    kick();
+  }, { passive: true });
+
+  // scroll: the tree leans back and fades as the page moves on
+  const onScroll = () => {
+    const h = hero.offsetHeight || innerHeight;
+    const s = Math.max(0, Math.min(1, scrollY / (h * 0.85)));
+    if (Math.abs(s - st.scroll) > 0.001) { st.scroll = s; root.style.setProperty('--tree-s', s.toFixed(3)); hero.style.setProperty('--hero-s', s.toFixed(3)); kick(); }
+  };
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; user.near = visible; if (visible) kick(); }, { rootMargin: '100px' }).observe(root);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
+
+  const placeLinks = (mvp) => {
+    if (innerWidth < 720) return; // phones: links are a list under the tree
+    const cw = W / dpr, ch = H / dpr;
+    screenTips = G.tips.map((t) => { const p = project(mvp, t.pos); return [p[0] * cw, p[1] * ch]; });
+    links.forEach((l, i) => {
+      const p = screenTips[i]; if (!p) return;
+      l.style.transform = `translate3d(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px, 0)`;
     });
+  };
 
-    // links ↔ windows
-    const links = [...root.querySelectorAll('.holo__link')];
-    const linkWin = links.map((_, i) => G.windows.findIndex((w) => w.slot === i));
-    const hoverT = new Float32Array(N), hover = new Float32Array(N), lit = new Float32Array(N);
-    const build = new Float32Array(N), passAt = new Float64Array(N).fill(-1);
-    const visited = new Set();
-    links.forEach((a, i) => {
-      const wi = linkWin[i]; if (wi < 0) return;
-      const on = () => { hoverT[wi] = 1; kick(); }, off = () => { hoverT[wi] = visited.has(wi) ? 0.5 : 0; kick(); };
-      a.addEventListener('pointerenter', on); a.addEventListener('pointerleave', off);
-      a.addEventListener('focus', on); a.addEventListener('blur', off);
-      a.addEventListener('click', () => { visited.add(wi); });
-    });
+  function frame(now) {
+    raf = 0;
+    if (!visible || document.hidden) return;
+    const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    const animating = !reduce();
+    // growth
+    if (st.grow < 1.2) st.grow = animating ? Math.min(1.2, (now - st.t0) / 1700) : 1.2;
+    // highlight ease
+    st.hlK += (st.hlTarget - st.hlK) * Math.min(1, dt * 7);
+    if (st.hlTarget === 0 && st.hlK < 0.01) { st.hlK = 0; }
+    // light ease
+    for (let i = 0; i < 3; i++) st.light[i] += (st.lightT[i] - st.light[i]) * Math.min(1, dt * 3);
+    const moving = orbit.step(dt);
+    const busy = st.grow < 1.2 || moving || orbit.dragging || Math.abs(st.hlK - st.hlTarget) > 0.01 || st.hlTarget > 0
+      || Math.abs(st.light[0] - st.lightT[0]) + Math.abs(st.light[1] - st.lightT[1]) > 0.01;
+    // 30 fps when idle
+    if (!busy && animating && now - lastDraw < 32) { raf = requestAnimationFrame(frame); return; }
+    lastDraw = now;
+    draw(now);
+    if (!live) { live = true; root.classList.add('is-live'); }
+    if (animating || busy) raf = requestAnimationFrame(frame);
+  }
+  function kick() { if (!raf && visible) raf = requestAnimationFrame(frame); }
 
-    // state
-    let reduce = reduceMQ.matches;
-    let W = 0, H = 0, dpr = 1, lost = false, live = false;
-    let visible = true, pageVisible = !document.hidden, raf = 0, frameNo = 0, lastNow = 0, lastPointer = -1e9;
-    let slowCount = 0, degraded = false, nextDip = 9000 + Math.random() * 5000, dipUntil = 0;
-    let sweepStart = -1, scanT = 0, clock = 0;
-    const spring = { yaw: 0, vy: 0, pitch: 0, vp: 0 };
-    let ptr = null, tapUntil = 0, tapPt = null, tilt = { x: 0, y: 0 }, swayT = 0;
-    // Drag to turn the building (yaw ±60° with a soft rubber band, pitch ±10°); springs back on release.
-    const orbit = createOrbit(stage, { classTarget: root, reduce: () => reduce, onInput: () => { lastPointer = performance.now(); kick(); } });
-    let mvp = null, centres = new Float32Array(N * 2);
-    const stats = { frames: 0, jsMs: 0, maxJsMs: 0 };
-    root.__holoStats = stats;
-
-    const resize = () => {
-      const r = stage.getBoundingClientRect();
-      dpr = Math.min(devicePixelRatio || 1, innerWidth < 900 ? 1.25 : 1.5);
-      W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
-      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-      kick();
-    };
-    new ResizeObserver(resize).observe(stage);
-
-    // pointer over the hero (not only the canvas)
-    const area = root.closest('.hero') || root.parentElement || root;
-    area.addEventListener('pointermove', (e) => {
-      const sr = canvas.getBoundingClientRect();
-      ptr = { x: e.clientX - sr.left, y: e.clientY - sr.top };
-      if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
-        const ar = area.getBoundingClientRect();
-        tilt.x = Math.max(-1, Math.min(1, ((e.clientX - ar.left) / ar.width) * 2 - 1));
-        tilt.y = Math.max(-1, Math.min(1, ((e.clientY - ar.top) / ar.height) * 2 - 1));
-      } else ptr = null;
-      lastPointer = performance.now(); kick();
-    }, { passive: true });
-    area.addEventListener('pointerleave', () => { ptr = null; tilt.x = tilt.y = 0; lastPointer = performance.now(); kick(); });
-    // tap / click on the stage: link windows behave as links; elsewhere lights windows near the tap
-    stage.addEventListener('click', (e) => {
-      if (!mvp) return;
-      const sr = canvas.getBoundingClientRect(), x = e.clientX - sr.left, y = e.clientY - sr.top;
-      const half = (W / 9) * WIN.w * 0.5 + 8;
-      for (let i = 0; i < links.length; i++) {
-        const wi = linkWin[i]; if (wi < 0) continue;
-        if (Math.abs(centres[wi * 2] - x) < half && Math.abs(centres[wi * 2 + 1] - y) < half * 1.33) { links[i].click(); return; }
-      }
-      tapPt = { x, y }; tapUntil = performance.now() + 1200; lastPointer = performance.now(); kick();
-    });
-
-    new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) kick(); }, { threshold: 0 }).observe(root);
-    document.addEventListener('visibilitychange', () => { pageVisible = !document.hidden; if (pageVisible) kick(); });
-    reduceMQ.addEventListener?.('change', () => { reduce = reduceMQ.matches; if (live) setHint(); kick(); });
-    touchMQ.addEventListener?.('change', () => { if (live) setHint(); });
-    addEventListener('scroll', () => { if (!reduce) kick(); }, { passive: true });
-    canvas.addEventListener('webglcontextlost', (e) => {
-      e.preventDefault(); lost = true; cancelAnimationFrame(raf); raf = 0;
-      root.classList.remove('is-live'); links.forEach((a) => { a.style.transform = ''; });
-      if (hint) hint.textContent = hint.dataset.hintReduced || hint.textContent;
-    });
-
-    function kick() {
-      if (raf || lost || sweepStart < 0 || !visible || !pageVisible || !W) return;
-      lastNow = 0;
-      raf = requestAnimationFrame(frame);
-    }
-
-    function frame(now) {
-      raf = 0;
-      if (lost || !visible || !pageVisible) return;
-      const sweeping = !reduce && sweepStart >= 0 && now - sweepStart < 2400;
-      const fast = !degraded && (sweeping || orbit.dragging || orbit.settling || now - lastPointer < 1500);
-      const loop = !reduce || sweeping;
-      frameNo++;
-      if (loop && !fast && frameNo & 1 && lastNow) { raf = requestAnimationFrame(frame); return; } // idle: 30fps
-      const dt = lastNow ? Math.min(0.05, (now - lastNow) / 1000) : 1 / 60;
-      if (fast && lastNow && !sweeping) { slowCount = now - lastNow > 24 ? slowCount + 1 : 0; if (slowCount >= 30) degraded = true; }
-      lastNow = now;
-      const t0 = performance.now();
-      update(now, dt);
-      draw();
-      const ms = performance.now() - t0;
-      stats.frames++; stats.jsMs += (ms - stats.jsMs) * 0.05; stats.maxJsMs = Math.max(stats.maxJsMs, ms); stats.degraded = degraded;
-      if (!live) { live = true; root.classList.add('is-live'); setHint(); }
-      if (loop || windowsAnimating || orbit.dragging || orbit.settling) raf = requestAnimationFrame(frame);
-    }
-
-    let windowsAnimating = false;
-    function update(now, dt) {
-      clock += dt;
-      const motion = !reduce;
-      // build sweep
-      let sweepY = 99;
-      if (sweepStart >= 0 && motion) {
-        const p = Math.min(1, (now - sweepStart) / 2200);
-        sweepY = p < 1 ? -0.05 + easeOut(p) * (SWEEP_TOP + 0.05) : 99;
-      } else if (sweepStart < 0) sweepY = -1;
-      if (motion && !degraded) scanT += dt;
-      // pose
-      let tx = 0, ty = 0;
-      if (motion && !orbit.dragging) { tx = 12 * tilt.x; ty = 5 * tilt.y; }
-      orbit.step(dt);
-      if (motion && !orbit.dragging) swayT += dt;
-      const k = 60, c = 2 * Math.sqrt(60);
-      spring.vy += (k * (tx - spring.yaw) - c * spring.vy) * dt; spring.yaw += spring.vy * dt;
-      spring.vp += (k * (ty - spring.pitch) - c * spring.vp) * dt; spring.pitch += spring.vp * dt;
-      if (!motion) { spring.yaw = spring.pitch = spring.vy = spring.vp = 0; }
-      let yaw = POSE.yaw + spring.yaw - orbit.yaw;
-      if (motion) {
-        yaw += 9 * Math.sin((swayT * Math.PI * 2) / 26);
-        const hr = (root.closest('.hero') || root).getBoundingClientRect();
-        yaw += Math.min(1, Math.max(0, -hr.top / Math.max(1, hr.height))) * 10;
-      }
-      const cam = camera({ yaw, pitch: POSE.pitch - spring.pitch - orbit.pitch, aspect: W / H });
-      mvp = cam.mvp;
-      // flicker (lines only)
-      let flick = 1;
-      if (motion) {
-        const h = Math.sin(Math.floor(clock * 7) * 12.9898) * 43758.5453;
-        flick = 1 - 0.03 * (h - Math.floor(h));
-        if (now > nextDip) { dipUntil = now + 60; nextDip = now + 9000 + Math.random() * 5000; }
-        if (now < dipUntil) flick *= 0.85;
-      }
-      // windows: project centres, pointer light (timer switch), hover, build-in
-      const p = tapUntil > now ? tapPt : ptr;
-      windowsAnimating = false;
-      for (let i = 0; i < N; i++) {
-        const w = G.windows[i];
-        const s = project(mvp, w.c);
-        const x = s[0] * W, y = s[1] * H;
-        centres[i * 2] = x; centres[i * 2 + 1] = y;
-        const target = p ? smooth(140, 40, Math.hypot(x - p.x, y - p.y)) : 0;
-        if (!motion) lit[i] = target > 0.5 ? 1 : 0;
-        else if (target > lit[i]) lit[i] = Math.min(target, lit[i] + dt / 0.18);
-        else if (target < lit[i]) lit[i] = Math.max(target, lit[i] - dt / 0.9);
-        hover[i] += (hoverT[i] - hover[i]) * Math.min(1, dt * 14);
-        if (!motion) hover[i] = hoverT[i];
-        const sill = w.c[1] - WIN.h / 2;
-        if (passAt[i] < 0 && sweepY >= sill) passAt[i] = now;
-        build[i] = passAt[i] < 0 ? 0 : !motion ? 1 : Math.min(1, (now - passAt[i]) / (w.state === 2 ? 180 : 300));
-        if (Math.abs(lit[i] - target) > 1e-3 || Math.abs(hover[i] - hoverT[i]) > 1e-3 || build[i] < 1) windowsAnimating = true;
-        dyn[i * 3] = lit[i]; dyn[i * 3 + 1] = hover[i]; dyn[i * 3 + 2] = build[i];
-      }
-      if (p === tapPt && tapUntil > now) windowsAnimating = true;
-      // DOM link labels follow their windows (desktop layout only)
-      if (deskMQ.matches) links.forEach((a, i) => {
-        const wi = linkWin[i]; if (wi < 0) return;
-        a.style.transform = `translate3d(${centres[wi * 2].toFixed(1)}px, ${centres[wi * 2 + 1].toFixed(1)}px, 0) translateY(-50%)`;
-      });
-      else links.forEach((a) => { a.style.transform = ''; });
-      // which section floor is hovered (the strongest hovered link window)
-      let floorY = 0, floorK = 0;
-      links.forEach((_, li) => { const wi = linkWin[li]; if (wi >= 0 && hover[wi] > floorK) { floorK = hover[wi]; floorY = G.windows[wi].c[1] - 0.02; } });
-      U = { cam, sweepY, flick, floorY, floorK: Math.min(1, floorK) };
-    }
-
-    let U = null;
-    const setCommon = (prog) => {
-      const u = prog.u;
-      gl.useProgram(prog.p);
-      gl.uniformMatrix4fv(u.u_viewProj, false, U.cam.viewProj);
-      gl.uniformMatrix4fv(u.u_model, false, U.cam.model);
-      if (u.u_time) gl.uniform1f(u.u_time, reduce ? 0 : clock);
-      if (u.u_scanT) gl.uniform1f(u.u_scanT, scanT);
-      gl.uniform1f(u.u_sweepY, U.sweepY);
-      if (u.u_camPos) gl.uniform3fv(u.u_camPos, U.cam.eye);
-      if (u.u_lineCol) gl.uniform3fv(u.u_lineCol, C.line);
+  function draw(now) {
+    const t = (now - st.t0) / 1000;
+    const s = st.scroll;
+    const cam = camera({ yaw: POSE.yaw + orbit.yaw + s * 26, pitch: POSE.pitch + orbit.pitch - s * 7, aspect: W / H });
+    placeLinks(cam.mvp);
+    gl.viewport(0, 0, W, H);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+    const hlT = st.hlTarget ? ((now - st.hlStart) / 1000) * 0.95 : 2;
+    const common = (prog) => {
+      gl.useProgram(prog.p); const u = prog.u;
+      gl.uniformMatrix4fv(u.u_viewProj, false, cam.viewProj); gl.uniformMatrix4fv(u.u_model, false, cam.model);
+      if (u.u_camPos) gl.uniform3fv(u.u_camPos, cam.eye);
+      if (u.u_time) gl.uniform1f(u.u_time, reduce() ? 0 : t);
+      if (u.u_c1) { gl.uniform3fv(u.u_c1, C.c1); gl.uniform3fv(u.u_c2, C.c2); gl.uniform3fv(u.u_c3, C.c3); gl.uniform3fv(u.u_steel, C.steel); gl.uniform3fv(u.u_bg, C.bg); gl.uniform1f(u.u_isLight, C.light); gl.uniform3fv(u.u_light, st.light); }
       return u;
     };
-    function draw() {
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE);
-      gl.disable(gl.DEPTH_TEST);
-      gl.depthMask(false);
-      // 1. frosted faces (soft, premultiplied)
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      let su = setCommon(P.solid);
-      gl.uniform3fv(su.u_snow, C.snow); gl.uniform3fv(su.u_amber, C.amber);
-      gl.uniform1f(su.u_light, C.light); gl.uniform2f(su.u_floor, U.floorY, U.floorK);
-      gl.bindVertexArray(vaoSolid); gl.drawArrays(gl.TRIANGLES, 0, solidCount);
-      gl.blendFunc(gl.ONE, gl.ONE);
-      // 2. lines (+ a half-pixel offset pass at low DPR for density)
-      let u = setCommon(P.lines);
-      gl.uniform3fv(u.u_filmA, C.a); gl.uniform3fv(u.u_filmB, C.b); gl.uniform3fv(u.u_filmC, C.c);
-      gl.uniform1f(u.u_flick, U.flick); gl.uniform3fv(u.u_snow, C.snow);
-      gl.uniform2f(u.u_floor, U.floorY, U.floorK); gl.uniform3fv(u.u_amber, C.amber);
-      gl.bindVertexArray(vaoLines);
-      gl.uniform2f(u.u_offset, 0, 0); gl.uniform1f(u.u_alpha, 1);
-      gl.drawArrays(gl.LINES, 0, lineCount);
-      if (dpr < 1.5) {
-        gl.uniform2f(u.u_offset, 1 / canvas.width, 1 / canvas.height); gl.uniform1f(u.u_alpha, 0.4);
-        gl.drawArrays(gl.LINES, 0, lineCount);
-      }
-      // 3. lamp sprite
-      u = setCommon(P.lamp);
-      gl.uniform3fv(u.u_amber, C.amber);
-      gl.uniform1f(u.u_size, 0.12 * 3 * (canvas.height / 2) / Math.tan((POSE.fov * Math.PI) / 360));
-      gl.bindVertexArray(vaoLamp); gl.drawArrays(gl.POINTS, 0, 1);
-      // 4. windows: solid, normal blending, depth-tested
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
-      u = setCommon(P.win);
-      gl.uniform3fv(u.u_amber, C.amber); gl.uniform3fv(u.u_ice, C.line);
-      gl.uniform3fv(u.u_wfA, C.wfA); gl.uniform3fv(u.u_wfB, C.wfB); gl.uniform1f(u.u_shimmer, reduce ? 0 : 1);
-      gl.bindVertexArray(vaoWin);
-      gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, dyn);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, N);
-      gl.bindVertexArray(null);
-    }
-
-    // First frame after fonts (so headline and hologram arrive together), then the sweep.
-    const fonts = document.fonts?.ready || Promise.resolve();
-    Promise.race([fonts, new Promise((r) => setTimeout(r, 1500))]).then(() => {
-      resize();
-      sweepStart = performance.now();
-      if (reduce) sweepStart = 0;
-      kick();
-    });
+    // floor
+    let u = common(P.floor); gl.uniform1f(u.u_grow, Math.min(1, st.grow));
+    gl.bindVertexArray(floorVao); gl.drawArrays(gl.TRIANGLES, 0, 6);
+    // tubes: reflection first, then metal, then glass
+    const tubes = (mirror) => {
+      u = common(P.tube);
+      gl.uniform1f(u.u_grow, st.grow); gl.uniform1f(u.u_mirror, mirror); gl.uniform1f(u.u_alpha, 1);
+      gl.uniform1f(u.u_sway, reduce() ? 0 : 1); gl.uniform1f(u.u_pulses, reduce() ? 0 : 1);
+      gl.uniform1f(u.u_hl, st.hl); gl.uniform1f(u.u_hlK, st.hlK); gl.uniform1f(u.u_hlT, hlT);
+      gl.bindVertexArray(tubeVao);
+      gl.uniform1f(u.u_kind, 1); gl.drawElements(gl.TRIANGLES, G.mesh.metal[1], gl.UNSIGNED_SHORT, G.mesh.metal[0] * 2);
+      gl.uniform1f(u.u_kind, 0); gl.drawElements(gl.TRIANGLES, G.mesh.glass[1], gl.UNSIGNED_SHORT, G.mesh.glass[0] * 2);
+    };
+    const nodesDraw = (mirror) => {
+      u = common(P.node);
+      gl.uniform1f(u.u_px, H * 0.5 / Math.tan((POSE.fov * Math.PI) / 360) * 0.62);
+      gl.uniform1f(u.u_grow, st.grow); gl.uniform1f(u.u_hl, st.hl); gl.uniform1f(u.u_hlK, st.hlK);
+      gl.uniform1f(u.u_mirror, mirror); gl.uniform1f(u.u_twinkle, reduce() ? 0 : 1);
+      gl.uniform3fv(u.u_nodeCol, C.nodes);
+      gl.bindVertexArray(nodeVao); gl.drawArrays(gl.POINTS, 0, nodeCount);
+    };
+    tubes(1); nodesDraw(1);
+    tubes(0);
+    if (!reduce()) { u = common(P.dust); gl.uniform1f(u.u_px, H); gl.bindVertexArray(dustVao); gl.drawArrays(gl.POINTS, 0, dust.length / 4); }
+    nodesDraw(0);
+    gl.bindVertexArray(null);
   }
+
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); root.classList.remove('is-live'); releaseContext(user); visible = false; });
+  resize();
+  kick();
 }
