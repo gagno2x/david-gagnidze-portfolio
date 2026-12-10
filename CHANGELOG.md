@@ -2,6 +2,9 @@
 
 All notable changes to the portfolio. Newest first.
 
+## 2.2.0 — December 2026
+- Hero tree rebuilt as one 3D glass plant after Davit's reference (calmer than the reference): a trunk of five braided glass strands that peel off as the five section limbs, each tapering into a glass bud with its icon faintly inside and its own leafy crown — the sections are the tree's own branches, nothing hung on. Roots grip a dark faceted rock island over rippled reflective water with horizon mist; cool key and rim light, glass reflections, faint light shafts, a dim orbit ring, floating specks. Hover lights a limb from trunk to bud. 32-bit indices; lighter version on phones (simpler mesh and glass, fewer leaves, no reflection/shafts/ring). Poster fallback matches; fixed fallback links stacking at the top.
+
 ## 2.1.0 — December 2026
 - Typography: Geist (headings, UI, body) + Literata Italic (editorial accents) + Geist Mono (data) — all with Cyrillic, so Russian now sets in the same type as English (Schibsted/Newsreader had no Cyrillic). One fluid type scale, calm semibold headings, tracking that tightens with size, comfortable line heights, balanced/pretty wrapping, no shouting caps in labels, lighter heading relief.
 - Hero tree: much more detailed and clearer — a defined crown dome of ~3,900 small glass leaves, ~670 twig tips, a thicker tapered trunk with spiral glass ridges, roots, fireflies, brighter rim; section limbs lit from inside; lighter on phones.

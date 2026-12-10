@@ -19,9 +19,9 @@
 }
 /* the crown's soft inner light — a cheap CSS glow behind the canvas instead of a big GPU sprite */
 .holo__stage::before {
-  content: ""; position: absolute; left: 14%; right: 14%; top: 4%; height: 60%; pointer-events: none;
+  content: ""; position: absolute; left: 10%; right: 10%; top: 6%; height: 52%; pointer-events: none;
   background:
-    radial-gradient(closest-side, color-mix(in srgb, var(--film-1) 16%, transparent), color-mix(in srgb, var(--film-2) 7%, transparent) 55%, transparent),
+    radial-gradient(closest-side, color-mix(in srgb, var(--film-1) 10%, transparent), color-mix(in srgb, var(--film-2) 4%, transparent) 55%, transparent),
     radial-gradient(40% 30% at 50% 45%, color-mix(in srgb, var(--film-1) 10%, transparent), transparent);
   opacity: 0; transition: opacity 1600ms var(--ease-out) 600ms;
 }
@@ -31,9 +31,20 @@
 .holo__stage > .holo-p,
 .holo__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .holo__canvas { opacity: 0; transition: opacity 700ms var(--ease-std); }
+/* the scene has no frame: water, mist and light shafts fade out towards every edge of the canvas */
+@media (min-width: 720px) {
+  .holo__canvas, .holo__stage > .holo-p {
+    -webkit-mask-image: radial-gradient(50% 50% at 50% 45%, #000 66%, transparent 100%);
+    mask-image: radial-gradient(50% 50% at 50% 45%, #000 66%, transparent 100%);
+  }
+}
+/* phones: the canvas spans the screen, so only its top and bottom need to fade (a cheap linear mask) */
+@media (max-width: 719px) {
+  .holo__canvas { -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 80%, transparent); mask-image: linear-gradient(transparent, #000 12%, #000 80%, transparent); }
+}
 .holo__stage > .holo-p { transition: opacity 700ms var(--ease-std); }
 .holo.is-live .holo__canvas { opacity: 1; }
-.holo.is-live .holo__stage > .holo-p { opacity: 0; }
+.holo.is-live .holo__stage > .holo-p { opacity: 0; visibility: hidden; transition: opacity 700ms var(--ease-std), visibility 0s 700ms; }  /* not painted at all once the live scene is up */
 .holo.is-dragging .holo__stage { cursor: grabbing; }
 
 /* ── Poster ──────────────────────────────────────────────────────────────────────── */
@@ -41,34 +52,29 @@
 .tp__s1 { stop-color: var(--film-1); }
 .tp__s2 { stop-color: var(--film-2); }
 .tp__s3 { stop-color: var(--film-3); }
-.tp__glass { stroke-opacity: 1; }
-.tp__glasses { opacity: 0.42; }   /* opacity on the group, not the strokes: overlapping chunks never stack into bands */
-.tp__glass--main { stroke-opacity: 1; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--film-1) 50%, transparent)); }
-.tp__leaves { fill: color-mix(in srgb, var(--film-2) 35%, var(--film-1)); fill-opacity: 0.45; stroke: none; }
-.tp__core { stroke: var(--film-3); stroke-width: 1.2; stroke-opacity: 0.55; vector-effect: non-scaling-stroke; }
-.tp__metal { stroke: var(--c-silver); stroke-opacity: 0.7; }
-.tp__twig { fill: var(--film-1); fill-opacity: 0.8; }
-.tp__bud { fill: color-mix(in srgb, var(--film-2) 45%, var(--film-1)); fill-opacity: 0.55; stroke: var(--film-3); stroke-opacity: 0.6; stroke-width: 0.6; }
-.tp__floor0 { stop-color: var(--film-1); stop-opacity: 0.1; }
-.tp__floor1 { stop-color: var(--film-1); stop-opacity: 0; }
-.tp__halo { fill: var(--film-1); fill-opacity: 0.18; }
-.tp__node { fill: var(--film-1); stroke: var(--film-1); }
-.tp__node--about { fill: var(--c-silver); stroke: var(--c-silver); }
-.tp__node--experience { fill: var(--film-2); stroke: var(--film-2); }
-.tp__node--skills { fill: var(--c-blue); stroke: var(--c-blue); }
-.tp__node--contact { fill: var(--c-accent); stroke: var(--c-accent); }
+.tp__glasses { opacity: 0.5; }   /* opacity on the group, not the strokes: overlapping chunks never stack into bands */
+.tp__glass--main { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--film-1) 40%, transparent)); }
+.tp__metal { stroke: var(--c-silver); stroke-opacity: 0.55; }
+.tp .tp__leaves { fill: color-mix(in srgb, var(--c-silver) 60%, var(--film-1)); fill-opacity: 0.42; stroke: none; }
+.tp .tp__island { fill: color-mix(in srgb, var(--c-bg) 80%, var(--c-holo) 20%); stroke: color-mix(in srgb, var(--c-holo) 30%, transparent); stroke-width: 1; }
+.tp__water0 { stop-color: var(--c-holo); stop-opacity: 0.08; }
+.tp__water1 { stop-color: var(--c-holo); stop-opacity: 0; }
+.tp__reflect { opacity: 0.35; }
+.tp__halo { fill: var(--film-1); fill-opacity: 0.14; }
+.tp__orb { fill: color-mix(in srgb, var(--c-bg) 60%, transparent); stroke: color-mix(in srgb, var(--c-silver) 60%, transparent); stroke-width: 1.2; }
 .tp__missing { fill: none; stroke: var(--c-faint); stroke-width: 1.5; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
-:root[data-theme="light"] .tp__glasses { opacity: 0.55; }
-:root[data-theme="light"] .tp__leaves { fill-opacity: 0.4; }
+:root[data-theme="light"] .tp__glasses { opacity: 0.6; }
 :root[data-theme="light"] .tp__metal { stroke: var(--c-holo); }
+:root[data-theme="light"] .tp .tp__leaves { fill: var(--c-holo); fill-opacity: 0.4; }
+:root[data-theme="light"] .tp .tp__island { fill: color-mix(in srgb, var(--c-holo) 45%, var(--c-bg)); }
 
-/* ── Section links ───────────────────────────────────────────────────────────────── */
+/* ── Section links: a glass orb with a line icon and a pill label, riding on each limb ── */
 .tree__links { list-style: none; margin: 0; padding: 0; }
 .tree__link {
   --node: var(--film-1);
   display: inline-flex;
   align-items: center;
-  gap: var(--s-3);
+  gap: var(--s-2);
   color: var(--c-text);
   text-decoration: none;
   font-weight: var(--fw-ui);
@@ -79,73 +85,82 @@
 .tree__link--experience { --node: var(--film-2); }
 .tree__link--skills { --node: var(--c-blue); }
 .tree__link--contact { --node: var(--c-accent); }
-.tree__dot {
-  flex: none;
-  width: 9px; height: 9px;
-  background: var(--node);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--node) 16%, transparent), 0 0 14px color-mix(in srgb, var(--node) 55%, transparent);
+/* the icon sits inside the limb's glass bud (drawn on the canvas) — no separate sphere, just a faint
+   line icon floating in the glass, which brightens when the limb lights up */
+.tree__orb {
+  flex: none; position: relative;
+  width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center;
+  color: color-mix(in srgb, var(--c-text) 70%, var(--node));
+  opacity: 0.72;
+  transition: opacity 500ms var(--ease-out), color 400ms, transform 600ms var(--ease-silk);
 }
-/* each section's own mark, matching the node shape on the tree */
-.tree__link--projects .tree__dot { transform: rotate(45deg); border-radius: 1px; }
-.tree__link--about .tree__dot { background: transparent; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--node), 0 0 12px color-mix(in srgb, var(--node) 45%, transparent); }
-.tree__link--experience .tree__dot { clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%); width: 11px; }
-.tree__link--skills .tree__dot { clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); width: 12px; height: 12px; }
-.tree__link--contact .tree__dot { border-radius: 50%; }
+.tree__orb svg { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--node) 50%, transparent)); }
+:root[data-theme="light"] .tree__orb { color: var(--c-holo); opacity: 0.8; }
+:root[data-theme="light"] .tree__orb svg { filter: none; }
 .tree__text { display: grid; gap: 2px; }
 .tree__label { letter-spacing: var(--tr-ui); }
 .tree__more { color: var(--c-muted); font-weight: 400; font-size: var(--fs-meta); }
 
-/* phones / narrow: a tidy two-column list under the tree */
+/* phones / narrow: a tidy two-column list under the scene */
 @media (max-width: 719px) {
-  .tree__links { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-1) var(--s-4); margin-top: calc(var(--s-5) * -1); padding-inline: var(--gutter); }
+  .tree__links { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2) var(--s-4); margin-top: calc(var(--s-4) * -1); padding-inline: var(--gutter); }
   .tree__link { min-height: 48px; width: 100%; }
+  .tree__orb { width: 38px; height: 38px; opacity: 1; background: radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.22), transparent 40%), color-mix(in srgb, var(--c-holo) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-silver) 24%, transparent); }
+  :root[data-theme="light"] .tree__orb { background: radial-gradient(circle at 34% 28%, #fff, transparent 45%), color-mix(in srgb, var(--c-holo) 10%, transparent); }
+  .tree__more { display: none; }
   .tree__links li:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 
-/* desktop: labels ride on the nodes; the preview line slides out on hover/focus */
+/* desktop: the orb sits on the limb's tip; the label pill to its right; a preview line on hover */
 @media (min-width: 720px) {
-  .tree__links { position: absolute; inset: 0 0 auto 0; aspect-ratio: 1 / 1; pointer-events: none;
+  .tree__links { position: absolute; top: 0; left: 0; width: 100%; height: 0; padding-bottom: 100%; pointer-events: none;   /* a square box the size of the stage (padding trick: % tops resolve against it) */
     transform: translateY(calc(var(--tree-s) * 6%)) scale(calc(1 - var(--tree-s) * 0.08)); transform-origin: 50% 85%; opacity: calc(1 - var(--tree-s) * 1.2); }
   .tree__link {
     position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%);
+    width: 44px; height: 44px; margin: -22px 0 0 -22px;   /* a round hit area centred on the bud */
     pointer-events: auto;
-    padding: var(--s-2) var(--s-3);
-    translate: 0 -50%;
-    border-radius: 999px;
     will-change: transform;
+    transition: opacity 400ms;
   }
+  /* the label sits along the limb, just past the bud, on the side the limb grows towards */
+  .tree__text { position: absolute; left: 50%; top: 50%; width: max-content;
+    transform: translate(calc(var(--dx, 1) * 34px), calc(var(--dy, 0) * 30px - 50%)); }
+  .tree__link.is-left .tree__text { transform: translate(calc(-100% + var(--dx, -1) * 34px), calc(var(--dy, 0) * 30px - 50%)); }
   .holo.is-live .tree__link { left: 0; top: 0; }
-  .tree__dot { opacity: 0; transition: opacity 400ms; }       /* the node on the canvas is the dot */
-  .holo:not(.is-live) .tree__dot { opacity: 0; }
-  .tree__link.is-right { padding-left: 26px; }
-  .tree__link.is-left { flex-direction: row-reverse; text-align: right; translate: -100% -50%; padding-right: 26px; }
   .tree__label {
-    font-size: 0.9375rem;
-    /* labels sit over the canopy: a soft halo of page colour keeps them crisp */
-    text-shadow: 0 0 2px var(--c-bg), 0 0 6px var(--c-bg), 0 1px 14px var(--c-bg), 0 0 22px color-mix(in srgb, var(--c-bg) 70%, transparent);
+    display: inline-block;
+    padding: 0.42em 0.95em;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    background: color-mix(in srgb, var(--c-bg) 72%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-silver) 20%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.06);
+    transition: color 400ms, box-shadow 500ms var(--ease-silk), background-color 500ms;
   }
-  .tree__text { position: relative; }
+  :root[data-theme="light"] .tree__label { background: color-mix(in srgb, var(--c-surface-2) 80%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-holo) 22%, transparent), 0 6px 16px -10px rgb(30 50 80 / 0.35); }
   .tree__more {
-    position: absolute; top: calc(100% + 2px); left: 0; width: max-content; max-width: 11rem;
+    position: absolute; top: calc(100% + 6px); left: 0.95em; width: max-content; max-width: 12rem;
+    text-align: left;
     opacity: 0; transform: translateY(-4px);
-    text-shadow: 0 1px 10px var(--c-bg);
+    text-shadow: 0 0 3px var(--c-bg), 0 1px 12px var(--c-bg);
     transition: opacity 400ms var(--ease-out), transform 500ms var(--ease-silk);
   }
-  .tree__link.is-left .tree__more { left: auto; right: 0; }
   .tree__link.is-hot .tree__more, .tree__link:focus-visible .tree__more { opacity: 1; transform: none; }
-  .tree__link .tree__label { transition: color 400ms, letter-spacing 500ms var(--ease-silk); }
-  .tree__link.is-hot .tree__label { color: var(--node); }
-  .holo.is-pointing .tree__link:not(.is-hot) { opacity: 0.45; transition: opacity 400ms; }
-  .tree__link { transition: opacity 400ms; }
-  .tree__link:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+  .tree__link.is-hot .tree__orb, .tree__link:focus-visible .tree__orb { opacity: 1; color: var(--c-text); transform: scale(1.08); }
+  .tree__link.is-hot .tree__label { color: var(--node); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--node) 45%, transparent); }
+  :root[data-theme="light"] .tree__link.is-hot .tree__label { color: var(--c-link); }
+  .holo.is-pointing .tree__link:not(.is-hot) { opacity: 0.5; }
+  .tree__link:focus-visible { outline: none; }
+  .tree__link:focus-visible .tree__orb { outline: 2px solid var(--c-focus); outline-offset: 3px; }
   /* labels arrive after the tree has grown */
   @media (prefers-reduced-motion: no-preference) {
-    .tree__links li { animation: tree-label 700ms var(--ease-silk) both; animation-delay: calc(1300ms + var(--i, 0) * 90ms); }
+    .tree__links li { animation: tree-label 700ms var(--ease-silk) both; animation-delay: calc(1500ms + var(--i, 0) * 90ms); }
     .tree__links li:nth-child(1) { --i: 0; } .tree__links li:nth-child(2) { --i: 1; } .tree__links li:nth-child(3) { --i: 2; }
     .tree__links li:nth-child(4) { --i: 3; } .tree__links li:nth-child(5) { --i: 4; }
   }
 }
-@keyframes tree-label { from { opacity: 0; filter: blur(2px); } }
+/* opacity only: a transform or filter in effect on the <li> would make it the containing block and collapse the % positions */
+@keyframes tree-label { from { opacity: 0; } }
 
 .holo__hint {
   margin: var(--s-3) 0 0;
@@ -160,3 +175,5 @@
 @media (prefers-reduced-motion: reduce) {
   .holo__stage, .tree__links { transform: none; }
 }
+
+@media (min-width: 720px) { .tree__link.is-left .tree__more { left: auto; right: 0.95em; text-align: right; } }
