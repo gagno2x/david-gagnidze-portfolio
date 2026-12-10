@@ -134,24 +134,7 @@ if (finePointer) {
   const MAGNETIC = '[data-magnetic], .hero .button, .composer__send';
   for (const el of $$('.button')) glide(el, el.matches(MAGNETIC) && !reduce ? 10 : 0);
 
-  /* Nav: a glass pill glides between links */
-  const list = document.querySelector('.site-nav__list');
-  if (list && matchMedia('(min-width: 860px)').matches) {
-    const pill = document.createElement('span');
-    pill.className = 'nav-pill';
-    pill.setAttribute('aria-hidden', 'true');
-    list.prepend(pill);
-    const moveTo = (a) => {
-      const lr = list.getBoundingClientRect(), r = a.getBoundingClientRect();
-      pill.style.width = `${r.width}px`;
-      pill.style.transform = `translateX(${r.left - lr.left}px)`;
-      list.classList.add('has-pill');
-    };
-    list.addEventListener('pointerover', (e) => { const a = e.target.closest('a'); if (a) moveTo(a); });
-    list.addEventListener('focusin', (e) => { const a = e.target.closest('a'); if (a) moveTo(a); });
-    list.addEventListener('pointerleave', () => list.classList.remove('has-pill'));
-    list.addEventListener('focusout', () => list.classList.remove('has-pill'));
-  }
+  // (the nav highlight lives in main.js: .site-nav__ind)
 
   /* 3D tilt cards ---------------------------------------------------------------- */
   for (const card of $$('[data-tilt]')) {

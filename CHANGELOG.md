@@ -2,6 +2,10 @@
 
 All notable changes to the portfolio. Newest first.
 
+## 2.5.0 — December 2026
+- Fixed doubled buttons in the nav: an old hover pill was still drawn alongside the new highlight; removed. Round controls and the language knob now have a single rim (no ring inside a ring).
+- New custom cursor: a precise dot at the pointer and a thin ring that follows smoothly (frame-rate independent); over links and buttons the ring opens and lights cyan, pressing tightens it and releasing sends a small ripple; draggable areas stretch the ring; text fields keep the native I-beam. Desktop only.
+
 ## 2.4.1 — December 2026
 - Smoother scrolling on phones: looping CSS animations now pause while their part of the page is off screen; on touch devices the loops that repaint every frame (drifting seas, colour films, glints) are off; the course "learning now" track and the live dots animate opacity only. Style recalculation while scrolling dropped about 3×.
 

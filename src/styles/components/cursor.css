@@ -1,15 +1,49 @@
-/* Cursor v2.4 — a real system cursor, just drawn in the site's style: a small, crisp arrow
-   (18px, like the OS one) in silver with a dark outline (dark theme) or ink with a white outline
-   (light theme). Over links and buttons the arrow keeps its shape and its tip lights up; draggable
-   things use the native grab hands, text fields the native I-beam. Pure CSS cursors: no lag,
-   no element following the mouse, nothing that can cover content. Desktop (fine pointer) only. */
-@media (hover: hover) and (pointer: fine) {
-  html { cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2218%22%20height%3D%2218%22%20viewBox%3D%220%200%2018%2018%22%3E%3Cpath%20d%3D%22M2%201.6%20L2%2014.4%20L5.3%2011.3%20L7.6%2016.4%20L9.7%2015.5%20L7.4%2010.5%20L12%2010.5%20Z%22%20fill%3D%22%23ECEFF4%22%20stroke%3D%22%2307090D%22%20stroke-width%3D%221.1%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E") 2 2, auto; }
-  html :is(a, button, summary, label, select, [role="button"], [role="tab"], [role="option"], [data-tip], .button, .tool, .copy, .seg__opt, .lcard, .kgraph__filter, .tree__link) { cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2218%22%20height%3D%2218%22%20viewBox%3D%220%200%2018%2018%22%3E%3Cpath%20d%3D%22M2%201.6%20L2%2014.4%20L5.3%2011.3%20L7.6%2016.4%20L9.7%2015.5%20L7.4%2010.5%20L12%2010.5%20Z%22%20fill%3D%22%23ECEFF4%22%20stroke%3D%22%2307090D%22%20stroke-width%3D%221.1%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%222.6%22%20cy%3D%222.6%22%20r%3D%222.1%22%20fill%3D%22%238FD8F2%22/%3E%3C/svg%3E") 2 2, pointer; }
-  :root[data-theme="light"] { cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2218%22%20height%3D%2218%22%20viewBox%3D%220%200%2018%2018%22%3E%3Cpath%20d%3D%22M2%201.6%20L2%2014.4%20L5.3%2011.3%20L7.6%2016.4%20L9.7%2015.5%20L7.4%2010.5%20L12%2010.5%20Z%22%20fill%3D%22%230C111B%22%20stroke%3D%22%23FFFFFF%22%20stroke-width%3D%221.1%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E") 2 2, auto; }
-  :root[data-theme="light"] :is(a, button, summary, label, select, [role="button"], [role="tab"], [role="option"], [data-tip], .button, .tool, .copy, .seg__opt, .lcard, .kgraph__filter, .tree__link) { cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2218%22%20height%3D%2218%22%20viewBox%3D%220%200%2018%2018%22%3E%3Cpath%20d%3D%22M2%201.6%20L2%2014.4%20L5.3%2011.3%20L7.6%2016.4%20L9.7%2015.5%20L7.4%2010.5%20L12%2010.5%20Z%22%20fill%3D%22%230C111B%22%20stroke%3D%22%23FFFFFF%22%20stroke-width%3D%221.1%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%222.6%22%20cy%3D%222.6%22%20r%3D%222.1%22%20fill%3D%22%231C7FA8%22/%3E%3C/svg%3E") 2 2, pointer; }
-  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, [contenteditable="true"]) { cursor: text; }
-  .holo canvas, .pmodel, [data-cursor="drag"] { cursor: grab; }
-  .holo canvas:active, .pmodel:active, [data-cursor="drag"]:active { cursor: grabbing; }
-  [disabled], [aria-disabled="true"] { cursor: not-allowed; }
+/* Custom cursor v2.5 (cursor.js): a precise dot + a thin following ring, with press and ripple.
+   Desktop only (fine pointer, hover, motion allowed). The native arrow is hidden only once the custom
+   cursor has appeared (html.has-cur); text fields always keep the native I-beam. */
+html.has-cur, html.has-cur * { cursor: none !important; }
+html.has-cur :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, [contenteditable="true"]) { cursor: text !important; }
+
+.cur { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; opacity: 0; transition: opacity 200ms var(--ease-std); }
+.cur.is-on { opacity: 1; }
+.cur__dot, .cur__ring, .cur__ripple { position: fixed; left: 0; top: 0; pointer-events: none; will-change: transform; }
+
+/* the dot: the exact hotspot */
+.cur__dot::before {
+  content: ""; position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
+  background: var(--c-text);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--c-bg) 70%, transparent);
+  transition: transform 220ms var(--ease-silk), background-color 220ms;
+}
+/* the ring: follows softly */
+.cur__ring::before {
+  content: ""; position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 999px;
+  border: 1.25px solid color-mix(in srgb, var(--c-text) 55%, transparent);
+  transition: transform 320ms var(--ease-silk), border-color 220ms, background-color 220ms, border-radius 320ms var(--ease-silk);
+}
+
+/* over links & buttons: the ring opens and lights, the dot steps back */
+.cur[data-state="hit"] .cur__ring::before { transform: scale(1.45); border-color: var(--c-accent); background: color-mix(in srgb, var(--c-accent) 10%, transparent); }
+.cur[data-state="hit"] .cur__dot::before { transform: scale(0.5); background: var(--c-accent); }
+/* over draggable things: the ring stretches sideways */
+.cur[data-state="drag"] .cur__ring::before { transform: scale(1.5, 1); border-style: dashed; border-color: var(--c-accent); }
+/* over text fields: get out of the way */
+.cur[data-state="text"] .cur__ring::before, .cur[data-state="text"] .cur__dot::before { transform: scale(0); }
+
+/* press: tighten */
+.cur.is-down .cur__ring::before { transform: scale(0.7); transition-duration: 120ms; border-color: var(--c-accent); }
+.cur.is-down .cur__dot::before { transform: scale(1.4); transition-duration: 120ms; }
+.cur.is-down[data-state="hit"] .cur__ring::before { transform: scale(1.15); }
+
+/* release: a ripple from the click point */
+.cur__ripple::before {
+  content: ""; position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%;
+  border: 1.5px solid var(--c-accent);
+  animation: cur-ripple 520ms var(--ease-out) forwards;
+}
+@keyframes cur-ripple { from { transform: scale(0.6); opacity: 0.9; } to { transform: scale(2.4); opacity: 0; } }
+
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .cur { display: none; }
+  html.has-cur, html.has-cur * { cursor: auto !important; }
 }

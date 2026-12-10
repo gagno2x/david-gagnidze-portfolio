@@ -79,7 +79,7 @@
   width: 26px; height: 26px; margin-right: calc(var(--s-2) * -1); margin-left: var(--s-1);
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.08) 60%);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35), 0 2px 6px rgb(0 0 0 / 0.25);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.22);
 }
 :root[data-theme="light"] .button:not(.button--primary) .button__icon, :root[data-theme="light"] .button:not(.button--primary) .arrow {
   background: radial-gradient(circle at 35% 30%, #fff, rgb(210 222 245) 70%); box-shadow: inset 0 0 0 1px rgb(60 86 140 / 0.2);
@@ -90,8 +90,7 @@
   border-radius: 50%;
   box-shadow:
     inset 0 1px 0 var(--glass-rim-hi),
-    inset 0 0 0 3px rgb(255 255 255 / 0.04),
-    inset 0 -6px 12px -6px rgb(120 150 255 / 0.35),
+    inset 0 -6px 12px -6px rgb(120 150 255 / 0.3),
     var(--glass-shadow);
 }
 .tool--theme { width: 40px; height: 40px; display: inline-grid; place-items: center; padding: 0; }
@@ -99,13 +98,13 @@
 .tool--lang { border-radius: 999px; padding: 4px; gap: 0; min-height: 40px; }
 .tool--lang .tool__cur {
   display: inline-grid; place-items: center; min-width: 32px; height: 30px; padding: 0 0.5em; border-radius: 999px;
-  background: radial-gradient(circle at 40% 30%, rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.08) 70%);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4), 0 2px 6px rgb(0 0 0 / 0.3);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.08));   /* a soft fill, no second rim */
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
   font-weight: var(--fw-head);
 }
 .tool--lang .tool__sep { display: none; }
 .tool--lang .tool__alt { padding: 0 0.7em; color: var(--c-muted); }
-:root[data-theme="light"] .tool--lang .tool__cur { background: radial-gradient(circle at 40% 30%, #fff, rgb(214 225 245)); box-shadow: inset 0 0 0 1px rgb(60 86 140 / 0.22), 0 2px 5px rgb(30 50 100 / 0.15); }
+:root[data-theme="light"] .tool--lang .tool__cur { background: linear-gradient(180deg, #fff, rgb(226 233 246)); box-shadow: 0 1px 4px rgb(30 50 100 / 0.15); }
 
 /* reply-via switch (email / Telegram): a glass track with a glass knob ----------------- */
 .seg { border-radius: 999px; padding: 4px; }
