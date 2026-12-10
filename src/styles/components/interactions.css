@@ -278,3 +278,15 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
 @media (prefers-reduced-motion: reduce) { .tooltip { transition: opacity 120ms; translate: none; scale: none; } }
 
 /* Sections are joined by their own hairline (section__slab, drawn on arrival) — no second threshold line. */
+
+/* Performance: looping decoration only runs where you can see it. main.js marks each section,
+   the hero and the footer with .anim-off while they are off screen. On touch devices the loops
+   that repaint every frame (drifting seas, colour films, glints) are turned off entirely; their
+   resting state is kept, so nothing looks missing. */
+.anim-off *, .anim-off *::before, .anim-off *::after { animation-play-state: paused !important; }
+@media (pointer: coarse) {
+  .sea i, .tile3d__sea::before, .tile3d__sea::after, .site-footer__glint { animation: none !important; }
+  .hw--it .hw__i { animation: hw-in 1100ms var(--ease-silk) both !important; }
+  .dot--lit, .tag--live .glyph rect:first-child { animation-name: live-dot !important; }
+  [class*="film"] { animation: none !important; }
+}

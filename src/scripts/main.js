@@ -309,3 +309,9 @@ if (holoRoots.length) {
     document.fonts?.ready.then(() => place(current()));
   }
 }
+
+/* Pause looping CSS animations in parts of the page that are off screen (see .anim-off) ---- */
+if ('IntersectionObserver' in window) {
+  const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('anim-off', !e.isIntersecting)), { rootMargin: '120px 0px' });
+  document.querySelectorAll('[data-section], .hero, .site-footer').forEach((el) => io.observe(el));
+}

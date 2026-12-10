@@ -2,6 +2,9 @@
 
 All notable changes to the portfolio. Newest first.
 
+## 2.4.1 — December 2026
+- Smoother scrolling on phones: looping CSS animations now pause while their part of the page is off screen; on touch devices the loops that repaint every frame (drifting seas, colour films, glints) are off; the course "learning now" track and the live dots animate opacity only. Style recalculation while scrolling dropped about 3×.
+
 ## 2.4.0 — December 2026 — refinement pass
 - Large screens: the design scales up from ~1600px (root size up to 18px), wider container and gutters; the hero tree takes more of the composition. Orchestrated entrance (nav → headline words → lede → buttons → tree).
 - Nav: glass capsule with a gliding lit pill under the current section; fixed the top nav never highlighting the current section (side index shared its ids).
