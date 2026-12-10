@@ -39,16 +39,16 @@
 /* Headline: display grotesk, one phrase in the editorial italic */
 .hero__title {
   max-width: 11ch;
-  font-size: clamp(3rem, 1.4rem + 6.2vw, 6.75rem);
-  line-height: 0.9;
-  letter-spacing: -0.045em;
+  font-size: clamp(2.875rem, 1.5rem + 5.4vw, 5.75rem);
+  line-height: var(--lh-display);
+  letter-spacing: var(--tr-display);
   font-weight: var(--fw-display);
   color: var(--c-text);
   text-wrap: balance;
   text-shadow: none !important;   /* the masks would clip a text-shadow into boxes; depth comes from the filter below */
 }
 /* Russian words run long ("Любопытство,"): a step smaller so the headline never runs into the tree */
-:lang(ru) .hero__title { font-size: clamp(2.5rem, 1.1rem + 4.5vw, 5.1rem); max-width: 12ch; }
+:lang(ru) .hero__title { font-size: clamp(2.5rem, 1.3rem + 4.4vw, 4.75rem); max-width: 12ch; letter-spacing: -0.04em; }
 @media (min-width: 960px) { :lang(ru) .hero__stage { grid-column: 7 / -1; } }
 .hero__title > [aria-hidden] { display: block; filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--c-text) 14%, var(--c-bg))) drop-shadow(0 18px 30px rgb(0 0 0 / 0.35)); }
 :root[data-theme="light"] .hero__title > [aria-hidden] { filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.9)) drop-shadow(0 16px 26px rgb(30 50 80 / 0.12)); }
@@ -58,7 +58,8 @@
   font-family: var(--font-voice);
   font-style: italic;
   font-weight: 400;
-  letter-spacing: -0.02em;
+  font-size: 1.02em;           /* Literata's x-height is smaller than Geist's: lift it so the line reads level */
+  letter-spacing: -0.028em;
   background: linear-gradient(100deg, var(--c-text) 10%, var(--film-1) 45%, var(--film-2) 70%, var(--c-silver) 95%);
   background-size: 220% 100%;
   -webkit-background-clip: text; background-clip: text;
@@ -83,8 +84,9 @@
   margin-top: var(--s-6);
   max-width: 36ch;
   color: var(--c-muted);
-  font-size: clamp(1.125rem, 1rem + 0.45vw, 1.375rem);
-  line-height: 1.5;
+  font-size: var(--fs-lede);
+  line-height: var(--lh-lede);
+  letter-spacing: var(--tr-voice);
 }
 .hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4); margin-top: var(--s-6); }
 

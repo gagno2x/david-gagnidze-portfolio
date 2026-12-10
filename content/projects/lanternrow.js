@@ -48,6 +48,7 @@ export default {
 
   links: [],
 
-  cover: { src: '', alt: 'The LanternRow courtyard in winter', caption: '' },
+  // A minimalist emblem in the site's colours (a glass street lantern over snow), not a screenshot.
+  cover: { src: '/images/projects/lanternrow/emblem.svg', alt: 'LanternRow emblem: a glass street lantern glowing over snow, panel blocks in the fog behind', caption: '' },
   gallery: [],
 };

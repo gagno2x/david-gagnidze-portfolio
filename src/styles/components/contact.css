@@ -83,7 +83,7 @@
   border-bottom: 1px solid var(--c-line);
   font-family: var(--font-data); font-size: var(--fs-data);
   color: var(--c-faint);
-  letter-spacing: 0.04em; text-transform: uppercase;
+  letter-spacing: var(--tr-label);
 }
 .composer__dots { display: inline-flex; gap: 6px; }
 .composer__dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--c-window-edge); }
@@ -113,7 +113,7 @@
 }
 .crow__label {
   font-family: var(--font-data); font-size: var(--fs-data);
-  letter-spacing: 0.04em; text-transform: uppercase;
+  letter-spacing: var(--tr-label);
   color: var(--c-faint);
   padding: 0;
 }
@@ -121,7 +121,7 @@
 .crow__avatar {
   display: inline-grid; place-items: center;
   width: 28px; height: 28px; border-radius: 50%;
-  font-family: var(--font-data); font-size: 0.6875rem; letter-spacing: 0.02em;
+  font-family: var(--font-data); font-size: var(--fs-data); letter-spacing: var(--tr-label);
   color: var(--c-accent-ink); background: var(--c-accent);
   box-shadow: 0 0 0 3px var(--c-accent-soft);
 }
@@ -157,7 +157,7 @@
 .composer__body { position: relative; }
 .crow:focus-within::after, .composer__body:focus-within::after { transform: scaleX(1); }
 .crow__label { transition: color 400ms var(--ease-std), letter-spacing 500ms var(--ease-silk); }
-.crow:focus-within .crow__label { color: var(--c-accent); letter-spacing: 0.08em; }
+.crow:focus-within .crow__label { color: var(--c-accent); }
 .field.has-error::after { background: var(--c-error); transform: scaleX(1); }
 @media (prefers-reduced-motion: reduce) { .crow::after, .composer__body::after { transition: none; } }
 .crow__error { grid-column: 2; }
@@ -249,7 +249,7 @@
 .nohello__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
 .nohello__title {
   font-family: var(--font-data); font-size: var(--fs-data); font-weight: 500;
-  letter-spacing: 0.06em; text-transform: uppercase;
+  letter-spacing: var(--tr-label);
   color: var(--c-holo);
 }
 /* four segments that light up, one per passed check */

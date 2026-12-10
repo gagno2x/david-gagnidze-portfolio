@@ -29,8 +29,8 @@
   align-items: center;
   gap: var(--s-3);
   font-weight: var(--fw-head);
-  font-size: 1.0625rem;
-  letter-spacing: -0.01em;
+  font-size: 1rem;
+  letter-spacing: var(--tr-h4);
   color: var(--c-text);
   text-decoration: none;
 }
@@ -53,7 +53,8 @@
   display: inline-block;
   padding: var(--s-2) var(--s-2);
   font-size: var(--fs-small);
-  font-weight: 500;
+  font-weight: var(--fw-ui);
+  letter-spacing: var(--tr-ui);
   color: var(--c-muted);
   text-decoration: none;
   transition: color var(--dur-2);
@@ -148,7 +149,7 @@
   .js .site-nav__list a::before {   /* phone sheet: a small index number before each section */
     content: counter(navi, decimal-leading-zero); position: static; display: inline-block; translate: none; transform: none; opacity: 1;
     width: 2.6em; height: auto; background: none; flex: none;
-    font-family: var(--font-data); font-size: var(--fs-data); font-weight: 400; letter-spacing: 0.04em; color: var(--c-faint);
+    font-family: var(--font-data); font-size: var(--fs-data); font-weight: 400; letter-spacing: var(--tr-label); color: var(--c-faint);
   }
   .js .site-nav__list a[aria-current="true"]::before { color: var(--c-accent); }
   .js .site-nav__list a { transition: color var(--dur-2), transform 500ms var(--ease-silk); }

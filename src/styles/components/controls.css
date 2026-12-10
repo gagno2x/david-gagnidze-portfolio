@@ -4,14 +4,14 @@
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
-  min-height: 52px;
-  padding: 0 var(--s-6);
+  min-height: 50px;
+  padding: 0 calc(var(--s-5) + var(--s-1));
   border-radius: var(--r-2);
   border: 1px solid transparent;
   font: inherit;
   font-size: var(--fs-small);
   font-weight: var(--fw-ui);
-  letter-spacing: 0.005em;
+  letter-spacing: var(--tr-ui);
   text-decoration: none;
   cursor: pointer;
   transition: background-color var(--dur-2) var(--ease-std), color var(--dur-2) var(--ease-std),

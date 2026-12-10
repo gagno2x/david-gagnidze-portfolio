@@ -10,7 +10,7 @@ try { holo = await import('./hologram.js'); } catch { holo = null; }
 const arrowSvg = html`<svg class="button__icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h9.5M8.5 3.5 13 8l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 // Headline split into words for the staggered mask reveal. *Words in asterisks* are set in the
-// editorial italic (Newsreader); everything else in the display grotesk.
+// editorial italic (Literata); everything else in the display grotesk.
 function headline(str) {
   let italic = false, i = 0;
   return String(str).split(/\s+/).filter(Boolean).map((w) => {

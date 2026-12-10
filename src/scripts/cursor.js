@@ -2,7 +2,8 @@
 // and a faint trailing light. It only *decorates* the real cursor:
 //  - only with a fine pointer that can hover, and never with reduced motion;
 //  - pointer-events: none, so it never intercepts a click, a drag or a text selection;
-//  - the native cursor stays visible everywhere (the ring sits around it), and over text fields
+//  - it fully replaces the arrow (html.has-cursor hides the native one); over text fields the native
+//    I-beam comes back and the custom cursor steps aside, so selecting and typing feel normal;
 //    and editable text the ring steps aside completely.
 // States (from what is under the pointer):
 //  link / button  → the ring grows and turns to light
@@ -57,7 +58,7 @@ export function initCursor() {
   addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;
     x = e.clientX; y = e.clientY;
-    if (!seen) { seen = true; rx = tx = x; ry = ty = y; root.classList.add('is-on'); }
+    if (!seen) { seen = true; rx = tx = x; ry = ty = y; root.classList.add('is-on'); document.documentElement.classList.add('has-cursor'); }
     setState(classify(e.target));
     kick();
   }, { passive: true });

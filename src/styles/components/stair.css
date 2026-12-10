@@ -57,7 +57,7 @@
   }
   .stair__win { position: relative; z-index: 1; background: var(--c-bg); transform: scale(calc(1 + var(--m) * 0.75)); }
   .stair a[aria-current="true"] .stair__win { transform: scale(calc(1.15 + var(--m) * 0.6)); }
-  .stair__num { font-family: var(--font-mono); font-size: 0.72em; color: var(--c-faint); margin-right: 0.7em; letter-spacing: 0.04em; }
+  .stair__num { font-family: var(--font-data); font-size: 0.86em; color: var(--c-faint); margin-right: 0.7em; letter-spacing: var(--tr-label); }
   /* open: every label slides in, one after another, without its own box */
   .stair.is-open .stair__label {
     opacity: calc(0.55 + var(--m) * 0.45); transform: translate(calc(var(--m) * -6px), -50%);

@@ -41,9 +41,11 @@ h1, h2, h3, h4 {
   text-wrap: balance;
 }
 h1 { font-size: var(--fs-display); font-weight: var(--fw-display); line-height: var(--lh-display); letter-spacing: var(--tr-display); }
-h2 { font-size: var(--fs-h2); letter-spacing: var(--tr-h2); line-height: 1; }
-h3 { font-size: var(--fs-h3); letter-spacing: var(--tr-h3); line-height: 1.06; }
-h4 { font-size: var(--fs-h4); font-weight: var(--fw-ui); letter-spacing: -0.01em; line-height: 1.25; }
+h2 { font-size: var(--fs-h2); letter-spacing: var(--tr-h2); line-height: 1.02; }
+h3 { font-size: var(--fs-h3); letter-spacing: var(--tr-h3); line-height: 1.12; }
+h4 { font-size: var(--fs-h4); font-weight: var(--fw-head); letter-spacing: var(--tr-h4); line-height: 1.3; }
+h1, h2, h3, h4 { text-wrap: balance; font-kerning: normal; }
+p, li, dd, figcaption { text-wrap: pretty; }
 
 p, li, dd { text-wrap: pretty; }
 p + p { margin-top: var(--s-4); }
@@ -63,17 +65,16 @@ a:hover { text-decoration-color: currentColor; }
 :focus-visible { outline: 2px solid var(--c-focus); outline-offset: 3px; border-radius: var(--r-1); }
 
 ::selection { background: var(--c-selection); color: var(--c-text); }
-strong { font-weight: 650; }
+strong { font-weight: var(--fw-strong); }
 
-/* Voice: Newsreader italic for ledes and quotes (whole blocks only). */
+/* Voice: Literata italic for ledes and quotes (whole blocks only). */
 .voice {
   font-family: var(--font-voice);
   font-style: italic;
   font-weight: 400;
   font-size: var(--fs-lede);
   line-height: var(--lh-lede);
-  letter-spacing: -0.005em;
-  font-variation-settings: "opsz" 48;
+  letter-spacing: var(--tr-voice);
 }
 
 /* Data: Geist Mono for time, coordinates, dates. */
@@ -95,3 +96,19 @@ mark.todo::before { content: "To add: "; color: var(--c-todo); }
 }
 .skip-link:focus { transform: none; }
 .nobr { white-space: nowrap; }
+
+/* ── Typographic roles (v2.1) ─────────────────────────────────────────────────────
+   One system for the whole site:
+   display  hero line            Geist 620, −0.045em, 0.98
+   title    section titles       Geist 600, −0.038em
+   name     project / case names Geist 600, −0.032em
+   h3/h4    sub-heads, cards     Geist 600, −0.024 / −0.012em
+   voice    ledes, pull lines    Literata Italic 400, −0.012em
+   body     paragraphs           Geist 400, 1.62, ≤ 64ch
+   ui       nav, buttons, chips  Geist 500, −0.006em
+   label    small mono labels    Geist Mono 400, 12px, +0.02em, sentence case (no shouting caps)
+   meta     captions             Geist 400, 13px, muted                                      */
+:root { --fs-name: clamp(1.875rem, 1.3rem + 2.2vw, 3.125rem); --tr-name: -0.032em; }
+button, input, select, textarea { letter-spacing: var(--tr-ui); }
+.data, time, [class*="__num"], [class*="__count"], [class*="__pct"] { font-variant-numeric: tabular-nums; }
+:lang(ru) h1, :lang(ru) h2 { letter-spacing: calc(var(--tr-h2) + 0.006em); }  /* Cyrillic sets wider and denser: ease the tracking a hair */

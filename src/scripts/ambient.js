@@ -72,8 +72,8 @@ export function mountAmbient(canvas) {
     }
   }
 
-  // ── Contour map: fine topographic lines generated once per size (value noise + marching
-  // squares), drawn very faintly and drifting with scroll. Not a specific place — just terrain.
+  // ── Background texture: fine flow lines generated once per size (see below), drawn very
+  // faintly and drifting with scroll; the cursor light brings them up locally (drawTorch).
   let contour = null, contourKey = '';
   function buildContours() {
     const cw = Math.ceil(w * 1.1), ch = Math.ceil(h * 1.8);
@@ -93,30 +93,36 @@ export function mountAmbient(canvas) {
       const a = hash(xi, yi), b = hash(xi + 1, yi), c2 = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
       const u = smooth(xf), v = smooth(yf); return a + (b - a) * u + (c2 - a) * v + (a - b - c2 + d) * u * v; };
     const field = (x, y) => noise(x / 420, y / 420) * 0.6 + noise(x / 170 + 9, y / 170 + 3) * 0.3 + noise(x / 70 + 21, y / 70 + 11) * 0.1;
-    const step = 8, nx = Math.ceil(cw / step) + 1, ny = Math.ceil(ch / step) + 1;
-    const F = new Float32Array(nx * ny);
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) F[j * nx + i] = field(i * step, j * step);
-    const levels = 22;
+    // Flow lines: streamlines through a slow noise field, like wind combing through fine grass or
+    // the grain in glass. Seeded on a jittered grid so they fill the page evenly, tapered at both
+    // ends, a few longer "veins" slightly brighter. Generated once per size and theme.
+    const angle = (x, y) => field(x, y) * Math.PI * 3.2 + noise(x / 900 + 40, y / 900) * 1.4;
+    let rs = 11; const rnd = () => ((rs = (rs * 16807) % 2147483647) / 2147483647);
+    const gap = Math.max(26, Math.min(38, cw / 46));
     g.strokeStyle = colLine;
     g.lineCap = 'round';
-    for (let L = 1; L < levels; L++) {
-      const t = 0.18 + (L / levels) * 0.64;
-      const index = L % 5 === 0;
-      g.lineWidth = index ? 1 : 0.6;
-      g.globalAlpha = index ? 0.55 : 0.32;
-      g.beginPath();
-      for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
-        const a = F[j * nx + i], b = F[j * nx + i + 1], c3 = F[(j + 1) * nx + i + 1], d = F[(j + 1) * nx + i];
-        const code = (a > t) | ((b > t) << 1) | ((c3 > t) << 2) | ((d > t) << 3);
-        if (code === 0 || code === 15) continue;
-        const x = i * step, y = j * step;
-        const lerp = (p, q) => (t - p) / (q - p);
-        const T = [x + step * lerp(a, b), y], R = [x + step, y + step * lerp(b, c3)], B = [x + step * lerp(d, c3), y + step], Lf = [x, y + step * lerp(a, d)];
-        const segs = { 1: [Lf, T], 2: [T, R], 3: [Lf, R], 4: [R, B], 5: [Lf, T, R, B], 6: [T, B], 7: [Lf, B], 8: [B, Lf], 9: [B, T], 10: [T, R, B, Lf], 11: [B, R], 12: [R, Lf], 13: [R, T], 14: [T, Lf] }[code];
-        for (let q = 0; q < segs.length; q += 2) { g.moveTo(segs[q][0], segs[q][1]); g.lineTo(segs[q + 1][0], segs[q + 1][1]); }
+    for (let gy = -gap; gy < ch + gap; gy += gap) for (let gx = -gap; gx < cw + gap; gx += gap) {
+      let x = gx + rnd() * gap, y = gy + rnd() * gap;
+      const vein = rnd() < 0.07;
+      const steps = vein ? 120 : 34 + Math.floor(rnd() * 40);
+      const pts = [];
+      for (let k2 = 0; k2 < steps; k2++) {
+        pts.push(x, y);
+        const a = angle(x, y);
+        x += Math.cos(a) * 5; y += Math.sin(a) * 5;
+        if (x < -40 || y < -40 || x > cw + 40 || y > ch + 40) break;
       }
-      g.stroke();
+      const n = pts.length / 2;
+      if (n < 6) continue;
+      // tapered stroke: draw in short runs with alpha rising then falling
+      for (let q = 1; q < n; q++) {
+        const t = q / n, fade = Math.sin(t * Math.PI);
+        g.globalAlpha = (vein ? 0.75 : 0.42) * fade;
+        g.lineWidth = (vein ? 1.1 : 0.6) * (0.5 + 0.5 * fade);
+        g.beginPath(); g.moveTo(pts[(q - 1) * 2], pts[(q - 1) * 2 + 1]); g.lineTo(pts[q * 2], pts[q * 2 + 1]); g.stroke();
+      }
     }
+    g.globalAlpha = 1;
     contour = { c, cw, ch };
   }
   function drawContours(sy) {
@@ -124,7 +130,7 @@ export function mountAmbient(canvas) {
     const t = performance.now() / 1000;
     const ox = -((reduce ? 0 : Math.sin(t / 60) * 30) + 0.05 * w);
     const oy = -Math.min(sy * 0.08, contour.ch - h);
-    ctx.globalAlpha = 0.14;
+    ctx.globalAlpha = document.documentElement.dataset.theme === 'light' ? 0.1 : 0.22; // lines read evenly in both themes
     ctx.drawImage(contour.c, ox, oy, contour.cw, contour.ch);
     ctx.globalAlpha = 1;
   }

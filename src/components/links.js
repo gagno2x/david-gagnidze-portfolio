@@ -23,7 +23,7 @@ const GLYPHS = {
   // a grass block (GeoTown is a Minecraft community) — drawn in its own colours
   geotown: '<path d="M12 3.2 20.2 7.6 12 12 3.8 7.6Z" fill="#7CC64B"/><path d="M3.8 7.6 12 12v9L3.8 16.6Z" fill="#8A5A2E"/><path d="M12 12 20.2 7.6v9L12 21Z" fill="#6B4322"/><path d="M3.8 7.6 12 12v2.4L3.8 10Z" fill="#5FA83A"/><path d="M12 12 20.2 7.6V10L12 14.4Z" fill="#4E8F2E"/><path d="M6 13.2h1.4v1.4H6ZM8.6 16h1.2v1.2H8.6ZM14.6 15.4h1.3v1.3h-1.3ZM17.2 12.6h1.2v1.2h-1.2ZM9.8 6.6h1.3v1.3H9.8ZM13.6 7.6h1.2v1.2h-1.2Z" fill="#000" fill-opacity=".14"/><path d="M12 3.2 20.2 7.6 12 12 3.8 7.6Z" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".6"/>',
   // GagneXx monogram
-  gagnex: '<text x="12" y="16.2" text-anchor="middle" font-size="11.5" font-weight="800" font-family="Schibsted Grotesk, system-ui, sans-serif" letter-spacing="-0.6">GX</text>',
+  gagnex: '<text x="12" y="16.2" text-anchor="middle" font-size="11.5" font-weight="800" font-family="Geist, system-ui, sans-serif" letter-spacing="-0.6">GX</text>',
 };
 const glyph = (kind, cls = '') => raw(`<svg class="glyph3d ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor">${GLYPHS[kind] || ''}</svg>`);
 /** A 3D icon tile: brand-tinted, its own drifting sea, the glyph lifted above it, and an optional

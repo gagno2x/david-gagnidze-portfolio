@@ -86,5 +86,5 @@
   .wrow:hover .wrow__dot { background: var(--c-accent); box-shadow: 0 0 0 4px var(--c-accent-soft); }
   .facts__row { transition: background-color 500ms var(--ease-out); }
   .prow__title a { transition: letter-spacing 600ms var(--ease-silk), color 400ms; }
-  .prow__title a:hover { letter-spacing: 0.005em; }
+
 }

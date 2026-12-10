@@ -36,7 +36,7 @@ export function layout(site, { title, description, path = '/', body, home = fals
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="preload" href="/fonts/schibsted-grotesk-var.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="/fonts/geist-var.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/assets/site.css">
   ${home ? raw(`<script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org', '@type': 'Person', name: site.profile.name, url: site.meta.url,
