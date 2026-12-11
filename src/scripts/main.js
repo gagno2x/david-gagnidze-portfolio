@@ -1,4 +1,3 @@
-import { initCursor } from './cursor.js';
 // Progressive enhancement only — every page works without this file.
 // 1. Mobile menu  2. Current-section highlighting  3. Tbilisi time  4. Contact form
 
@@ -6,7 +5,6 @@ import { flashTip } from './interactions.js';
 
 import { initEasterEggs } from './eggs.js';
 
-initCursor();
 initEasterEggs();
 
 const $ = (sel, root = document) => root.querySelector(sel);

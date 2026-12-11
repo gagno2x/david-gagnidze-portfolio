@@ -39,7 +39,7 @@ and it will keep growing. Read this file before changing anything.
 | Browser JS (menu, form, current section, clock, copy) | `src/scripts/main.js` |
 | Motion layer (reveals, glass buttons, tilt, page light) | `src/scripts/interactions.js` + `src/styles/components/interactions.css` |
 | Hero glass tree (WebGL2) + poster fallback | `src/scripts/hologram.js`, `src/components/hologram.js`, `src/styles/components/hologram.css` |
-| Custom cursor (dot + ring, press ripple), easter eggs, project gallery | `src/scripts/cursor.js` + `cursor.css`, `src/scripts/eggs.js`, `src/scripts/showcase.js` |
+| Cursor (system cursor images: glass arrow, link variant, light theme), easter eggs, project gallery | `cursor.css` + `public/cursors/*.png`, `src/scripts/eggs.js`, `src/scripts/showcase.js` |
 | Skills graph (Obsidian-style, built from content) | `src/components/graph.js`, `src/scripts/graph.js`, `graph.css` |
 | Translations (Russian) | `content/locales/ru.js` (only translated strings; English is the fallback) |
 | Interface text (buttons, labels) | `ui` in `content/site.js` |

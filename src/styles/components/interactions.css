@@ -9,14 +9,12 @@
 
 /* ── Page light that follows the pointer ───────────────────────────────────── */
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background: radial-gradient(520px circle at var(--px, -999px) var(--py, -999px), color-mix(in srgb, var(--c-accent) 6%, transparent), transparent 65%);
+  .page-light {
+    position: fixed; left: 0; top: 0; z-index: 0; width: 1040px; height: 1040px; pointer-events: none;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--c-accent) 6%, transparent), transparent 100%);
+    opacity: 0; transition: opacity 400ms var(--ease-std); will-change: transform;
   }
+  .page-light.is-on { opacity: 1; }
   main, .site-footer { position: relative; z-index: 1; }
 }
 
@@ -274,3 +272,5 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
   .dot--lit, .tag--live .glyph rect:first-child { animation-name: live-dot !important; }
   [class*="film"] { animation: none !important; }
 }
+
+@media not ((hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)) { .page-light { display: none; } }

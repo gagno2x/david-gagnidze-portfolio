@@ -18,6 +18,8 @@
     radial-gradient(40% 50% at 18% 40%, color-mix(in srgb, var(--tint-a) 13%, transparent), transparent 70%),
     radial-gradient(40% 50% at 70% 65%, color-mix(in srgb, var(--tint-b) 11%, transparent), transparent 70%);
   pointer-events: none;   /* no blur filter: the gradients are already soft, and a blurred layer repaints on scroll */
+  /* fade the layer out towards its own edges: the glows are wider than the box and were cut off in a hard-edged rectangle */
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent); mask-image: radial-gradient(closest-side, #000 55%, transparent);
 }
 :root[data-theme="light"] .pshow::before { opacity: 0.7; }
 @media (min-width: 960px) {
@@ -90,6 +92,8 @@
 .motion .pshow[data-reveal].is-in .pshow__panel::before { transform: none; }
 .motion .pshow[data-reveal].is-in .pshow__media { clip-path: inset(0 0 0 0 round calc(var(--r-3) + 4px)); }
 .motion .pshow[data-reveal].is-in .pshow__panel > * { opacity: 1; transform: none; }
+/* no clip once revealed: a leftover clip-path cut the project's glow into a hard-edged box */
+.motion .pshow[data-reveal], .motion .pshow[data-reveal].is-in { clip-path: none; }
 
 /* models (no screenshot): a winter-steel stage with a horizon and a plinth of light */
 .pshow--model .pmedia, .cstage--model .pmedia {

@@ -1,57 +1,26 @@
-/* Custom cursor v2.6 (cursor.js): a glass shard arrow at the pointer + a halo that follows, with press and ripple.
-   Desktop only (fine pointer, hover, motion allowed). The native arrow is hidden only once the custom
-   cursor has appeared (html.has-cur); text fields always keep the native I-beam. */
-html.has-cur, html.has-cur * { cursor: none !important; }
-html.has-cur :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, [contenteditable="true"]) { cursor: text !important; }
-
-.cur { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; opacity: 0; transition: opacity 200ms var(--ease-std); }
-.cur.is-on { opacity: 1; }
-.cur__dot, .cur__ring, .cur__ripple { position: fixed; left: 0; top: 0; pointer-events: none; will-change: transform; }
-
-/* the pointer: a glass shard arrow, tip exactly at the hotspot */
-.cur__arrow {
-  position: absolute; left: -1.5px; top: -1.5px; overflow: visible;
-  width: 22px; height: 24px; max-width: none;   /* the global svg max-width: 100% would collapse it inside a zero-size box */
-  transform-origin: 1.5px 1.5px;
-  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.55)) drop-shadow(0 0 6px rgb(143 216 242 / 0.35));
-  transition: transform 260ms var(--ease-silk), filter 260ms;
+/* Cursor (v2.9): the glass shard arrow is now a real system cursor image (public/cursors/*.png,
+   1x + 2x), so the operating system draws it — it can never lag behind the mouse, however busy the
+   page is. Over links and buttons it tilts and glows; text fields keep the I-beam; disabled things
+   keep "not-allowed". Light theme uses a dark arrow. Mouse/trackpad only. Hotspot = arrow tip (5, 5). */
+@media (hover: hover) and (pointer: fine) {
+  html, html * {
+    cursor: url("/cursors/dark.png") 5 5, auto !important;
+    cursor: image-set(url("/cursors/dark.png") 1x, url("/cursors/dark@2x.png") 2x) 5 5, auto !important;
+  }
+  html :is(a, button, summary, label, select, [role="button"], [role="tab"], [role="option"], [data-tip], .tree__link, .lcard, .seg__opt),
+  html :is(a, button, summary, label, [role="button"], [role="tab"], [role="option"], .tree__link, .lcard, .seg__opt) * {
+    cursor: url("/cursors/dark-hit.png") 5 5, pointer !important;
+    cursor: image-set(url("/cursors/dark-hit.png") 1x, url("/cursors/dark-hit@2x.png") 2x) 5 5, pointer !important;
+  }
+  :root[data-theme="light"], :root[data-theme="light"] * {
+    cursor: url("/cursors/light.png") 5 5, auto !important;
+    cursor: image-set(url("/cursors/light.png") 1x, url("/cursors/light@2x.png") 2x) 5 5, auto !important;
+  }
+  :root[data-theme="light"] :is(a, button, summary, label, select, [role="button"], [role="tab"], [role="option"], [data-tip], .tree__link, .lcard, .seg__opt),
+  :root[data-theme="light"] :is(a, button, summary, label, [role="button"], [role="tab"], [role="option"], .tree__link, .lcard, .seg__opt) * {
+    cursor: url("/cursors/light-hit.png") 5 5, pointer !important;
+    cursor: image-set(url("/cursors/light-hit.png") 1x, url("/cursors/light-hit@2x.png") 2x) 5 5, pointer !important;
+  }
+  html :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="button"]), textarea, [contenteditable="true"]) { cursor: text !important; }
+  html :is(:disabled, [aria-disabled="true"]), html :is(:disabled, [aria-disabled="true"]) * { cursor: not-allowed !important; }
 }
-:root[data-theme="light"] .cur__shape { fill: #0E1622; }
-:root[data-theme="light"] .cur__arrow { filter: drop-shadow(0 1px 2px rgb(20 40 80 / 0.35)); }
-
-/* a soft halo ring around the tip — only shows over things you can use */
-.cur__ring::before {
-  content: ""; position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 999px;
-  border: 1.25px solid var(--c-accent);
-  background: color-mix(in srgb, var(--c-accent) 9%, transparent);
-  transform: scale(0.3); opacity: 0;
-  transition: transform 320ms var(--ease-silk), opacity 220ms, border-radius 320ms var(--ease-silk);
-}
-
-/* over links & buttons: the arrow tilts and the halo blooms around its tip */
-.cur[data-state="hit"] .cur__arrow { transform: rotate(-12deg) scale(0.92); filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.5)) drop-shadow(0 0 9px rgb(143 216 242 / 0.7)); }
-.cur[data-state="hit"] .cur__ring::before { transform: scale(1); opacity: 1; }
-/* over draggable things: the halo stretches sideways and dashes */
-.cur[data-state="drag"] .cur__ring::before { transform: scale(1.4, 0.9); opacity: 0.9; border-style: dashed; background: transparent; }
-/* over text fields: step aside for the I-beam */
-.cur[data-state="text"] .cur__arrow, .cur[data-state="text"] .cur__ring::before { transform: scale(0); opacity: 0; }
-
-/* press: the arrow dips, the halo tightens */
-.cur.is-down .cur__arrow { transform: scale(0.82) rotate(-6deg); transition-duration: 110ms; }
-.cur.is-down .cur__ring::before { transform: scale(0.65); opacity: 1; transition-duration: 110ms; }
-
-/* release: a ripple from the click point */
-.cur__ripple::before {
-  content: ""; position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%;
-  border: 1.5px solid var(--c-accent);
-  animation: cur-ripple 520ms var(--ease-out) forwards;
-}
-@keyframes cur-ripple { from { transform: scale(0.6); opacity: 0.9; } to { transform: scale(2.4); opacity: 0; } }
-
-@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
-  .cur { display: none; }
-  html.has-cur, html.has-cur * { cursor: auto !important; }
-}
-
-/* v2.6.1: no halo and no ripple — just the arrow (hover tilt and press dip stay) */
-.cur__ring, .cur__ripple { display: none !important; }

@@ -158,17 +158,20 @@ if (finePointer) {
     });
   }
 
-  /* Page light ----------------------------------------------------------------- */
+  /* Page light: a single fixed disc of light moved with transform (compositor only). It used to
+     set --px/--py on <html>, which made the browser restyle the whole page on every mouse move. */
   if (!reduce) {
+    const light = document.createElement('div');
+    light.className = 'page-light';
+    light.setAttribute('aria-hidden', 'true');
+    document.body.prepend(light);
     let raf = 0, x = 0, y = 0;
     window.addEventListener('pointermove', (e) => {
       x = e.clientX; y = e.clientY;
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        document.documentElement.style.setProperty('--px', `${x}px`);
-        document.documentElement.style.setProperty('--py', `${y}px`);
-      });
+      if (raf) return;
+      raf = requestAnimationFrame(() => { raf = 0; light.style.transform = `translate3d(${x - 520}px, ${y - 520}px, 0)`; light.classList.add('is-on'); });
     }, { passive: true });
+    document.addEventListener('pointerleave', () => light.classList.remove('is-on'));
   }
 }
 

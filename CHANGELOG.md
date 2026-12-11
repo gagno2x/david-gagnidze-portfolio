@@ -2,6 +2,11 @@
 
 All notable changes to the portfolio. Newest first.
 
+## 2.9.0 — December 2026
+- Fix: the soft light behind each project was cut off in a hard-edged rectangle (wider than its own box; a leftover reveal clip-path also cut it). The light now fades out before its edges, and project rows keep no clip-path after they appear.
+- Cursor no longer lags: the glass arrow is now a real system cursor image (`public/cursors/`, 1x and 2x, dark and light theme, tilted and glowing over links), drawn by the operating system instead of JavaScript. `src/scripts/cursor.js` removed.
+- Smoother pointer moves: the page light that follows the mouse is one fixed element moved with transform; it used to set CSS variables on `<html>`, which restyled the whole page on every mouse move.
+
 ## 2.8.0 — December 2026
 - Courses are now a learning path. Each finished course lands as a glass seal: it stamps down, its ring draws, a tick is written, and its result runs round the rim (slowly turning), then the line grows on to the next step. The current course (OOP) is a small object being built (three orbits round an "OOP" core) with a typed line of Python and a live build line. Both Python courses are now marked "with distinction" (bio and Python skill note updated). Old course styles moved out of sections.css into courses.css.
 
